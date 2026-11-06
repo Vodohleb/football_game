@@ -106,11 +106,12 @@ async def _start(
     headers: dict[str, str],
     code: str,
     mode: str,
+    formation: str | None = None,
 ) -> dict:
     response = await client.post(
         f"{GAMES_URL}/{code}/start",
         headers=headers,
-        json={"mode": mode},
+        json={"mode": mode, "formation": formation},
     )
     assert response.status_code == 201, response.text
     return response.json()["data"]
@@ -145,15 +146,17 @@ async def test_draft_game_flow(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
     headers, _, code = await _setup_game(client, db_session, "draft")
-    data = await _start(client, headers, code, "classic")
+    data = await _start(client, headers, code, "classic", "4-1-2-1-2")
 
     assert data["mode"] == "classic"
     assert data["state"]["round"] == 0
-    assert data["state"]["total_rounds"] == 5
+    assert data["state"]["formation"] == "4-1-2-1-2"
+    assert data["state"]["total_rounds"] == 11
+    assert len(data["state"]["positions"]) == 11
     assert data["state"]["options"]
 
     session_id = data["session_id"]
-    for index in range(5):
+    for index in range(11):
         option = data["state"]["options"][0]
         response = await _action(
             client,
@@ -164,7 +167,7 @@ async def test_draft_game_flow(
         )
         assert response.status_code == 200
         data = response.json()["data"]
-        if index < 4:
+        if index < 10:
             assert data["finished"] is False
             assert data["state"]["round"] == index + 1
         else:
@@ -172,13 +175,27 @@ async def test_draft_game_flow(
 
     assert data["result"] is not None
     assert data["result"]["score"] == data["state"]["score"]
-    assert len(data["result"]["result_data"]["picks"]) == 5
+    assert len(data["result"]["result_data"]["picks"]) == 11
+    assert data["result"]["result_data"]["formation"] == "4-1-2-1-2"
 
     after_finish = await _action(
         client, headers, session_id, "pick", {"card_id": option["card_id"]}
     )
     assert after_finish.status_code == 409
     assert after_finish.json()["error"]["code"] == "SESSION_NOT_ACTIVE"
+
+
+async def test_draft_rejects_unknown_formation(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "draft")
+    response = await client.post(
+        f"{GAMES_URL}/{code}/start",
+        headers=headers,
+        json={"mode": "classic", "formation": "9-9-9"},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "INVALID_FORMATION"
 
 
 async def test_draft_daily_is_deterministic(

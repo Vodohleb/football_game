@@ -12,3 +12,7 @@ front/.env.local
 
 # Logs / local artifacts
 *.log
+
+# Uploaded media
+back/media/
+media/

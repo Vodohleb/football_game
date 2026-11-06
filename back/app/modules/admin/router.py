@@ -1,12 +1,12 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, File, Query, UploadFile
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import UserRole, WalletTransactionType
 from app.core.database import get_db
 from app.core.responses import success
-from app.modules.admin import content, schemas, service
+from app.modules.admin import content, schemas, service, uploads
 from app.modules.auth.dependencies import require_roles
 from app.modules.users.models import User
 from app.utils.pagination import PageParams, build_meta, pagination_params
@@ -21,11 +21,15 @@ AdminUser = Depends(
 @router.get("/users")
 async def list_users(
     search: str | None = Query(default=None, max_length=64),
+    role: str | None = Query(default=None, max_length=32),
+    status: str | None = Query(default=None, max_length=32),
     page: PageParams = Depends(pagination_params),
     admin: User = AdminUser,
     db: AsyncSession = Depends(get_db),
 ):
-    users, total = await service.list_users(db, page, search)
+    users, total = await service.list_users(
+        db, page, search, role, status
+    )
     items = [user.model_dump(mode="json") for user in users]
     return success(items, build_meta(page.page, page.limit, total))
 
@@ -115,6 +119,48 @@ async def analytics_overview(
 ):
     overview = await service.analytics_overview(db)
     return success(overview.model_dump(mode="json"))
+
+
+@router.get("/analytics/games")
+async def analytics_games(
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    items = await service.game_popularity(db)
+    return success([item.model_dump(mode="json") for item in items])
+
+
+@router.get("/matches")
+async def list_matches(
+    source: str | None = Query(default=None, max_length=16),
+    game_code: str | None = Query(default=None, max_length=32),
+    status: str | None = Query(default=None, max_length=32),
+    user_id: UUID | None = Query(default=None),
+    page: PageParams = Depends(pagination_params),
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await service.list_matches(
+        db,
+        page,
+        source=source,
+        game_code=game_code,
+        status=status,
+        user_id=user_id,
+    )
+    return success(
+        [item.model_dump(mode="json") for item in items],
+        build_meta(page.page, page.limit, total),
+    )
+
+
+@router.post("/uploads", status_code=201)
+async def upload_image(
+    file: UploadFile = File(...),
+    admin: User = AdminUser,
+):
+    upload = await uploads.save_image(file)
+    return success(upload.model_dump(mode="json"))
 
 
 @router.get("/settings")

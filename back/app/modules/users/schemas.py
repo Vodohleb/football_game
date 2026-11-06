@@ -109,10 +109,21 @@ class OverallStatistics(BaseModel):
 
 class GameStatistics(BaseModel):
     game_code: str
+    game_name: str | None = None
     games_played: int
     wins: int
     losses: int
     rating: int | None
+    best_score: int = 0
+    total_score: int = 0
+    average_score: float = 0.0
+    coins_earned: int = 0
+    xp_earned: int = 0
+    last_played_at: datetime | None = None
+    pvp_matches: int = 0
+    pvp_wins: int = 0
+    pvp_losses: int = 0
+    pvp_draws: int = 0
 
 
 class AchievementSummary(BaseModel):

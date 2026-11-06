@@ -24,9 +24,12 @@ class PvpQuickMatchRequest(BaseModel):
 
 
 class PvpMemberRead(BaseModel):
+    user_id: UUID
     username: str
     status: str
     ready: bool
+    avatar_url: str | None = None
+    rating: int | None = None
 
 
 class PvpRoomRead(BaseModel):
@@ -47,6 +50,9 @@ class PvpQuickMatchRead(BaseModel):
     room_id: UUID | None = None
     match_id: UUID | None = None
     opponent_username: str | None = None
+    opponent_user_id: UUID | None = None
+    opponent_rating: int | None = None
+    opponent_avatar_url: str | None = None
     queue_position: int | None = None
     waiting_seconds: int | None = None
     message: str

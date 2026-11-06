@@ -18,9 +18,22 @@ from app.modules.cards.schemas import (
 from app.modules.players.models import PlayerCatalog
 from app.utils.pagination import PageParams
 
-SortOption = Literal["rating_desc", "rating_asc", "name_asc"]
+SortOption = Literal[
+    "rating_desc",
+    "rating_asc",
+    "name_asc",
+    "rarity_asc",
+    "rarity_desc",
+    "position_asc",
+]
 CollectionSortOption = Literal[
-    "rating_desc", "rating_asc", "name_asc", "acquired_desc"
+    "rating_desc",
+    "rating_asc",
+    "name_asc",
+    "acquired_desc",
+    "rarity_asc",
+    "rarity_desc",
+    "position_asc",
 ]
 
 
@@ -49,7 +62,7 @@ def build_card_read(card: PlayerCard, player: PlayerCatalog) -> CardRead:
         player_name=player.short_name,
         player_full_name=player.full_name,
         nationality=player.nationality,
-        position=player.primary_position,
+        position=card.position or player.primary_position,
         club=player.current_club,
         league=player.league,
         card_name=card.card_name,
@@ -70,9 +83,12 @@ def build_card_read(card: PlayerCard, player: PlayerCatalog) -> CardRead:
 
 def build_card_detail(card: PlayerCard, player: PlayerCatalog) -> CardDetail:
     base = build_card_read(card, player)
+    player_data = CardPlayer.model_validate(player)
     return CardDetail(
         **base.model_dump(),
-        player=CardPlayer.model_validate(player),
+        player=player_data.model_copy(
+            update={"card_position": card.position}
+        ),
     )
 
 

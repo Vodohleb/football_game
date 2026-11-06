@@ -92,10 +92,13 @@ async def _load_requested_cards(
 
 
 def _validate_slot_card(
-    slot: FormationSlot, player: PlayerCatalog
+    slot: FormationSlot,
+    card: PlayerCard,
+    player: PlayerCatalog,
 ) -> None:
+    effective_position = card.position or player.primary_position
     if (
-        player.primary_position != slot.position
+        effective_position != slot.position
         and slot.position not in player.secondary_positions
     ):
         raise BadRequestError(
@@ -270,8 +273,8 @@ async def replace_players(
 
     player_ids: set[UUID] = set()
     for item in payload.players:
-        _, _, player = cards[item.user_card_id]
-        _validate_slot_card(slots[item.slot_id], player)
+        _, card, player = cards[item.user_card_id]
+        _validate_slot_card(slots[item.slot_id], card, player)
         if player.id in player_ids:
             raise ConflictError(
                 "Same player cannot be used twice",
@@ -322,8 +325,8 @@ async def update_slot(
         return await get_squad_detail(db, user_id, squad.id)
 
     cards = await _load_requested_cards(db, user_id, [user_card_id])
-    user_card, _, player = cards[user_card_id]
-    _validate_slot_card(slot, player)
+    user_card, card, player = cards[user_card_id]
+    _validate_slot_card(slot, card, player)
 
     if any(
         item.user_card_id == user_card.id and item.slot_id != slot_id

@@ -45,6 +45,7 @@ class PlayerCard(Base):
         nullable=False,
     )
     card_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    position: Mapped[str | None] = mapped_column(String(8), nullable=True)
     rarity: Mapped[str] = mapped_column(String(32), nullable=False)
     overall_rating: Mapped[int] = mapped_column(Integer, nullable=False)
     pace: Mapped[int] = mapped_column(Integer, nullable=False)

@@ -18,7 +18,11 @@ class TikiTakaToeGame(BaseMiniGame):
     default_mode = "classic"
 
     async def create_initial_state(
-        self, db: AsyncSession, user_id: Any, mode: str
+        self,
+        db: AsyncSession,
+        user_id: Any,
+        mode: str,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         players = await pick_players(db, CELLS, mode, self.code)
         if not players:

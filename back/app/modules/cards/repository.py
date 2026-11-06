@@ -1,13 +1,34 @@
 from collections import defaultdict
 from uuid import UUID
 
-from sqlalchemy import func, or_, select
+from sqlalchemy import case, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
 from app.modules.cards.models import PlayerCard, UserCard
 from app.modules.players.models import PlayerCatalog
 from app.utils.pagination import PageParams
+
+RARITY_SORT_ORDER = {
+    "common": 1,
+    "rare": 2,
+    "special": 3,
+    "world_class": 4,
+    "icon": 5,
+    "legend": 6,
+}
+
+
+def _effective_position():
+    return func.coalesce(PlayerCard.position, PlayerCatalog.primary_position)
+
+
+def _rarity_rank():
+    return case(
+        RARITY_SORT_ORDER,
+        value=PlayerCard.rarity,
+        else_=0,
+    )
 
 
 def _cards_query(
@@ -38,8 +59,16 @@ def _cards_query(
     if position:
         stmt = stmt.where(
             or_(
-                PlayerCatalog.primary_position == position,
-                PlayerCatalog.secondary_positions.contains([position]),
+                PlayerCard.position == position,
+                (
+                    PlayerCard.position.is_(None)
+                    & or_(
+                        PlayerCatalog.primary_position == position,
+                        PlayerCatalog.secondary_positions.contains(
+                            [position]
+                        ),
+                    )
+                ),
             )
         )
     if nationality:
@@ -68,6 +97,24 @@ def _apply_sort(stmt: Select, sort: str) -> Select:
     if sort == "name_asc":
         return stmt.order_by(
             PlayerCatalog.full_name,
+            PlayerCard.overall_rating.desc(),
+            PlayerCard.id,
+        )
+    if sort == "rarity_asc":
+        return stmt.order_by(
+            _rarity_rank().asc(),
+            PlayerCard.overall_rating.desc(),
+            PlayerCard.id,
+        )
+    if sort == "rarity_desc":
+        return stmt.order_by(
+            _rarity_rank().desc(),
+            PlayerCard.overall_rating.desc(),
+            PlayerCard.id,
+        )
+    if sort == "position_asc":
+        return stmt.order_by(
+            _effective_position().asc(),
             PlayerCard.overall_rating.desc(),
             PlayerCard.id,
         )
@@ -186,8 +233,16 @@ def _collection_query(
     if position:
         stmt = stmt.where(
             or_(
-                PlayerCatalog.primary_position == position,
-                PlayerCatalog.secondary_positions.contains([position]),
+                PlayerCard.position == position,
+                (
+                    PlayerCard.position.is_(None)
+                    & or_(
+                        PlayerCatalog.primary_position == position,
+                        PlayerCatalog.secondary_positions.contains(
+                            [position]
+                        ),
+                    )
+                ),
             )
         )
     if nationality:
@@ -219,6 +274,24 @@ def _apply_collection_sort(stmt: Select, sort: str) -> Select:
         )
     if sort == "acquired_desc":
         return stmt.order_by(UserCard.acquired_at.desc(), UserCard.id)
+    if sort == "rarity_asc":
+        return stmt.order_by(
+            _rarity_rank().asc(),
+            PlayerCard.overall_rating.desc(),
+            UserCard.acquired_at.desc(),
+        )
+    if sort == "rarity_desc":
+        return stmt.order_by(
+            _rarity_rank().desc(),
+            PlayerCard.overall_rating.desc(),
+            UserCard.acquired_at.desc(),
+        )
+    if sort == "position_asc":
+        return stmt.order_by(
+            _effective_position().asc(),
+            PlayerCard.overall_rating.desc(),
+            UserCard.acquired_at.desc(),
+        )
     return stmt.order_by(
         PlayerCard.overall_rating.desc(),
         PlayerCatalog.full_name,

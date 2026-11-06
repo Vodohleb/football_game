@@ -107,3 +107,41 @@ async def leave_room(
 ):
     await service.leave_room(db, current_user.id, room_id)
     return success({"message": "Left the room"})
+
+
+@router.post("/rooms/{room_id}/timeout")
+async def round_timeout(
+    room_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await service.resolve_timeout(
+        db, current_user.id, room_id
+    )
+    for event in result.events:
+        await manager.broadcast(str(room_id), event)
+    return success(result.model_dump(mode="json"))
+
+
+@router.get("/matches/{match_id}")
+async def get_match(
+    match_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    match = await service.get_match_detail(
+        db, current_user.id, match_id
+    )
+    return success(match)
+
+
+@router.get("/matches/{match_id}/result")
+async def get_match_result(
+    match_id: UUID,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await service.get_match_result(
+        db, current_user.id, match_id
+    )
+    return success(result)

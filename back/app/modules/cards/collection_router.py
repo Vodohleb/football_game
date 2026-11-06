@@ -25,7 +25,13 @@ async def list_my_cards(
     min_rating: int | None = Query(default=None, ge=0, le=99),
     max_rating: int | None = Query(default=None, ge=0, le=99),
     sort: Literal[
-        "rating_desc", "rating_asc", "name_asc", "acquired_desc"
+        "rating_desc",
+        "rating_asc",
+        "name_asc",
+        "acquired_desc",
+        "rarity_asc",
+        "rarity_desc",
+        "position_asc",
     ] = Query(default="rating_desc"),
     page: PageParams = Depends(pagination_params),
     current_user: User = Depends(get_current_user),

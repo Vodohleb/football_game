@@ -22,7 +22,11 @@ class HintAnswerGame(BaseMiniGame):
     hint_penalty = 20
 
     async def create_initial_state(
-        self, db: AsyncSession, user_id: Any, mode: str
+        self,
+        db: AsyncSession,
+        user_id: Any,
+        mode: str,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         players = await pick_players(db, 1, mode, self.code)
         if not players:

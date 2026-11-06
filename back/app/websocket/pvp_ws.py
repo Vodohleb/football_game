@@ -116,6 +116,20 @@ async def pvp_websocket(
                         )
                     continue
 
+                if message_type == "timeout":
+                    result = await pvp_service.resolve_timeout(
+                        db, user_id, room_id
+                    )
+                    for event in result.events:
+                        await manager.broadcast(room_key, event)
+                    if result.state is not None:
+                        await manager.send_to_user(
+                            room_key,
+                            user_id,
+                            {"type": "state", "data": result.state},
+                        )
+                    continue
+
                 await manager.send_to_user(
                     room_key,
                     user_id,

@@ -1,6 +1,6 @@
 import json
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID, uuid4
 
 from httpx import AsyncClient
@@ -206,6 +206,9 @@ async def test_quick_match_and_cancel(
     assert second_data["room_id"]
     assert second_data["match_id"]
     assert second_data["opponent_username"] == "pvp_user_a"
+    assert second_data["opponent_user_id"] == str(setup.user_a)
+    assert second_data["opponent_rating"] == settings.default_rating
+    assert "opponent_avatar_url" in second_data
 
     status = await client.get(
         f"{PVP_URL}/quick-match/status",
@@ -429,3 +432,36 @@ async def test_quick_match_lock_and_queue_cleanup(
     )
     assert status.matched is False
     assert status.message == "Not in queue"
+
+
+async def test_pvp_round_timeout_resolves_round(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup(client, db_session)
+    room = await _start_room_match(client, setup, "pvp_penalty")
+    room_id = UUID(room["id"])
+    match_id = UUID(room["match_id"])
+
+    match = await pvp_repo.get_match(db_session, match_id)
+    assert match is not None
+    state = dict(match.state)
+    state["round_deadline"] = (
+        datetime.now(UTC) - timedelta(seconds=1)
+    ).isoformat()
+    match.state = state
+    await db_session.commit()
+
+    result = await pvp_service.resolve_timeout(
+        db_session, setup.user_a, room_id
+    )
+    assert result.events[-1]["type"] == "round_result"
+    assert result.state is not None
+    assert result.state["round"] == 2
+    assert result.state["round_deadline"] is not None
+    payload = result.events[-1]["data"]["log"]
+    assert all(item["timed_out"] for item in payload["results"])
+
+    no_op = await pvp_service.resolve_timeout(
+        db_session, setup.user_a, room_id
+    )
+    assert no_op.events == []

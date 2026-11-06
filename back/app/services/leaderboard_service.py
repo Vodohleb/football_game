@@ -75,8 +75,10 @@ def _entries(rows, page: PageParams) -> list[dict]:
     for index, (rating, user, profile) in enumerate(rows):
         entry = LeaderboardEntry(
             rank=page.offset + index + 1,
+            user_id=user.id,
             username=user.username,
             display_name=profile.display_name if profile else None,
+            avatar_url=profile.avatar_url if profile else None,
             level=profile.level if profile else 1,
             rating=rating.rating,
             matches_played=rating.matches_played,
@@ -148,8 +150,10 @@ async def get_weekly_leaderboard(
 
     base = (
         select(
+            User.id,
             User.username,
             Profile.display_name,
+            Profile.avatar_url,
             Profile.level,
             delta,
             matches,
@@ -165,6 +169,7 @@ async def get_weekly_leaderboard(
             User.id,
             User.username,
             Profile.display_name,
+            Profile.avatar_url,
             Profile.level,
         )
     )
@@ -189,15 +194,19 @@ async def get_weekly_leaderboard(
     entries = [
         WeeklyLeaderboardEntry(
             rank=page.offset + index + 1,
+            user_id=user_id,
             username=username,
             display_name=display_name,
+            avatar_url=avatar_url,
             level=level or 1,
             rating_delta=int(row_delta or 0),
             matches=int(row_matches or 0),
         ).model_dump(mode="json")
         for index, (
+            user_id,
             username,
             display_name,
+            avatar_url,
             level,
             row_delta,
             row_matches,

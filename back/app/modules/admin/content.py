@@ -21,6 +21,13 @@ from app.services import audit_service
 from app.utils.pagination import PageParams
 
 
+def _validate_card_position(position: str | None) -> None:
+    if position is not None and position not in FOOTBALL_POSITIONS:
+        raise BadRequestError(
+            f"Unknown position: {position}", code="INVALID_POSITION"
+        )
+
+
 def _validate_positions(
     primary: str, secondary: list[str] | None
 ) -> None:
@@ -48,6 +55,7 @@ def _card_read(
         player_id=card.player_id,
         player_name=player.full_name,
         card_name=card.card_name,
+        position=card.position,
         rarity=card.rarity,
         overall_rating=card.overall_rating,
         pace=card.pace,
@@ -250,6 +258,7 @@ async def create_card(
     player = await db.get(PlayerCatalog, payload.player_id)
     if player is None:
         raise NotFoundError("Player not found")
+    _validate_card_position(payload.position)
 
     card = PlayerCard(**payload.model_dump())
     db.add(card)
@@ -282,6 +291,8 @@ async def update_card(
     player = await db.get(PlayerCatalog, card.player_id)
     if player is None:
         raise NotFoundError("Player not found")
+    if "position" in payload.model_fields_set:
+        _validate_card_position(payload.position)
 
     for field in payload.model_fields_set:
         setattr(card, field, getattr(payload, field))

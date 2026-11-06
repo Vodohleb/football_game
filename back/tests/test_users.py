@@ -136,6 +136,27 @@ async def test_public_profile_not_found(client: AsyncClient) -> None:
     assert response.json()["error"]["code"] == "NOT_FOUND"
 
 
+async def test_public_profile_by_username(client: AsyncClient) -> None:
+    _, user_id = await _create_user(client)
+    response = await client.get(
+        f"{API}/users/by-username/player/profile"
+    )
+    assert response.status_code == 200
+    assert response.json()["data"]["username"] == "player"
+
+    statistics = await client.get(
+        f"{API}/users/by-username/player/statistics"
+    )
+    assert statistics.status_code == 200
+    assert statistics.json()["data"]["username"] == "player"
+    assert statistics.json()["data"]["overall"]["total_games"] == 0
+
+    missing = await client.get(
+        f"{API}/users/by-username/missing/profile"
+    )
+    assert missing.status_code == 404
+
+
 async def test_statistics_aggregates_profile(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:

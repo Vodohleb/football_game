@@ -1,7 +1,7 @@
 import secrets
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError, ConflictError
@@ -10,8 +10,23 @@ from app.modules.games.minigames.base import ActionOutcome, BaseMiniGame
 from app.modules.games.minigames.common import card_snapshot, daily_rng
 from app.modules.games.models import GameSession
 from app.modules.players.models import PlayerCatalog
+from app.modules.squads.formations import FORMATIONS
 
-DRAFT_POSITIONS = ("GK", "CB", "CM", "LW", "ST")
+DRAFT_FORMATIONS = tuple(FORMATIONS)
+DEFAULT_FORMATION = "4-3-3"
+POSITION_MATCH_BONUS = 10
+BALANCE_BONUS = 25
+
+
+def _formation_or_default(formation: str | None) -> str:
+    normalized = (formation or DEFAULT_FORMATION).strip().upper()
+    if normalized not in FORMATIONS:
+        raise BadRequestError(
+            "Unknown draft formation",
+            code="INVALID_FORMATION",
+            details={"formations": list(FORMATIONS)},
+        )
+    return FORMATIONS[normalized].code
 
 
 class DraftGame(BaseMiniGame):
@@ -22,7 +37,10 @@ class DraftGame(BaseMiniGame):
     async def _fill_options(
         self, db: AsyncSession, state: dict[str, Any]
     ) -> None:
-        position = DRAFT_POSITIONS[state["round"]]
+        round_index = int(state["round"])
+        positions = state["positions"]
+        position = positions[round_index]
+
         result = await db.execute(
             select(PlayerCard, PlayerCatalog)
             .join(PlayerCatalog, PlayerCard.player_id == PlayerCatalog.id)
@@ -30,13 +48,42 @@ class DraftGame(BaseMiniGame):
                 PlayerCard.is_active.is_(True),
                 PlayerCatalog.is_active.is_(True),
                 or_(
-                    PlayerCatalog.primary_position == position,
-                    PlayerCatalog.secondary_positions.contains([position]),
+                    func.coalesce(
+                        PlayerCard.position, PlayerCatalog.primary_position
+                    )
+                    == position,
+                    (
+                        PlayerCard.position.is_(None)
+                        & or_(
+                            PlayerCatalog.primary_position == position,
+                            PlayerCatalog.secondary_positions.contains(
+                                [position]
+                            ),
+                        )
+                    ),
                 ),
             )
             .order_by(PlayerCard.id)
         )
         rows = [(card, player) for card, player in result.all()]
+
+        if not rows:
+            fallback = await db.execute(
+                select(PlayerCard, PlayerCatalog)
+                .join(
+                    PlayerCatalog,
+                    PlayerCard.player_id == PlayerCatalog.id,
+                )
+                .where(
+                    PlayerCard.is_active.is_(True),
+                    PlayerCatalog.is_active.is_(True),
+                )
+                .order_by(PlayerCard.id)
+            )
+            rows = [
+                (card, player) for card, player in fallback.all()
+            ]
+
         if not rows:
             raise ConflictError(
                 "No cards available for this draft position",
@@ -44,7 +91,12 @@ class DraftGame(BaseMiniGame):
             )
 
         if state["mode"] == "daily":
-            rng = daily_rng("draft", position, state["round"])
+            rng = daily_rng(
+                "draft",
+                state["formation"],
+                position,
+                round_index,
+            )
         else:
             rng = secrets.SystemRandom()
 
@@ -54,16 +106,28 @@ class DraftGame(BaseMiniGame):
         ]
 
     async def create_initial_state(
-        self, db: AsyncSession, user_id: Any, mode: str
+        self,
+        db: AsyncSession,
+        user_id: Any,
+        mode: str,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
+        formation = _formation_or_default(
+            (options or {}).get("formation")
+        )
+        slots = FORMATIONS[formation].slots
         state: dict[str, Any] = {
             "mode": mode,
+            "formation": formation,
             "round": 0,
-            "total_rounds": len(DRAFT_POSITIONS),
-            "positions": list(DRAFT_POSITIONS),
+            "total_rounds": len(slots),
+            "positions": [slot.position for slot in slots],
+            "slot_ids": [slot.slot_id for slot in slots],
             "picks": [],
             "options": [],
             "score": 0,
+            "position_matches": 0,
+            "balance_bonus": 0,
             "finished": False,
         }
         await self._fill_options(db, state)
@@ -102,16 +166,31 @@ class DraftGame(BaseMiniGame):
                 code="INVALID_PICK",
             )
 
+        round_index = int(state["round"])
+        position = state["positions"][round_index]
+        slot_id = state["slot_ids"][round_index]
+
+        pick = {
+            **option,
+            "slot_id": slot_id,
+            "slot_position": position,
+            "position_match": option["position"] == position,
+        }
         picks = list(state["picks"])
-        picks.append(option)
+        picks.append(pick)
         state["picks"] = picks
-        state["score"] = int(state["score"]) + int(
-            option["overall_rating"]
+
+        matches = int(state.get("position_matches", 0)) + (
+            1 if pick["position_match"] else 0
         )
-        state["round"] = int(state["round"]) + 1
+        state["position_matches"] = matches
+        state["score"] = self._calculate_score(state)
+        state["round"] = round_index + 1
 
         if state["round"] >= state["total_rounds"]:
             state["finished"] = True
+            state["balance_bonus"] = BALANCE_BONUS
+            state["score"] = self._calculate_score(state)
             state["options"] = []
         else:
             await self._fill_options(db, state)
@@ -121,8 +200,32 @@ class DraftGame(BaseMiniGame):
             finished=bool(state["finished"]),
         )
 
+    def _calculate_score(self, state: dict[str, Any]) -> int:
+        picks = state.get("picks", [])
+        total = sum(int(pick["overall_rating"]) for pick in picks)
+        matches = int(state.get("position_matches", 0))
+        balance = int(state.get("balance_bonus", 0))
+        return total + matches * POSITION_MATCH_BONUS + balance
+
+    def final_score(self, state: dict[str, Any]) -> int:
+        return int(state.get("score", 0))
+
     def result_data(self, state: dict[str, Any]) -> dict[str, Any]:
+        picks = state.get("picks", [])
+        total_rating = sum(
+            int(pick["overall_rating"]) for pick in picks
+        )
+        average = (
+            round(total_rating / len(picks), 2) if picks else 0.0
+        )
         return {
             "score": self.final_score(state),
-            "picks": state.get("picks", []),
+            "formation": state.get("formation"),
+            "picks": picks,
+            "average_ovr": average,
+            "position_matches": int(
+                state.get("position_matches", 0)
+            ),
+            "balance_bonus": int(state.get("balance_bonus", 0)),
+            "total_rounds": int(state.get("total_rounds", 0)),
         }

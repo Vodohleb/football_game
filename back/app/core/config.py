@@ -36,6 +36,7 @@ class Settings(BaseSettings):
     elo_k_factor: int = 32
     leaderboard_cache_ttl_seconds: int = 30
     quest_reset_hour_utc: int = 0
+    pvp_round_seconds: int = 45
     anti_cheat_min_game_seconds: int = 2
     expose_auth_tokens: bool = True
 
@@ -55,6 +56,9 @@ class Settings(BaseSettings):
     global_rate_window_seconds: int = 60
     log_level: str = "INFO"
     max_request_size_bytes: int = 5 * 1024 * 1024
+    max_upload_size_bytes: int = 5 * 1024 * 1024
+    media_root: str = "media"
+    media_url_prefix: str = "/media"
     request_id_header: str = "X-Request-ID"
 
     @property

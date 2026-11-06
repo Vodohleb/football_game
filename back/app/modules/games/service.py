@@ -84,6 +84,7 @@ async def start_session(
     user_id: UUID,
     game_code: str,
     mode: str | None = None,
+    formation: str | None = None,
 ) -> GameSessionStartRead:
     game_type = await repo.get_game_type_by_code(db, game_code)
     if game_type is None or not game_type.is_active:
@@ -125,8 +126,13 @@ async def start_session(
                 }
             )
 
+    handler_options = (
+        {"formation": formation} if formation else None
+    )
     state = (
-        await handler.create_initial_state(db, user_id, normalized_mode)
+        await handler.create_initial_state(
+            db, user_id, normalized_mode, handler_options
+        )
         if handler and normalized_mode is not None
         else {}
     )

@@ -69,6 +69,28 @@ async def update_settings(
     return success(data.model_dump(mode="json"))
 
 
+@router.get("/by-username/{username}/profile")
+async def get_public_profile_by_username(
+    username: str,
+    db: AsyncSession = Depends(get_db),
+):
+    profile = await service.get_public_profile_by_username(
+        db, username
+    )
+    return success(profile.model_dump(mode="json"))
+
+
+@router.get("/by-username/{username}/statistics")
+async def get_statistics_by_username(
+    username: str,
+    db: AsyncSession = Depends(get_db),
+):
+    statistics = await service.get_statistics_by_username(
+        db, username
+    )
+    return success(statistics.model_dump(mode="json"))
+
+
 @router.get("/{user_id}/profile")
 async def get_public_profile(
     user_id: UUID,

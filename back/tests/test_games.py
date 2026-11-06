@@ -521,3 +521,44 @@ async def test_seed_games_is_idempotent(
         .all()
     )
     assert codes == {spec["code"] for spec in DEMO_GAMES}
+
+
+async def test_server_match_history_and_game_statistics(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, user_id, _ = await _setup_game(
+        client, db_session, code="history_game"
+    )
+    session = await _start(client, headers, "history_game")
+    completed = await _complete(
+        client, headers, session["session_id"], 120
+    )
+    assert completed.status_code == 200
+
+    history = await client.get(
+        f"{GAMES_URL}/history", headers=headers
+    )
+    assert history.status_code == 200
+    body = history.json()
+    assert body["meta"]["total"] == 1
+    item = body["data"][0]
+    assert item["source"] == "solo"
+    assert item["game_code"] == "history_game"
+    assert item["score"] == 120
+    assert item["coins_earned"] > 0
+
+    pvp_only = await client.get(
+        f"{GAMES_URL}/history", headers=headers, params={"source": "pvp"}
+    )
+    assert pvp_only.json()["meta"]["total"] == 0
+
+    statistics = await client.get(
+        f"{API}/users/{user_id}/statistics"
+    )
+    games = statistics.json()["data"]["games"]
+    game_stats = next(
+        item for item in games if item["game_code"] == "history_game"
+    )
+    assert game_stats["games_played"] == 1
+    assert game_stats["best_score"] == 120
+    assert game_stats["average_score"] == 120.0

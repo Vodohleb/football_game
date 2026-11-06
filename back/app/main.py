@@ -1,8 +1,10 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app import __version__
@@ -72,6 +74,14 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(app)
+
+    media_path = Path(settings.media_root)
+    media_path.mkdir(parents=True, exist_ok=True)
+    app.mount(
+        settings.media_url_prefix,
+        StaticFiles(directory=media_path),
+        name="media",
+    )
 
     app.include_router(health_router)
     app.include_router(api_router)

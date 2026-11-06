@@ -24,9 +24,13 @@ from app.modules.admin.models import (
     DailyLoginReward,
 )
 from app.modules.economy.models import Wallet, WalletTransaction
-from app.modules.games.models import GameResult, GameSession
+from app.modules.games.models import (
+    GameResult,
+    GameSession,
+    GameType,
+)
 from app.modules.packs.models import PackOpening
-from app.modules.pvp.models import PvpMatch
+from app.modules.pvp.models import PvpMatch, PvpMatchPlayer
 from app.modules.users.models import User
 from app.services import audit_service, wallet_service
 from app.utils.pagination import PageParams
@@ -41,7 +45,11 @@ async def _get_user_or_404(db: AsyncSession, user_id: UUID) -> User:
 
 
 async def list_users(
-    db: AsyncSession, page: PageParams, search: str | None
+    db: AsyncSession,
+    page: PageParams,
+    search: str | None,
+    role: str | None = None,
+    status: str | None = None,
 ) -> tuple[list[schemas.AdminUserRead], int]:
     conditions = []
     if search:
@@ -52,6 +60,10 @@ async def list_users(
                 User.username.ilike(pattern),
             )
         )
+    if role is not None:
+        conditions.append(User.role == role)
+    if status is not None:
+        conditions.append(User.status == status)
 
     total = int(
         await db.scalar(
@@ -534,3 +546,259 @@ async def upsert_daily_reward(
     await db.commit()
     await db.refresh(reward)
     return schemas.DailyRewardRead.model_validate(reward)
+
+async def list_matches(
+    db: AsyncSession,
+    page: PageParams,
+    *,
+    source: str | None,
+    game_code: str | None,
+    status: str | None,
+    user_id: UUID | None,
+) -> tuple[list[schemas.AdminMatchRead], int]:
+    game_names = {
+        code: name
+        for code, name in (
+            await db.execute(select(GameType.code, GameType.name))
+        ).all()
+    }
+    items: list[schemas.AdminMatchRead] = []
+    total = 0
+
+    if source is None or source == "solo":
+        solo_conditions = []
+        if game_code is not None:
+            solo_conditions.append(GameType.code == game_code)
+        if user_id is not None:
+            solo_conditions.append(GameResult.user_id == user_id)
+        if status is not None:
+            solo_conditions.append(GameSession.status == status)
+
+        solo_total = int(
+            await db.scalar(
+                select(func.count())
+                .select_from(GameResult)
+                .join(
+                    GameSession,
+                    GameResult.session_id == GameSession.id,
+                )
+                .join(
+                    GameType,
+                    GameResult.game_type_id == GameType.id,
+                )
+                .where(*solo_conditions)
+            )
+            or 0
+        )
+        total += solo_total
+        solo_limit = page.offset + page.limit if source is None else page.limit
+        solo_offset = 0 if source is None else page.offset
+        solo_rows = (
+            await db.execute(
+                select(GameResult, GameSession, GameType, User)
+                .join(
+                    GameSession,
+                    GameResult.session_id == GameSession.id,
+                )
+                .join(
+                    GameType,
+                    GameResult.game_type_id == GameType.id,
+                )
+                .join(User, GameResult.user_id == User.id)
+                .where(*solo_conditions)
+                .order_by(
+                    func.coalesce(
+                        GameSession.completed_at, GameResult.created_at
+                    ).desc(),
+                    GameResult.id,
+                )
+                .offset(solo_offset)
+                .limit(solo_limit)
+            )
+        ).all()
+        items.extend(
+            schemas.AdminMatchRead(
+                id=session.id,
+                source="solo",
+                game_code=game_type.code,
+                game_name=game_type.name,
+                status=session.status,
+                started_at=session.started_at,
+                finished_at=(
+                    session.completed_at or result.created_at
+                ),
+                participants=[
+                    schemas.AdminMatchParticipant(
+                        user_id=user.id,
+                        username=user.username,
+                        score=result.score,
+                    )
+                ],
+            )
+            for result, session, game_type, user in solo_rows
+        )
+
+    if source is None or source == "pvp":
+        pvp_conditions = []
+        if game_code is not None:
+            pvp_conditions.append(PvpMatch.game_code == game_code)
+        if status is not None:
+            pvp_conditions.append(PvpMatch.status == status)
+        if user_id is not None:
+            pvp_conditions.append(
+                PvpMatch.id.in_(
+                    select(PvpMatchPlayer.match_id).where(
+                        PvpMatchPlayer.user_id == user_id
+                    )
+                )
+            )
+
+        pvp_total = int(
+            await db.scalar(
+                select(func.count())
+                .select_from(PvpMatch)
+                .where(*pvp_conditions)
+            )
+            or 0
+        )
+        total += pvp_total
+        pvp_limit = page.offset + page.limit if source is None else page.limit
+        pvp_offset = 0 if source is None else page.offset
+        matches = (
+            (
+                await db.execute(
+                    select(PvpMatch)
+                    .where(*pvp_conditions)
+                    .order_by(PvpMatch.started_at.desc(), PvpMatch.id)
+                    .offset(pvp_offset)
+                    .limit(pvp_limit)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        match_ids = [match.id for match in matches]
+        players_by_match: dict[UUID, list[tuple[PvpMatchPlayer, User]]] = {}
+        if match_ids:
+            player_rows = (
+                await db.execute(
+                    select(PvpMatchPlayer, User)
+                    .join(User, PvpMatchPlayer.user_id == User.id)
+                    .where(PvpMatchPlayer.match_id.in_(match_ids))
+                )
+            ).all()
+            for player, user in player_rows:
+                players_by_match.setdefault(player.match_id, []).append(
+                    (player, user)
+                )
+
+        for match in matches:
+            participants_rows = players_by_match.get(match.id, [])
+            winner_username = next(
+                (
+                    user.username
+                    for player, user in participants_rows
+                    if player.user_id == match.winner_user_id
+                ),
+                None,
+            )
+            items.append(
+                schemas.AdminMatchRead(
+                    id=match.id,
+                    source="pvp",
+                    game_code=match.game_code,
+                    game_name=game_names.get(
+                        match.game_code, match.game_code
+                    ),
+                    status=match.status,
+                    started_at=match.started_at,
+                    finished_at=match.finished_at,
+                    winner_username=winner_username,
+                    participants=[
+                        schemas.AdminMatchParticipant(
+                            user_id=user.id,
+                            username=user.username,
+                            score=player.score,
+                            result=player.result,
+                            rating_delta=player.rating_delta,
+                        )
+                        for player, user in participants_rows
+                    ],
+                )
+            )
+
+    items.sort(
+        key=lambda item: item.finished_at or item.started_at,
+        reverse=True,
+    )
+    start = 0 if source is not None else page.offset
+    end = start + page.limit
+    return items[start:end], total
+
+
+async def game_popularity(
+    db: AsyncSession,
+) -> list[schemas.GamePopularityRead]:
+    session_rows = (
+        await db.execute(
+            select(
+                GameSession.game_type_id,
+                func.count(GameSession.id),
+            ).group_by(GameSession.game_type_id)
+        )
+    ).all()
+    result_rows = (
+        await db.execute(
+            select(
+                GameResult.game_type_id,
+                func.count(GameResult.id),
+                func.count(func.distinct(GameResult.user_id)),
+                func.coalesce(func.avg(GameResult.score), 0),
+            ).group_by(GameResult.game_type_id)
+        )
+    ).all()
+    pvp_rows = {
+        code: int(count)
+        for code, count in (
+            await db.execute(
+                select(PvpMatch.game_code, func.count(PvpMatch.id))
+                .group_by(PvpMatch.game_code)
+            )
+        ).all()
+    }
+    sessions = {row[0]: int(row[1]) for row in session_rows}
+    results = {
+        row[0]: (int(row[1]), int(row[2]), float(row[3]))
+        for row in result_rows
+    }
+
+    game_types = (
+        (
+            await db.execute(
+                select(GameType).order_by(GameType.code)
+            )
+        )
+        .scalars()
+        .all()
+    )
+    items: list[schemas.GamePopularityRead] = []
+    for game_type in game_types:
+        completed, unique_players, average_score = results.get(
+            game_type.id, (0, 0, 0.0)
+        )
+        pvp_matches = int(pvp_rows.get(game_type.code, 0))
+        sessions_count = sessions.get(game_type.id, 0)
+        items.append(
+            schemas.GamePopularityRead(
+                game_code=game_type.code,
+                game_name=game_type.name,
+                sessions=sessions_count,
+                completed=completed,
+                unique_players=unique_players,
+                average_score=round(average_score, 2),
+                pvp_matches=pvp_matches,
+                popularity=sessions_count + pvp_matches,
+            )
+        )
+    items.sort(key=lambda item: item.popularity, reverse=True)
+    return items

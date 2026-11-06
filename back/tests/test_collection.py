@@ -413,3 +413,58 @@ async def test_starter_cards_granted_on_registration(
     assert len(data) == 1
     assert data[0]["card"]["id"] == str(card.id)
     assert data[0]["acquired_from"] == "starter"
+
+
+async def test_collection_supports_rarity_and_position_sorting(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup_collection(client, db_session)
+
+    rarity_desc = await client.get(
+        COLLECTION_URL,
+        headers=setup.headers_a,
+        params={"sort": "rarity_desc"},
+    )
+    assert rarity_desc.status_code == 200
+    assert rarity_desc.json()["data"][0]["card"]["card_name"] == "Beta Special"
+
+    rarity_asc = await client.get(
+        COLLECTION_URL,
+        headers=setup.headers_a,
+        params={"sort": "rarity_asc"},
+    )
+    assert rarity_asc.json()["data"][0]["card"]["card_name"] == "Alpha Rare"
+
+    position_asc = await client.get(
+        COLLECTION_URL,
+        headers=setup.headers_a,
+        params={"sort": "position_asc"},
+    )
+    positions = [
+        item["card"]["position"] for item in position_asc.json()["data"]
+    ]
+    assert positions == sorted(positions)
+
+
+async def test_card_position_override_is_used_for_filtering_and_read(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup_collection(client, db_session)
+    setup.card_a.position = "CB"
+    await db_session.commit()
+
+    filtered = await client.get(
+        COLLECTION_URL,
+        headers=setup.headers_a,
+        params={"position": "CB"},
+    )
+    assert filtered.status_code == 200
+    assert filtered.json()["meta"]["total"] == 2
+    assert filtered.json()["data"][0]["card"]["position"] == "CB"
+
+    card_detail = await client.get(
+        f"{API}/cards/{setup.card_a.id}"
+    )
+    assert card_detail.status_code == 200
+    assert card_detail.json()["data"]["position"] == "CB"
+    assert card_detail.json()["data"]["player"]["card_position"] == "CB"

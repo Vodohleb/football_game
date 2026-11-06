@@ -1,5 +1,6 @@
 from uuid import UUID
 
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -7,6 +8,7 @@ from app.core.config import settings
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.modules.achievements import repository as achievements_repo
 from app.modules.economy.models import Wallet
+from app.modules.games.models import GameResult, GameType
 from app.modules.profiles.models import Profile
 from app.modules.ratings import repository as ratings_repo
 from app.modules.users import repository as repo
@@ -111,6 +113,24 @@ async def get_public_profile(db: AsyncSession, user_id: UUID) -> PublicProfile:
     )
 
 
+async def get_public_profile_by_username(
+    db: AsyncSession, username: str
+) -> PublicProfile:
+    user = await repo.get_user_by_username(db, username)
+    if user is None:
+        raise NotFoundError("User not found")
+    return await get_public_profile(db, user.id)
+
+
+async def get_statistics_by_username(
+    db: AsyncSession, username: str
+) -> UserStatistics:
+    user = await repo.get_user_by_username(db, username)
+    if user is None:
+        raise NotFoundError("User not found")
+    return await get_statistics(db, user.id)
+
+
 async def get_statistics(db: AsyncSession, user_id: UUID) -> UserStatistics:
     user = await repo.get_user_by_id(db, user_id)
     if user is None:
@@ -125,6 +145,86 @@ async def get_statistics(db: AsyncSession, user_id: UUID) -> UserStatistics:
     achievement_rows = await achievements_repo.list_user_achievements(
         db, user_id
     )
+
+    solo_rows = (
+        await db.execute(
+            select(
+                GameType.code,
+                GameType.name,
+                func.count(GameResult.id),
+                func.coalesce(func.max(GameResult.score), 0),
+                func.coalesce(func.sum(GameResult.score), 0),
+                func.coalesce(func.avg(GameResult.score), 0),
+                func.coalesce(func.sum(GameResult.coins_earned), 0),
+                func.coalesce(func.sum(GameResult.xp_earned), 0),
+                func.max(GameResult.created_at),
+            )
+            .join(GameType, GameResult.game_type_id == GameType.id)
+            .where(GameResult.user_id == user_id)
+            .group_by(GameType.id, GameType.code, GameType.name)
+        )
+    ).all()
+    solo_stats = {
+        row[0]: {
+            "game_name": row[1],
+            "games_played": int(row[2]),
+            "best_score": int(row[3]),
+            "total_score": int(row[4]),
+            "average_score": round(float(row[5]), 2),
+            "coins_earned": int(row[6]),
+            "xp_earned": int(row[7]),
+            "last_played_at": row[8],
+        }
+        for row in solo_rows
+    }
+    rating_stats = {
+        game_type.code: rating for rating, game_type in game_ratings
+    }
+    game_codes = list(
+        dict.fromkeys(
+            [*solo_stats.keys(), *rating_stats.keys()]
+        )
+    )
+    game_names = {
+        code: data["game_name"] for code, data in solo_stats.items()
+    }
+    if game_codes:
+        for code, name in (
+            await db.execute(
+                select(GameType.code, GameType.name).where(
+                    GameType.code.in_(game_codes)
+                )
+            )
+        ).all():
+            game_names[code] = name
+
+    games: list[GameStatistics] = []
+    for code in game_codes:
+        solo = solo_stats.get(code, {})
+        rating = rating_stats.get(code)
+        pvp_matches = rating.matches_played if rating else 0
+        games.append(
+            GameStatistics(
+                game_code=code,
+                game_name=game_names.get(code),
+                games_played=int(solo.get("games_played", 0))
+                + pvp_matches,
+                wins=rating.wins if rating else 0,
+                losses=rating.losses if rating else 0,
+                rating=rating.rating if rating else None,
+                best_score=int(solo.get("best_score", 0)),
+                total_score=int(solo.get("total_score", 0)),
+                average_score=float(solo.get("average_score", 0.0)),
+                coins_earned=int(solo.get("coins_earned", 0)),
+                xp_earned=int(solo.get("xp_earned", 0)),
+                last_played_at=solo.get("last_played_at"),
+                pvp_matches=pvp_matches,
+                pvp_wins=rating.wins if rating else 0,
+                pvp_losses=rating.losses if rating else 0,
+                pvp_draws=rating.draws if rating else 0,
+            )
+        )
+    games.sort(key=lambda item: item.games_played, reverse=True)
 
     return UserStatistics(
         username=user.username,
@@ -141,16 +241,7 @@ async def get_statistics(db: AsyncSession, user_id: UUID) -> UserStatistics:
             if global_rating
             else settings.default_rating
         ),
-        games=[
-            GameStatistics(
-                game_code=game_type.code,
-                games_played=rating.matches_played,
-                wins=rating.wins,
-                losses=rating.losses,
-                rating=rating.rating,
-            )
-            for rating, game_type in game_ratings
-        ],
+        games=games,
         achievements=[
             AchievementSummary(
                 code=achievement.code,

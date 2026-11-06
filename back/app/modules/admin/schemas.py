@@ -207,6 +207,7 @@ class AdminCardCreate(BaseModel):
 
     player_id: UUID
     card_name: str = Field(min_length=1, max_length=128)
+    position: str | None = Field(default=None, max_length=8)
     rarity: Literal["common", "rare", "special", "world_class", "icon", "legend"]
     overall_rating: int = Field(ge=0, le=99)
     pace: int = Field(ge=0, le=99)
@@ -224,6 +225,7 @@ class AdminCardUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     card_name: str | None = Field(default=None, min_length=1, max_length=128)
+    position: str | None = Field(default=None, max_length=8)
     rarity: (
         Literal["common", "rare", "special", "world_class", "icon", "legend"]
         | None
@@ -245,6 +247,7 @@ class AdminCardRead(BaseModel):
     player_id: UUID
     player_name: str
     card_name: str
+    position: str | None
     rarity: str
     overall_rating: int
     pace: int
@@ -345,3 +348,41 @@ class AdminQuestionRead(BaseModel):
     difficulty: str | None
     is_active: bool
     created_at: datetime
+
+
+class AdminMatchParticipant(BaseModel):
+    user_id: UUID
+    username: str
+    score: int
+    result: str | None = None
+    rating_delta: int | None = None
+
+
+class AdminMatchRead(BaseModel):
+    id: UUID
+    source: Literal["solo", "pvp"]
+    game_code: str
+    game_name: str
+    status: str
+    started_at: datetime
+    finished_at: datetime | None
+    winner_username: str | None = None
+    participants: list[AdminMatchParticipant] = Field(default_factory=list)
+
+
+class GamePopularityRead(BaseModel):
+    game_code: str
+    game_name: str
+    sessions: int
+    completed: int
+    unique_players: int
+    average_score: float
+    pvp_matches: int
+    popularity: int
+
+
+class UploadRead(BaseModel):
+    url: str
+    filename: str
+    content_type: str
+    size: int

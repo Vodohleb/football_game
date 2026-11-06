@@ -24,11 +24,15 @@ docker compose up --build
 - `auth` — регистрация, логин, refresh-ротация, logout, подтверждение email,
   восстановление пароля, `GET /auth/me`.
 - `users` — собственный профиль, редактирование username/display_name/avatar,
-  публичный профиль без приватных полей, статистика, настройки пользователя.
+  публичный профиль без приватных полей, статистика по каждому режиму
+  (solo: игры/лучший/средний счёт, PvP: W/L/D и рейтинг), настройки пользователя.
 - `players` — каталог футболистов, фильтры, справочники, карьера и факты.
-- `cards` — каталог карточек, фильтры, сортировка по OVR, детали с игроком.
-- `collection` — `/users/me/cards`: фильтры, сортировка, экземпляры и дубликаты
-  с проверкой владельца. При регистрации выдаются стартовые карточки
+- `cards` — каталог карточек, фильтры, сортировка по OVR/редкости/позиции,
+  детали с игроком. Позиция карточки (`player_cards.position`) переопределяет
+  позицию футболиста и учитывается в коллекции, составах и Draft.
+- `collection` — `/users/me/cards`: фильтры, сортировка (`rating`, `name`,
+  `rarity`, `position`, дата получения), экземпляры и дубликаты с проверкой
+  владельца. При регистрации выдаются стартовые карточки
   (`STARTER_CARD_COUNT`).
 - `economy` — баланс, история транзакций, XP/уровни. Все изменения кошелька идут
   через `SELECT FOR UPDATE`, идемпотентность по ключу, запрет отрицательного
@@ -43,11 +47,14 @@ docker compose up --build
   проверки владения карточкой, позиции и дублей игроков.
 - `games` — типы игр, сессии `start`/`complete`, серверный таймер, дневные
   лимиты, награды через `reward_service`, идемпотентное завершение и Celery-задача
-  истечения сессий (каждые 60 секунд).
+  истечения сессий (каждые 60 секунд). `GET /games/history` отдаёт серверную
+  историю solo/PvP матчей с пагинацией и фильтрами.
 - `mini-games` — Draft, Guess the Player, Penalty, Tiki-Taka-Toe, Higher/Lower,
   Mystery Player. Серверная логика и подсчёт очков, режимы (`classic`, `daily`,
   `normal`, `hard`, `endless`), единый `POST /games/sessions/{id}/action`.
-  Прямой `complete` для мини-игр заблокирован (`GAME_ACTIONS_REQUIRED`).
+  Draft поддерживает выбор схемы (5 формаций, 11 позиций) и начисляет бонусы
+  за соответствие позиции и баланс состава. Прямой `complete` для мини-игр
+  заблокирован (`GAME_ACTIONS_REQUIRED`).
 
 Действия мини-игр:
 
@@ -62,13 +69,21 @@ docker compose up --build
 - `ratings` — ELO для матчей, отдельный рейтинг по игре и взвешенный глобальный
   рейтинг, история изменений и сезонный сброс. Лидерборды:
   `GET /leaderboard/global|game/{code}|weekly|season|me`, ответы кэшируются в
-  Redis (`LEADERBOARD_CACHE_TTL_SECONDS`) и инвалидируются при обновлении рейтинга.
+  Redis (`LEADERBOARD_CACHE_TTL_SECONDS`) и инвалидируются при обновлении
+  рейтинга. Строки лидерборда содержат `user_id` и `avatar_url` для перехода
+  в публичный профиль; профиль также доступен по username
+  (`GET /users/by-username/{username}/profile|statistics`).
 - `pvp` — быстрый матч через Redis-очередь (подбор по рейтингу ±200, отмена,
-  статус), комнаты по коду, готовность и старт матча. PvP Penalty и PvP Quiz
-  считаются на сервере (5 раундов), по завершении применяется ELO. WebSocket:
+  статус), комнаты по коду, готовность и старт матча. В ответе Quick Match
+  возвращаются username, UUID, рейтинг и аватар соперника. PvP Penalty и PvP
+  Quiz считаются на сервере (5 раундов) с серверным таймером раунда
+  (`PVP_ROUND_SECONDS`); при истечении раунд завершается автоматически
+  (`POST /pvp/rooms/{room_id}/timeout` или WS-сообщение `timeout`), по
+  завершении применяется ELO. WebSocket:
   `/api/v1/ws/pvp/{room_id}?token=<access_token>`; события `room_state`,
   `player_connected` (с `reconnected`), `player_disconnected`,
   `submission_received`, `state`, `round_result`, `match_finished`.
+  Доступны `GET /pvp/matches/{match_id}` и `GET /pvp/matches/{match_id}/result`.
 - `quests` — daily/weekly квесты: автоназначение на период, прогресс из игр,
   паков и PvP (`PLAY_GAME`, `SCORE_POINTS`, `OPEN_PACK`, `WIN_GAME`), claim с
   наградой ровно один раз, история. Сброс периода — `QUEST_RESET_HOUR_UTC`,
@@ -76,11 +91,14 @@ docker compose up --build
 - `achievements` — определения достижений и событийная разблокировка по метрикам
   (`GAMES_PLAYED`, `PVP_WINS`, `SCORE_POINTS`, `PACKS_OPENED`). Награды
   выдаются ровно один раз, достижения отображаются в профиле и статистике.
-- `admin` — RBAC (`admin`/`superadmin`), пользователи, ручная корректировка
-  экономики (`ADMIN_ADJUSTMENT`) и транзакции, аналитика, audit logs,
-  anti-cheat события (только фиксация, без автоблокировки), управление
-  игроками/карточками/паками/вопросами, настройки, версии контента и
-  daily login rewards.
+- `admin` — RBAC (`admin`/`superadmin`), пользователи с фильтрами по роли и
+  статусу, ручная корректировка экономики (`ADMIN_ADJUSTMENT`) и транзакции,
+  аналитика, журнал матчей (`GET /admin/matches`), популярность игр
+  (`GET /admin/analytics/games`), audit logs, anti-cheat события (только
+  фиксация, без автоблокировки), управление игроками/карточками (включая
+  позицию карточки)/паками/вопросами, загрузка изображений
+  (`POST /admin/uploads`, раздача через `/media`), настройки, версии контента
+  и daily login rewards.
 
 ## Демо-данные
 

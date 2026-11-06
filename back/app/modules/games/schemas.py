@@ -19,6 +19,7 @@ class GameStartRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     mode: str | None = Field(default=None, max_length=32)
+    formation: str | None = Field(default=None, max_length=16)
 
 
 class GameSessionStartRead(BaseModel):
@@ -69,3 +70,36 @@ class GameActionResponse(BaseModel):
     message: str | None = None
     state: dict[str, Any] | None = None
     result: GameResultRead | None = None
+
+
+class MatchHistoryItem(BaseModel):
+    id: UUID
+    source: str
+    game_code: str
+    game_name: str
+    score: int
+    coins_earned: int
+    xp_earned: int
+    duration_seconds: int | None
+    result: str | None = None
+    rating_delta: int | None = None
+    opponent_username: str | None = None
+    played_at: datetime
+    mode: str | None = None
+
+
+class GameStatRead(BaseModel):
+    game_code: str
+    game_name: str
+    games_played: int
+    best_score: int
+    total_score: int
+    average_score: float
+    coins_earned: int
+    xp_earned: int
+    last_played_at: datetime | None = None
+    pvp_matches: int = 0
+    pvp_wins: int = 0
+    pvp_losses: int = 0
+    pvp_draws: int = 0
+    rating: int | None = None

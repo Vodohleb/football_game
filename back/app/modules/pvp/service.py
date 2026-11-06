@@ -1,6 +1,6 @@
 import copy
 import secrets
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -8,11 +8,14 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.config import settings
 from app.core.constants import QuestEventType
 from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.logging import get_logger
 from app.modules.achievements import service as achievement_service
+from app.modules.games.models import GameType
 from app.modules.players.models import PlayerCatalog
+from app.modules.profiles.models import Profile
 from app.modules.pvp import repository as repo
 from app.modules.pvp.models import (
     PvpMatch,
@@ -26,6 +29,7 @@ from app.modules.pvp.schemas import (
     PvpRoomRead,
 )
 from app.modules.quests import service as quest_service
+from app.modules.ratings.models import UserRating
 from app.modules.users.models import User
 from app.services import rating_service
 from app.utils.random import generate_room_code
@@ -36,6 +40,32 @@ logger = get_logger(__name__)
 PVP_GAMES = {"pvp_penalty", "pvp_quiz"}
 TOTAL_ROUNDS = 5
 ROOM_TTL_MINUTES = 10
+ROUND_SECONDS = settings.pvp_round_seconds
+
+
+def _round_deadline() -> str:
+    return (utcnow() + timedelta(seconds=ROUND_SECONDS)).isoformat()
+
+
+def _parse_deadline(value: Any) -> datetime | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        return datetime.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _round_expired(state: dict[str, Any]) -> bool:
+    if state.get("finished"):
+        return False
+    deadline = _parse_deadline(state.get("round_deadline"))
+    if deadline is None:
+        return False
+    now = utcnow()
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=now.tzinfo)
+    return now >= deadline
 
 
 def validate_game_code(game_code: str) -> str:
@@ -98,6 +128,8 @@ async def _initial_state(
         "submissions": {},
         "round": 0,
         "total_rounds": TOTAL_ROUNDS,
+        "round_seconds": ROUND_SECONDS,
+        "round_deadline": _round_deadline(),
         "log": [],
         "finished": False,
     }
@@ -154,6 +186,13 @@ def public_match_state(match: PvpMatch) -> dict[str, Any]:
         "log": state.get("log", []),
         "finished": finished,
         "winner": namespace_candidate if finished else None,
+        "round_seconds": int(
+            state.get("round_seconds", ROUND_SECONDS)
+        ),
+        "round_deadline": (
+            None if finished else state.get("round_deadline")
+        ),
+        "server_time": utcnow().isoformat(),
     }
 
     if match.game_code == "pvp_quiz" and not finished:
@@ -182,6 +221,35 @@ async def _room_read(
         ),
         None,
     )
+    user_ids = [user.id for _, user in members]
+    profiles: dict[UUID, Profile] = {}
+    ratings: dict[UUID, int] = {}
+    if user_ids:
+        profile_rows = (
+            (
+                await db.execute(
+                    select(Profile).where(
+                        Profile.user_id.in_(user_ids)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+        profiles = {
+            profile.user_id: profile for profile in profile_rows
+        }
+        rating_rows = (
+            await db.execute(
+                select(UserRating.user_id, UserRating.rating).where(
+                    UserRating.user_id.in_(user_ids),
+                    UserRating.game_type_id.is_(None),
+                )
+            )
+        ).all()
+        ratings = {
+            user_id: int(rating) for user_id, rating in rating_rows
+        }
     return PvpRoomRead(
         id=room.id,
         code=room.code,
@@ -190,9 +258,16 @@ async def _room_read(
         host_username=host_username,
         members=[
             PvpMemberRead(
+                user_id=user.id,
                 username=user.username,
                 status=member.status,
                 ready=member.status == "READY",
+                avatar_url=(
+                    profiles[user.id].avatar_url
+                    if user.id in profiles
+                    else None
+                ),
+                rating=ratings.get(user.id),
             )
             for member, user in members
         ],
@@ -215,7 +290,50 @@ async def get_room_detail(
     if room.status == "WAITING" and room.expires_at <= utcnow():
         room.status = "EXPIRED"
         await db.commit()
+    if room.status == "IN_PROGRESS":
+        await resolve_timeout(db, user_id, room_id)
     return await _room_read(db, room)
+
+
+async def _get_match_for_member(
+    db: AsyncSession, user_id: UUID, match_id: UUID
+) -> tuple[PvpMatch, list[tuple[PvpMatchPlayer, User]]]:
+    match = await repo.get_match(db, match_id)
+    if match is None:
+        raise NotFoundError("Match not found")
+    match_players = await repo.list_match_players(db, match.id)
+    if not any(player.user_id == user_id for player, _ in match_players):
+        raise NotFoundError("Match not found")
+    return match, match_players
+
+
+async def get_match_detail(
+    db: AsyncSession, user_id: UUID, match_id: UUID
+) -> dict[str, Any]:
+    match, _ = await _get_match_for_member(db, user_id, match_id)
+    return public_match_state(match)
+
+
+async def get_match_result(
+    db: AsyncSession, user_id: UUID, match_id: UUID
+) -> dict[str, Any]:
+    match, match_players = await _get_match_for_member(
+        db, user_id, match_id
+    )
+    data = public_match_state(match)
+    data["players_detail"] = [
+        {
+            "user_id": str(player.user_id),
+            "username": user.username,
+            "score": player.score,
+            "result": player.result,
+            "rating_before": player.rating_before,
+            "rating_after": player.rating_after,
+            "rating_delta": player.rating_delta,
+        }
+        for player, user in match_players
+    ]
+    return data
 
 
 async def _create_room_record(
@@ -408,7 +526,7 @@ async def start_quick_room(
     user_a: UUID,
     user_b: UUID,
     game_code: str,
-) -> tuple[PvpRoom, PvpMatch, dict[str, str]]:
+) -> tuple[PvpRoom, PvpMatch, dict[str, dict[str, Any]]]:
     normalized = validate_game_code(game_code)
     users = (
         (
@@ -439,12 +557,54 @@ async def start_quick_room(
         room,
         [(member, user) for member, user in member_rows if member],
     )
+    profiles = {
+        profile.user_id: profile
+        for profile in (
+            (
+                await db.execute(
+                    select(Profile).where(
+                        Profile.user_id.in_([user_a, user_b])
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        )
+    }
+    game_type = await db.scalar(
+        select(GameType).where(GameType.code == normalized)
+    )
+    ratings: dict[UUID, int] = {}
+    if game_type is not None:
+        rating_rows = (
+            await db.execute(
+                select(UserRating.user_id, UserRating.rating).where(
+                    UserRating.user_id.in_([user_a, user_b]),
+                    UserRating.game_type_id == game_type.id,
+                )
+            )
+        ).all()
+        ratings = {
+            user_id: int(rating) for user_id, rating in rating_rows
+        }
+
+    def opponent_payload(opponent: User) -> dict[str, Any]:
+        profile = profiles.get(opponent.id)
+        return {
+            "user_id": str(opponent.id),
+            "username": opponent.username,
+            "rating": ratings.get(opponent.id),
+            "avatar_url": (
+                profile.avatar_url if profile is not None else None
+            ),
+        }
+
     await db.commit()
     await db.refresh(room)
     await db.refresh(match)
     return room, match, {
-        str(user_a): users_by_id[user_b].username,
-        str(user_b): users_by_id[user_a].username,
+        str(user_a): opponent_payload(users_by_id[user_b]),
+        str(user_b): opponent_payload(users_by_id[user_a]),
     }
 
 
@@ -506,7 +666,15 @@ def _resolve_round(
 
     for player in players:
         user_id = player["user_id"]
-        submission = int(submissions[user_id])
+        timed_out = user_id not in submissions
+        if timed_out:
+            submission = (
+                secrets.randbelow(9)
+                if game_code == "pvp_penalty"
+                else -1
+            )
+        else:
+            submission = int(submissions[user_id])
         if game_code == "pvp_penalty":
             keeper_sector = secrets.randbelow(9)
             goal = submission != keeper_sector
@@ -518,6 +686,7 @@ def _resolve_round(
                     "sector": submission,
                     "keeper_sector": keeper_sector,
                     "goal": goal,
+                    "timed_out": timed_out,
                 }
             )
         elif game_code == "pvp_quiz":
@@ -531,6 +700,7 @@ def _resolve_round(
                     "option": submission,
                     "correct_option": int(question["correct_index"]),
                     "correct": correct,
+                    "timed_out": timed_out,
                 }
             )
 
@@ -538,6 +708,7 @@ def _resolve_round(
     state["scores"] = scores
     state["submissions"] = {}
     state["round"] = round_index + 1
+    state["round_deadline"] = None
     state["log"] = log
     return state
 
@@ -660,6 +831,77 @@ async def _finish_match(
     }
 
 
+async def _advance_after_round(
+    db: AsyncSession,
+    room: PvpRoom,
+    match: PvpMatch,
+    match_players: list[tuple[PvpMatchPlayer, User]],
+    state: dict[str, Any],
+) -> list[dict[str, Any]]:
+    if int(state["round"]) >= int(state["total_rounds"]):
+        return [
+            await _finish_match(
+                db, room, match, match_players, state
+            )
+        ]
+
+    state["round_deadline"] = _round_deadline()
+    match.state = state
+    return [
+        {
+            "type": "round_result",
+            "data": {
+                "state": public_match_state(match),
+                "log": state["log"][-1],
+            },
+        }
+    ]
+
+
+async def resolve_timeout(
+    db: AsyncSession,
+    user_id: UUID,
+    room_id: UUID,
+) -> PvpActionResult:
+    match = await repo.get_match_by_room(db, room_id)
+    if match is None:
+        raise NotFoundError("Match not found")
+    room = await repo.get_room(db, room_id)
+    if room is None:
+        raise NotFoundError("Room not found")
+
+    match_players = await repo.list_match_players(db, match.id)
+    if not any(player.user_id == user_id for player, _ in match_players):
+        raise NotFoundError("Match not found")
+    if match.status != "IN_PROGRESS" or not _round_expired(
+        match.state or {}
+    ):
+        current_state = public_match_state(match)
+        await db.commit()
+        return PvpActionResult(events=[], state=current_state)
+
+    match = await repo.get_match_by_room(
+        db, room_id, for_update=True
+    )
+    if match is None:
+        raise NotFoundError("Match not found")
+    state = copy.deepcopy(match.state or {})
+    if not _round_expired(state):
+        current_state = public_match_state(match)
+        await db.commit()
+        return PvpActionResult(events=[], state=current_state)
+
+    state = _resolve_round(match.game_code, state)
+    events = await _advance_after_round(
+        db, room, match, match_players, state
+    )
+    await db.commit()
+    await db.refresh(match)
+    return PvpActionResult(
+        events=events, state=public_match_state(match)
+    )
+
+
 async def submit_action(
     db: AsyncSession,
     user_id: UUID,
@@ -683,6 +925,17 @@ async def submit_action(
         )
 
     state = copy.deepcopy(match.state or {})
+    if _round_expired(state):
+        state = _resolve_round(match.game_code, state)
+        events = await _advance_after_round(
+            db, room, match, match_players, state
+        )
+        await db.commit()
+        await db.refresh(match)
+        return PvpActionResult(
+            events=events, state=public_match_state(match)
+        )
+
     user_key = str(user_id)
     submissions = dict(state.get("submissions", {}))
     if user_key in submissions:
@@ -711,23 +964,9 @@ async def submit_action(
         )
 
     state = _resolve_round(match.game_code, state)
-    events: list[dict[str, Any]] = []
-
-    if int(state["round"]) >= int(state["total_rounds"]):
-        events.append(
-            await _finish_match(db, room, match, match_players, state)
-        )
-    else:
-        match.state = state
-        events.append(
-            {
-                "type": "round_result",
-                "data": {
-                    "state": public_match_state(match),
-                    "log": state["log"][-1],
-                },
-            }
-        )
+    events = await _advance_after_round(
+        db, room, match, match_players, state
+    )
 
     await db.commit()
     return PvpActionResult(

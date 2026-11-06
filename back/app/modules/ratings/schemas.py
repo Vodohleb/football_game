@@ -17,8 +17,10 @@ class SeasonRead(BaseModel):
 
 class LeaderboardEntry(BaseModel):
     rank: int
+    user_id: UUID
     username: str
     display_name: str | None
+    avatar_url: str | None = None
     level: int
     rating: int
     matches_played: int
@@ -30,8 +32,10 @@ class LeaderboardEntry(BaseModel):
 
 class WeeklyLeaderboardEntry(BaseModel):
     rank: int
+    user_id: UUID
     username: str
     display_name: str | None
+    avatar_url: str | None = None
     level: int
     rating_delta: int
     matches: int

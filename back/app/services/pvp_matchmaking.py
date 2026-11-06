@@ -80,11 +80,17 @@ async def _cleanup_stale(game_code: str) -> None:
 
 
 def _matched_from_payload(payload: dict) -> PvpQuickMatchRead:
+    opponent_user_id = payload.get("opponent_user_id")
     return PvpQuickMatchRead(
         matched=True,
         room_id=UUID(payload["room_id"]),
         match_id=UUID(payload["match_id"]),
         opponent_username=payload.get("opponent_username"),
+        opponent_user_id=(
+            UUID(opponent_user_id) if opponent_user_id else None
+        ),
+        opponent_rating=payload.get("opponent_rating"),
+        opponent_avatar_url=payload.get("opponent_avatar_url"),
         message="Match found",
     )
 
@@ -152,15 +158,23 @@ async def quick_match(
             room, match, opponent_names = await pvp_service.start_quick_room(
                 db, user_id, opponent_id, normalized
             )
+            opponent_a = opponent_names[str(user_id)]
+            opponent_b = opponent_names[str(opponent_id)]
             payload_a = {
                 "room_id": str(room.id),
                 "match_id": str(match.id),
-                "opponent_username": opponent_names[str(user_id)],
+                "opponent_username": opponent_a["username"],
+                "opponent_user_id": opponent_a["user_id"],
+                "opponent_rating": opponent_a["rating"],
+                "opponent_avatar_url": opponent_a["avatar_url"],
             }
             payload_b = {
                 "room_id": str(room.id),
                 "match_id": str(match.id),
-                "opponent_username": opponent_names[str(opponent_id)],
+                "opponent_username": opponent_b["username"],
+                "opponent_user_id": opponent_b["user_id"],
+                "opponent_rating": opponent_b["rating"],
+                "opponent_avatar_url": opponent_b["avatar_url"],
             }
             await redis_client.set(
                 _matched_key(user_id),

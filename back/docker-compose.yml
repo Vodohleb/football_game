@@ -60,6 +60,7 @@ services:
       - ./scripts:/app/scripts
       - ./alembic.ini:/app/alembic.ini
       - ./pyproject.toml:/app/pyproject.toml
+      - ./media:/app/media
     ports:
       - "8000:8000"
     depends_on:
@@ -113,3 +114,4 @@ services:
 volumes:
   pgdata:
   redisdata:
+

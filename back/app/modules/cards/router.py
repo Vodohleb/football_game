@@ -23,9 +23,14 @@ async def list_cards(
     rarity: CardRarity | None = Query(default=None),
     min_rating: int | None = Query(default=None, ge=0, le=99),
     max_rating: int | None = Query(default=None, ge=0, le=99),
-    sort: Literal["rating_desc", "rating_asc", "name_asc"] = Query(
-        default="rating_desc"
-    ),
+    sort: Literal[
+        "rating_desc",
+        "rating_asc",
+        "name_asc",
+        "rarity_asc",
+        "rarity_desc",
+        "position_asc",
+    ] = Query(default="rating_desc"),
     page: PageParams = Depends(pagination_params),
     db: AsyncSession = Depends(get_db),
 ):

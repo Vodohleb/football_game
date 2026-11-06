@@ -180,7 +180,7 @@ async def test_leaderboards_and_cache(
     assert body["data"][0]["rating"] == 1016
     assert body["data"][0]["rank"] == 1
     assert "email" not in body["data"][0]
-    assert "user_id" not in body["data"][0]
+    assert body["data"][0]["user_id"] == str(player_a["user_id"])
 
     cached = await redis_client.get("lb:global:1:2")
     assert cached is not None
@@ -194,6 +194,13 @@ async def test_leaderboards_and_cache(
     weekly_body = weekly.json()
     assert weekly_body["meta"]["total"] == 2
     assert weekly_body["data"][0]["username"] == "rating_a"
+    assert weekly_body["data"][0]["user_id"] == str(
+        player_a["user_id"]
+    )
+    assert "avatar_url" in weekly_body["data"][0]
+    assert global_board.json()["data"][0]["user_id"] == str(
+        player_a["user_id"]
+    )
     assert weekly_body["data"][0]["rating_delta"] == 16
     assert weekly_body["data"][1]["rating_delta"] == -16
 

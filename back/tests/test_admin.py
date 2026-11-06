@@ -442,3 +442,83 @@ async def test_seed_admin_is_idempotent(
         .where(User.email == "seed-admin@example.com")
     )
     assert count == 1
+
+
+async def test_admin_matches_filters_popularity_and_upload(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    from pathlib import Path
+
+    setup = await _setup(client, db_session)
+    await create_game_type(
+        db_session,
+        code="advanced_game",
+        name="Advanced Game",
+        description="Admin match test",
+        config={"time_limit_seconds": 60, "max_score": 1000},
+    )
+    await db_session.commit()
+
+    started = await client.post(
+        f"{API}/games/advanced_game/start",
+        headers=setup.user_headers,
+    )
+    completed = await client.post(
+        f"{API}/games/sessions/{started.json()['data']['session_id']}/complete",
+        headers=setup.user_headers,
+        json={"score": 42},
+    )
+    assert completed.status_code == 200
+
+    filtered_users = await client.get(
+        f"{ADMIN_URL}/users",
+        headers=setup.admin_headers,
+        params={"role": "admin", "status": "active"},
+    )
+    assert filtered_users.status_code == 200
+    assert filtered_users.json()["meta"]["total"] == 1
+    assert filtered_users.json()["data"][0]["role"] == "admin"
+
+    matches = await client.get(
+        f"{ADMIN_URL}/matches",
+        headers=setup.admin_headers,
+        params={"game_code": "advanced_game"},
+    )
+    assert matches.status_code == 200
+    body = matches.json()
+    assert body["meta"]["total"] == 1
+    assert body["data"][0]["source"] == "solo"
+    assert body["data"][0]["participants"][0]["score"] == 42
+
+    popularity = await client.get(
+        f"{ADMIN_URL}/analytics/games",
+        headers=setup.admin_headers,
+    )
+    assert popularity.status_code == 200
+    game = next(
+        item
+        for item in popularity.json()["data"]
+        if item["game_code"] == "advanced_game"
+    )
+    assert game["sessions"] == 1
+    assert game["completed"] == 1
+    assert game["unique_players"] == 1
+    assert game["average_score"] == 42.0
+
+    upload = await client.post(
+        f"{ADMIN_URL}/uploads",
+        headers=setup.admin_headers,
+        files={
+            "file": (
+                "avatar.png",
+                b"\x89PNG\r\n\x1a\nfake",
+                "image/png",
+            )
+        },
+    )
+    assert upload.status_code == 201
+    upload_data = upload.json()["data"]
+    assert upload_data["url"].startswith(settings.media_url_prefix)
+    stored = Path(settings.media_root) / upload_data["filename"]
+    assert stored.exists()
+    stored.unlink()

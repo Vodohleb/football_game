@@ -51,6 +51,7 @@ async def create_card(
     player: PlayerCatalog,
     *,
     card_name: str = "Alpha Base",
+    position: str | None = None,
     rarity: str = "common",
     overall_rating: int = 75,
     pace: int = 70,
@@ -66,6 +67,7 @@ async def create_card(
     card = PlayerCard(
         player_id=player.id,
         card_name=card_name,
+        position=position,
         rarity=rarity,
         overall_rating=overall_rating,
         pace=pace,

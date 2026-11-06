@@ -40,7 +40,11 @@ class HigherLowerGame(BaseMiniGame):
         return None
 
     async def create_initial_state(
-        self, db: AsyncSession, user_id: Any, mode: str
+        self,
+        db: AsyncSession,
+        user_id: Any,
+        mode: str,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         rows = await pick_cards(db, 1000, mode, self.code)
         deck = [card_snapshot(card, player) for card, player in rows]

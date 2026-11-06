@@ -12,6 +12,7 @@ class CardPlayer(BaseModel):
     short_name: str
     nationality: str
     primary_position: str
+    card_position: str | None = None
     current_club: str
     league: str
     photo_url: str | None

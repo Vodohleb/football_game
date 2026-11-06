@@ -17,7 +17,11 @@ class PenaltyGame(BaseMiniGame):
     default_mode = "normal"
 
     async def create_initial_state(
-        self, db: AsyncSession, user_id: Any, mode: str
+        self,
+        db: AsyncSession,
+        user_id: Any,
+        mode: str,
+        options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         return {
             "mode": mode,

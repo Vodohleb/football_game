@@ -63,6 +63,12 @@ def answers_match(answer: str, player: PlayerCatalog) -> bool:
     )
 
 
+def card_position(
+    card: PlayerCard, player: PlayerCatalog
+) -> str:
+    return card.position or player.primary_position
+
+
 def card_snapshot(
     card: PlayerCard, player: PlayerCatalog
 ) -> dict[str, Any]:
@@ -73,7 +79,7 @@ def card_snapshot(
         "player_name": player.short_name,
         "player_full_name": player.full_name,
         "nationality": player.nationality,
-        "position": player.primary_position,
+        "position": card_position(card, player),
         "club": player.current_club,
         "league": player.league,
         "rarity": card.rarity,
