@@ -61,6 +61,15 @@ class Settings(BaseSettings):
     media_url_prefix: str = "/media"
     request_id_header: str = "X-Request-ID"
 
+    # External football data providers. Keys are never exposed to the frontend.
+    api_football_key: str | None = None
+    api_football_base_url: str = "https://v3.football.api-sports.io"
+    sportmonks_key: str | None = None
+    sportmonks_base_url: str = "https://api.sportmonks.com/v3/football"
+    thesportsdb_key: str | None = None
+    thesportsdb_base_url: str = "https://www.thesportsdb.com/api/v1/json"
+    player_import_page_size: int = 50
+
     @property
     def cors_origins_list(self) -> list[str]:
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]

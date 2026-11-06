@@ -16,9 +16,22 @@
   --color-purple: #a67af5;
   --color-red: #ef626b;
   --color-border: #24303f;
+  --color-bronze: #cf9a63;
+  --color-silver: #b7c4d3;
+  --color-emerald: #48d597;
+  --color-cyan: #5be3c0;
+  --color-rose: #ff7aa8;
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-display: 'Manrope', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   --font-score: 'Space Grotesk', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+
+  /* Motion tokens (see src/utils/motion.ts for the JS mirror). */
+  --motion-fast: 160ms;
+  --motion-base: 260ms;
+  --motion-slow: 520ms;
+  --motion-cinematic: 900ms;
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @layer base {
@@ -309,6 +322,147 @@
     mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 68%);
     -webkit-mask-image: radial-gradient(circle at 50% 50%, black 0%, transparent 68%);
   }
+
+  /* ---- Premium Football Gaming additions ---- */
+
+  .metal-panel {
+    position: relative;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 18%),
+      linear-gradient(155deg, #1b2634 0%, #10171f 46%, #080c11 100%);
+    border: 1px solid rgba(120, 145, 170, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+      0 30px 70px -45px rgba(0, 0, 0, 1);
+  }
+
+  .metal-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background-image: repeating-linear-gradient(
+      92deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.7;
+  }
+
+  .holo-foil {
+    background:
+      conic-gradient(
+        from 210deg at 42% 38%,
+        rgba(91, 227, 192, 0.28),
+        rgba(77, 158, 255, 0.24),
+        rgba(166, 122, 245, 0.28),
+        rgba(242, 199, 106, 0.26),
+        rgba(255, 122, 168, 0.24),
+        rgba(91, 227, 192, 0.28)
+      );
+    mix-blend-mode: color-dodge;
+    opacity: 0.42;
+  }
+
+  .holo-lines {
+    background-image: repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.09) 0px,
+      rgba(255, 255, 255, 0.09) 1px,
+      transparent 1px,
+      transparent 7px
+    );
+  }
+
+  .cinematic-vignette::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(120% 90% at 50% 10%, transparent 32%, rgba(4, 6, 10, 0.55) 78%, rgba(4, 6, 10, 0.92) 100%),
+      linear-gradient(180deg, rgba(4, 6, 10, 0.12), rgba(4, 6, 10, 0.72));
+  }
+
+  .stadium-lights {
+    background:
+      radial-gradient(60% 44% at 12% -4%, rgba(255, 252, 238, 0.22), transparent 60%),
+      radial-gradient(52% 40% at 88% -6%, rgba(210, 235, 255, 0.2), transparent 62%),
+      radial-gradient(80% 60% at 50% 108%, rgba(72, 213, 151, 0.12), transparent 65%);
+  }
+
+  .light-beam {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.22),
+      rgba(255, 255, 255, 0.04) 46%,
+      transparent 78%
+    );
+    filter: blur(6px);
+    transform-origin: top center;
+  }
+
+  .pitch-3d {
+    background:
+      radial-gradient(120% 80% at 50% 0%, rgba(112, 255, 196, 0.16), transparent 58%),
+      repeating-linear-gradient(
+        0deg,
+        rgba(46, 209, 143, 0.17) 0,
+        rgba(46, 209, 143, 0.17) 44px,
+        rgba(14, 104, 69, 0.2) 44px,
+        rgba(14, 104, 69, 0.2) 88px
+      ),
+      radial-gradient(140% 110% at 50% 0%, #143a2a 0%, #0a1d15 50%, #060e0a 100%);
+    box-shadow:
+      inset 0 0 120px rgba(0, 0, 0, 0.75),
+      inset 0 0 0 1px rgba(72, 213, 151, 0.12);
+  }
+
+  .gold-leaf {
+    background:
+      linear-gradient(135deg, rgba(255, 246, 214, 0.95) 0%, rgba(242, 199, 106, 0.85) 34%, rgba(174, 120, 32, 0.8) 62%, rgba(255, 230, 165, 0.9) 100%);
+  }
+
+  .text-shadow-hero {
+    text-shadow:
+      0 2px 0 rgba(0, 0, 0, 0.35),
+      0 18px 40px rgba(0, 0, 0, 0.65);
+  }
+
+  .clip-diagonal {
+    clip-path: polygon(0 0, 100% 0, 100% 82%, 0 100%);
+  }
+
+  .scroll-fade-x {
+    mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 4%, black 96%, transparent);
+  }
+
+  .card-tilt-glare {
+    background: radial-gradient(
+      circle at var(--glare-x, 50%) var(--glare-y, 0%),
+      rgba(255, 255, 255, 0.32) 0%,
+      rgba(255, 255, 255, 0.08) 26%,
+      transparent 58%
+    );
+    mix-blend-mode: screen;
+  }
+
+  .card-virtual {
+    content-visibility: auto;
+    contain-intrinsic-size: 280px 400px;
+  }
+
+  .rarity-aurora {
+    background:
+      radial-gradient(50% 40% at 20% 10%, rgba(255, 255, 255, 0.2), transparent 70%),
+      conic-gradient(from 140deg at 60% 40%, transparent, rgba(255, 255, 255, 0.14), transparent, rgba(91, 227, 192, 0.18), transparent);
+    mix-blend-mode: overlay;
+  }
 }
 
 @keyframes pulse-ring {
@@ -423,6 +577,90 @@
 
 .animate-rarity-burst {
   animation: rarity-burst 1.05s ease-out forwards;
+}
+
+@keyframes holo-shift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    filter: hue-rotate(0deg);
+  }
+  50% {
+    background-position: 100% 50%;
+    filter: hue-rotate(28deg);
+  }
+}
+
+.animate-holo {
+  background-size: 220% 220%;
+  animation: holo-shift 9s ease-in-out infinite;
+}
+
+@keyframes breathe-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+.animate-breathe {
+  animation: breathe-glow 5.5s ease-in-out infinite;
+}
+
+@keyframes slow-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slow-spin 40s linear infinite;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-rise {
+  animation: rise-in 0.7s var(--ease-out-expo) both;
+}
+
+@keyframes sweep {
+  0% {
+    transform: translateX(-140%) skewX(-12deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-12deg);
+  }
+}
+
+.animate-sweep {
+  animation: sweep 4.5s ease-in-out infinite;
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 32s linear infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {

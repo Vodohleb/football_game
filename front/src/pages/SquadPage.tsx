@@ -12,7 +12,7 @@ import {
   Trash2,
   Users,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type DragEvent } from 'react';
 import { Link } from 'react-router-dom';
 
 import { CardPlaceholder, PlayerCard } from '@/components/cards/PlayerCard';
@@ -74,6 +74,8 @@ export default function SquadPage() {
   const [newFormation, setNewFormation] = useState('4-3-3');
   const [playerSearch, setPlayerSearch] = useState('');
   const [showAllPositions, setShowAllPositions] = useState(false);
+  const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
+  const [draggingCardId, setDraggingCardId] = useState<string | null>(null);
 
   const { data: formations } = useQuery({
     queryKey: ['formations'],
@@ -271,6 +273,22 @@ export default function SquadPage() {
       const bMatch = b.card.position === selectedSlotData.position ? 1 : 0;
       return bMatch - aMatch || b.card.overall_rating - a.card.overall_rating;
     });
+
+  const benchCards = collection
+    .filter((userCard) => !usedUserCardIds.has(userCard.id))
+    .sort((a, b) => b.card.overall_rating - a.card.overall_rating)
+    .slice(0, 12);
+
+  const handleDrop = (slotId: string, event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    setDragOverSlot(null);
+    const userCardId =
+      event.dataTransfer.getData('text/plain') || draggingCardId;
+    setDraggingCardId(null);
+    if (userCardId) {
+      slotMutation.mutate({ slotId, userCardId });
+    }
+  };
 
   const filledPercent =
     squad && squad.total_slots > 0
@@ -479,8 +497,22 @@ export default function SquadPage() {
               return (
                 <div
                   key={slot.slot_id}
-                  className="absolute w-[19%] max-w-28 -translate-x-1/2 -translate-y-1/2"
+                  className={`absolute w-[19%] max-w-28 -translate-x-1/2 -translate-y-1/2 rounded-xl transition-shadow ${
+                    dragOverSlot === slot.slot_id
+                      ? 'ring-2 ring-accent-primary/70 shadow-[0_0_30px_-4px_rgba(72,213,151,0.55)]'
+                      : ''
+                  }`}
                   style={{ left: `${coords.x}%`, top: `${coords.y}%` }}
+                  onDragOver={(event) => {
+                    event.preventDefault();
+                    setDragOverSlot(slot.slot_id);
+                  }}
+                  onDragLeave={() =>
+                    setDragOverSlot((current) =>
+                      current === slot.slot_id ? null : current,
+                    )
+                  }
+                  onDrop={(event) => handleDrop(slot.slot_id, event)}
                 >
                   {placed ? (
                     <PlayerCard
@@ -586,6 +618,49 @@ export default function SquadPage() {
                 {formatNumber(squadValue)}
               </p>
               <p className="text-[11px] text-text-muted">суммарный OVR</p>
+            </div>
+
+            <div className="premium-panel rounded-2xl p-4">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-sm font-semibold text-text-primary">Скамейка</p>
+                <span className="text-[10px] uppercase tracking-wide text-text-muted">
+                  drag & drop
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-text-muted">
+                Перетащите карточку на позицию поля или нажмите на слот.
+              </p>
+              {benchCards.length === 0 ? (
+                <p className="mt-3 text-[11px] text-text-muted">
+                  Нет свободных карточек — откройте пак.
+                </p>
+              ) : (
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  {benchCards.map((userCard) => (
+                    <div
+                      key={userCard.id}
+                      draggable
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData('text/plain', userCard.id);
+                        event.dataTransfer.effectAllowed = 'move';
+                        setDraggingCardId(userCard.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingCardId(null);
+                        setDragOverSlot(null);
+                      }}
+                      className="cursor-grab active:cursor-grabbing"
+                    >
+                      <PlayerCard
+                        card={userCard.card}
+                        size="xs"
+                        showStats={false}
+                        interactive={false}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>

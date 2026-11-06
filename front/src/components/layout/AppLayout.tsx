@@ -6,7 +6,6 @@ import { Outlet, useLocation } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { MobileDrawer } from '@/components/layout/MobileDrawer';
 import { MobileNav } from '@/components/layout/MobileNav';
-import { SidebarNav } from '@/components/layout/SidebarNav';
 import { AchievementWatcher } from '@/components/feedback/AchievementWatcher';
 import { LoadingScreen } from '@/components/feedback/LoadingScreen';
 import { Button } from '@/components/ui/Button';
@@ -53,22 +52,18 @@ export function AppLayout() {
   return (
     <div className="app-ambient relative min-h-screen">
       <div className="pointer-events-none fixed inset-0 -z-10 grid-pattern opacity-20" />
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/5 bg-bg-secondary/70 shadow-[20px_0_60px_-40px_rgba(0,0,0,1)] backdrop-blur-2xl lg:block">
-        <SidebarNav />
-      </aside>
-      <div className="lg:pl-64">
-        <Header />
-        <main className="mx-auto w-full max-w-[1480px] px-3 pb-24 pt-5 sm:px-5 lg:px-8 lg:pb-10">
-          <motion.div
-            key={location.pathname}
-            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-          >
-            <Outlet />
-          </motion.div>
-        </main>
-      </div>
+      <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] stadium-lights opacity-40" />
+      <Header />
+      <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-5 sm:px-5 lg:px-8 lg:pb-10">
+        <motion.div
+          key={location.pathname}
+          initial={reduceMotion ? false : { opacity: 0, y: 10, filter: 'blur(4px)' }}
+          animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
+        >
+          <Outlet />
+        </motion.div>
+      </main>
       <MobileNav />
       <MobileDrawer />
       <AchievementWatcher />

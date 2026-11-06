@@ -1,3 +1,4 @@
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -22,6 +23,9 @@ from app.core.middleware import (
     SecurityHeadersMiddleware,
 )
 from app.core.redis import close_redis
+
+mimetypes.add_type("image/webp", ".webp")
+mimetypes.add_type("image/avif", ".avif")
 
 configure_logging()
 logger = get_logger(__name__)

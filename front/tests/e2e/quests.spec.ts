@@ -101,7 +101,11 @@ test('user can claim a daily quest reward and open a collection card', async ({
     page.getByRole('heading', { name: 'Твоя коллекция легенд' }),
   ).toBeVisible({ timeout: 15_000 });
   await page.locator('button.group').first().click();
-  await expect(page).toHaveURL(/\/app\/club\/cards\//, { timeout: 15_000 });
+  await expect(page.getByRole('dialog')).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(userCard.card.player_name).first()).toBeVisible();
+  await page
+    .getByRole('button', { name: 'Открыть страницу карточки' })
+    .click();
+  await expect(page).toHaveURL(/\/app\/club\/cards\//, { timeout: 15_000 });
   await expect(page.getByText('Получена', { exact: false })).toBeVisible();
 });

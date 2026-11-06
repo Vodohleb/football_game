@@ -32,6 +32,21 @@ export interface AdminCard extends Omit<Card, 'player_full_name' | 'nationality'
   season: string | null;
 }
 
+export interface ImportJob {
+  id: string;
+  provider: string;
+  import_type: string;
+  status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED' | string;
+  started_at: string | null;
+  finished_at: string | null;
+  records_processed: number;
+  records_created: number;
+  records_updated: number;
+  records_failed: number;
+  error_log: string | null;
+  created_at: string | null;
+}
+
 export interface AdminUserFilters {
   search?: string;
   role?: string;
@@ -156,6 +171,17 @@ export const adminService = {
   },
   replacePackProbabilities(packId: string, body: unknown[]) {
     return putData<Pack>(`/admin/packs/${packId}/probabilities`, body);
+  },
+  importJobs(page = 1, limit = 5) {
+    return getEnvelope<ImportJob[]>(
+      `/admin/import/jobs${buildQuery({ page, limit })}`,
+    );
+  },
+  startPlayerImport(provider: string, pages = 1, league?: string) {
+    return postData<{ job_id: string; provider: string; status: string }>(
+      `/admin/import/players${buildQuery({ provider, pages, league })}`,
+      {},
+    );
   },
   questions(gameCode?: string, page = 1, limit = 20) {
     return getEnvelope<AdminQuestion[]>(

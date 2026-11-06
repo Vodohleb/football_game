@@ -469,6 +469,12 @@ export interface Player {
 }
 
 export interface PlayerDetail extends Player {
+  height_cm?: number | null;
+  preferred_foot?: string | null;
+  gender?: string;
+  data_provider?: string | null;
+  data_status?: string;
+  attribute_version?: number;
   career: {
     team_name: string;
     team_type: string;
@@ -487,6 +493,18 @@ export interface PlayerDetail extends Player {
     source: string;
     source_url: string | null;
     verified_at: string | null;
+  }[];
+  attributes?: {
+    attribute_version: number;
+    overall_rating: number;
+    pace: number;
+    shooting: number;
+    passing: number;
+    dribbling: number;
+    defending: number;
+    physical: number;
+    calculation_source: string;
+    created_at: string;
   }[];
 }
 

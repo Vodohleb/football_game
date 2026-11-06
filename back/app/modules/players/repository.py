@@ -5,7 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
 from app.modules.cards.models import PlayerCard
-from app.modules.players.models import PlayerCareerEntry, PlayerCatalog, PlayerFact
+from app.modules.players.models import (
+    PlayerAttribute,
+    PlayerCareerEntry,
+    PlayerCatalog,
+    PlayerFact,
+)
 from app.utils.pagination import PageParams
 from app.utils.text import transliterate_cyrillic
 
@@ -129,6 +134,17 @@ async def list_career_entries(
             PlayerCareerEntry.start_date.desc().nulls_last(),
             PlayerCareerEntry.team_name,
         )
+    )
+    return list(result.scalars().all())
+
+
+async def list_attributes(
+    db: AsyncSession, player_id: UUID
+) -> list[PlayerAttribute]:
+    result = await db.execute(
+        select(PlayerAttribute)
+        .where(PlayerAttribute.player_id == player_id)
+        .order_by(PlayerAttribute.attribute_version.desc())
     )
     return list(result.scalars().all())
 

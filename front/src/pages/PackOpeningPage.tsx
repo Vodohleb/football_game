@@ -28,7 +28,7 @@ import { errorMessage } from '@/utils/errors';
 import { formatNumber } from '@/utils/format';
 import { RARITY_ORDER, rarityStyle } from '@/utils/rarity';
 
-type Phase = 'idle' | 'opening' | 'reveal';
+type Phase = 'idle' | 'opening' | 'rarity' | 'reveal';
 
 export default function PackOpeningPage() {
   const { packId = '' } = useParams();
@@ -94,7 +94,8 @@ export default function PackOpeningPage() {
       if (skipRequested.current) {
         setPhase('reveal');
       } else {
-        schedule(() => setPhase('reveal'), 1500);
+        schedule(() => setPhase('rarity'), 1450);
+        schedule(() => setPhase('reveal'), 3050);
       }
     },
     onError: (error) => {
@@ -234,7 +235,7 @@ export default function PackOpeningPage() {
                     Результат определяется сервером до начала анимации.
                   </p>
                 </motion.div>
-              ) : (
+              ) : phase === 'opening' ? (
                 <motion.div
                   key="opening"
                   initial={{ opacity: 0 }}
@@ -277,6 +278,58 @@ export default function PackOpeningPage() {
                     <SkipForward className="h-3.5 w-3.5" />
                     Пропустить анимацию
                   </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="rarity"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 1.1 }}
+                  className="relative flex flex-col items-center text-center"
+                >
+                  <div
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-[30rem] w-[30rem] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl animate-breathe"
+                    style={{ background: `${bestRarity.accent}55` }}
+                  />
+                  <div className="pointer-events-none absolute inset-0 pack-rays animate-rays opacity-30" />
+                  <motion.div
+                    initial={{ scale: 0.4, rotate: -18, opacity: 0 }}
+                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 180, damping: 14 }}
+                    className="relative flex h-28 w-28 items-center justify-center rounded-3xl border"
+                    style={{
+                      borderColor: `${bestRarity.accent}88`,
+                      background: `radial-gradient(circle at 40% 30%, ${bestRarity.accent}55, ${bestRarity.accent}10 60%, transparent)`,
+                      boxShadow: `0 0 70px 12px ${bestRarity.accent}44`,
+                    }}
+                  >
+                    <Sparkles className="h-12 w-12 text-white" />
+                  </motion.div>
+                  <p className="relative mt-6 text-[10px] font-bold uppercase tracking-[0.3em] text-white/50">
+                    Редкость определена
+                  </p>
+                  <p
+                    className="relative mt-2 font-display text-4xl font-extrabold uppercase tracking-tight text-white"
+                    style={{ textShadow: `0 0 40px ${bestRarity.accent}` }}
+                  >
+                    {bestRarity.label}
+                  </p>
+                  <p className="relative mt-2 text-sm text-white/55">
+                    {bestCard
+                      ? `${bestCard.card.player_full_name} · ${bestCard.card.overall_rating} OVR`
+                      : 'Карточки готовы'}
+                  </p>
+                  <Button
+                    size="lg"
+                    className="relative mt-7"
+                    onClick={() => {
+                      clearTimers();
+                      setPhase('reveal');
+                    }}
+                    leftIcon={<Sparkles className="h-4 w-4" />}
+                  >
+                    Показать карточки
+                  </Button>
                 </motion.div>
               )}
             </AnimatePresence>

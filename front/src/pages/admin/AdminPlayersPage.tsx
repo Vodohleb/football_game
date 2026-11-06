@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, UserRound } from 'lucide-react';
+import { DownloadCloud, Plus, Search, UserRound } from 'lucide-react';
 import { useState } from 'react';
 
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
-import { Input } from '@/components/ui/Input';
+import { Input, Select } from '@/components/ui/Input';
 import { Modal } from '@/components/ui/Modal';
 import { PageHeader } from '@/components/ui/PageHeader';
 import { Pagination } from '@/components/ui/Pagination';
@@ -52,6 +52,32 @@ export default function AdminPlayersPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<AdminPlayer | null>(null);
   const [form, setForm] = useState<PlayerForm>(EMPTY_FORM);
+  const [provider, setProvider] = useState('api_football');
+  const [importPages, setImportPages] = useState('1');
+  const [importLeague, setImportLeague] = useState('');
+
+  const importJobsQuery = useQuery({
+    queryKey: ['admin', 'import', 'jobs'],
+    queryFn: () => adminService.importJobs(1, 5),
+    refetchInterval: 6000,
+  });
+  const importMutation = useMutation({
+    mutationFn: () =>
+      adminService.startPlayerImport(
+        provider,
+        Math.max(1, Number(importPages) || 1),
+        importLeague.trim() || undefined,
+      ),
+    onSuccess: (data) => {
+      notify.success(
+        'Импорт запущен',
+        `Задача ${data.job_id.slice(0, 8)} · провайдер ${data.provider}`,
+      );
+      queryClient.invalidateQueries({ queryKey: ['admin', 'import', 'jobs'] });
+    },
+    onError: (error) =>
+      notify.error('Не удалось запустить импорт', errorMessage(error)),
+  });
 
   const playersQuery = useQuery({
     queryKey: ['admin', 'players', page, debouncedSearch],
@@ -133,6 +159,95 @@ export default function AdminPlayersPage() {
           </Button>
         }
       />
+
+      <section className="premium-panel rounded-2xl p-4">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-bold text-text-primary">
+              <DownloadCloud className="h-4 w-4 text-accent-primary" />
+              Импорт футболистов
+            </p>
+            <p className="mt-1 max-w-xl text-xs text-text-secondary">
+              Загрузка из API-Football, Sportmonks или TheSportsDB выполняется
+              в фоне. Ключи хранятся только на backend и не передаются в браузер.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-end gap-2">
+            <div className="w-full sm:w-48">
+              <Select
+                aria-label="Провайдер"
+                options={[
+                  { value: 'api_football', label: 'API-Football' },
+                  { value: 'sportmonks', label: 'Sportmonks' },
+                  { value: 'thesportsdb', label: 'TheSportsDB' },
+                ]}
+                value={provider}
+                onChange={(event) => setProvider(event.target.value)}
+              />
+            </div>
+            <div className="w-24">
+              <Input
+                aria-label="Страниц"
+                type="number"
+                min={1}
+                max={100}
+                value={importPages}
+                onChange={(event) => setImportPages(event.target.value)}
+              />
+            </div>
+            <div className="w-40">
+              <Input
+                aria-label="ID лиги"
+                placeholder="ID лиги (опц.)"
+                value={importLeague}
+                onChange={(event) => setImportLeague(event.target.value)}
+              />
+            </div>
+            <Button
+              leftIcon={<DownloadCloud className="h-4 w-4" />}
+              loading={importMutation.isPending}
+              onClick={() => importMutation.mutate()}
+            >
+              Запустить
+            </Button>
+          </div>
+        </div>
+
+        {(importJobsQuery.data?.data.length ?? 0) > 0 && (
+          <div className="mt-4 space-y-1.5 border-t border-border pt-3">
+            {importJobsQuery.data?.data.map((job) => (
+              <div
+                key={job.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border/70 bg-bg-secondary/60 px-3 py-2 text-xs"
+              >
+                <span className="flex items-center gap-2">
+                  <Badge
+                    variant={
+                      job.status === 'COMPLETED'
+                        ? 'success'
+                        : job.status === 'FAILED'
+                          ? 'danger'
+                          : 'info'
+                    }
+                  >
+                    {job.status}
+                  </Badge>
+                  <span className="text-text-primary">{job.provider}</span>
+                  <span className="text-text-muted">
+                    {job.records_processed} обработано · {job.records_created}{' '}
+                    создано · {job.records_updated} обновлено
+                  </span>
+                </span>
+                {job.error_log && (
+                  <span className="max-w-md truncate text-red">
+                    {job.error_log}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <div className="flex flex-col gap-3 rounded-2xl border border-border bg-bg-card p-4 sm:flex-row sm:items-center">
         <Input

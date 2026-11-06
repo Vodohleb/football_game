@@ -10,6 +10,7 @@ from app.modules.cards.service import build_card_read
 from app.modules.players import repository as repo
 from app.modules.players.models import PlayerCatalog
 from app.modules.players.schemas import (
+    PlayerAttributeRead,
     PlayerCareerRead,
     PlayerDetail,
     PlayerFactRead,
@@ -73,12 +74,16 @@ async def get_player_detail(db: AsyncSession, player_id: UUID) -> PlayerDetail:
 
     career = await repo.list_career_entries(db, player_id)
     facts = await repo.list_facts(db, player_id)
+    attributes = await repo.list_attributes(db, player_id)
 
     base = PlayerRead.model_validate(player)
     return PlayerDetail(
         **base.model_dump(),
         career=[PlayerCareerRead.model_validate(item) for item in career],
         facts=[PlayerFactRead.model_validate(item) for item in facts],
+        attributes=[
+            PlayerAttributeRead.model_validate(item) for item in attributes
+        ],
     )
 
 

@@ -248,9 +248,34 @@ export default function PenaltyPage() {
                         GK
                       </span>
                     )}
+                    {selected && lastShot && (
+                      <motion.span
+                        key={`ripple-${lastShot.shot}`}
+                        initial={{ opacity: goal ? 0.9 : 0.5, scale: 0.5 }}
+                        animate={{ opacity: 0, scale: 1.6 }}
+                        transition={{ duration: 0.65, ease: 'easeOut' }}
+                        className={`pointer-events-none absolute inset-0 rounded-lg border-2 ${
+                          goal ? 'border-accent-primary' : 'border-red'
+                        }`}
+                      />
+                    )}
                   </button>
                 );
               })}
+              {lastShot && (
+                <motion.span
+                  key={`ball-${lastShot.shot}`}
+                  initial={{ left: '50%', top: '112%', scale: 0.5, opacity: 0 }}
+                  animate={{
+                    left: `${((lastShot.sector % 3) + 0.5) * (100 / 3)}%`,
+                    top: `${(Math.floor(lastShot.sector / 3) + 0.5) * (100 / 3)}%`,
+                    scale: 1,
+                    opacity: 1,
+                  }}
+                  transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                  className="pointer-events-none absolute z-10 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-white shadow-[0_0_18px_rgba(255,255,255,0.8)]"
+                />
+              )}
             </div>
           </div>
           <div className="h-1 rounded-b bg-white/70" />

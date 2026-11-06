@@ -1,37 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" preserveAspectRatio="xMidYMid slice">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#241338"/>
-      <stop offset="1" stop-color="#0b0f14"/>
+      <stop offset="0" stop-color="#1c0f36"/>
+      <stop offset="0.55" stop-color="#120a24"/>
+      <stop offset="1" stop-color="#05030b"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.6">
+      <stop offset="0" stop-color="#b28cff" stop-opacity="0.34"/>
+      <stop offset="1" stop-color="#b28cff" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="cell" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#a77bfa" stop-opacity="0.35"/>
-      <stop offset="1" stop-color="#a77bfa" stop-opacity="0.05"/>
+      <stop offset="0" stop-color="#b28cff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#7c3aed" stop-opacity="0.05"/>
     </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0e5c41"/>
+      <stop offset="1" stop-color="#062018"/>
+    </linearGradient>
+    <filter id="blur40"><feGaussianBlur stdDeviation="40"/></filter>
+    <filter id="blur12"><feGaussianBlur stdDeviation="12"/></filter>
   </defs>
-  <rect width="640" height="240" fill="url(#bg)"/>
-  <g transform="translate(215 30)">
-    <g stroke="#a77bfa" stroke-width="2" fill="url(#cell)">
-      <rect x="0" y="0" width="66" height="66" rx="8"/>
-      <rect x="74" y="0" width="66" height="66" rx="8"/>
-      <rect x="148" y="0" width="66" height="66" rx="8"/>
-      <rect x="0" y="74" width="66" height="66" rx="8"/>
-      <rect x="74" y="74" width="66" height="66" rx="8"/>
-      <rect x="148" y="74" width="66" height="66" rx="8"/>
-      <rect x="0" y="148" width="66" height="66" rx="8"/>
-      <rect x="74" y="148" width="66" height="66" rx="8"/>
-      <rect x="148" y="148" width="66" height="66" rx="8"/>
+  <rect width="1200" height="800" fill="url(#bg)"/>
+  <rect width="1200" height="800" fill="url(#glow)"/>
+
+  <!-- tactical board perspective -->
+  <g transform="translate(600 400) skewX(-6)">
+    <rect x="-460" y="-290" width="920" height="580" rx="28" fill="url(#board)" stroke="#2f8f68" stroke-opacity="0.5" stroke-width="3"/>
+    <g stroke="#d9ffee" stroke-opacity="0.18" stroke-width="2" fill="none">
+      <rect x="-420" y="-250" width="840" height="500" rx="8"/>
+      <line x1="0" y1="-250" x2="0" y2="250"/>
+      <circle cx="0" cy="0" r="110"/>
+      <rect x="-420" y="-120" width="120" height="240"/>
+      <rect x="300" y="-120" width="120" height="240"/>
     </g>
-    <g fill="#a77bfa" opacity="0.8">
-      <circle cx="33" cy="33" r="12"/>
-      <circle cx="107" cy="107" r="12"/>
-      <circle cx="181" cy="181" r="12"/>
+    <g opacity="0.1" fill="#7dffc8">
+      <rect x="-420" y="-250" width="840" height="62"/>
+      <rect x="-420" y="-126" width="840" height="62"/>
+      <rect x="-420" y="-2" width="840" height="62"/>
+      <rect x="-420" y="122" width="840" height="62"/>
     </g>
-    <g fill="none" stroke="#a77bfa" stroke-width="4" opacity="0.55">
-      <path d="M33 21v24M21 33h24"/>
+
+    <!-- 3x3 tic-tac-toe grid -->
+    <g transform="translate(0 0)">
+      <g stroke="#c4a6ff" stroke-width="4" opacity="0.75">
+        <line x1="-210" y1="-190" x2="210" y2="-190"/>
+        <line x1="-210" y1="-60" x2="210" y2="-60"/>
+        <line x1="-210" y1="70" x2="210" y2="70"/>
+        <line x1="-210" y1="200" x2="210" y2="200"/>
+        <line x1="-210" y1="-190" x2="-210" y2="200"/>
+        <line x1="-70" y1="-190" x2="-70" y2="200"/>
+        <line x1="70" y1="-190" x2="70" y2="200"/>
+        <line x1="210" y1="-190" x2="210" y2="200"/>
+      </g>
+      <g fill="url(#cell)" stroke="#b28cff" stroke-opacity="0.35" stroke-width="2">
+        <rect x="-200" y="-180" width="120" height="110" rx="10"/>
+        <rect x="-60" y="-50" width="120" height="110" rx="10"/>
+        <rect x="80" y="80" width="120" height="110" rx="10"/>
+      </g>
+      <g fill="#c4a6ff" opacity="0.9">
+        <circle cx="-140" cy="-124" r="20"/>
+        <circle cx="0" cy="5" r="20"/>
+        <circle cx="140" cy="136" r="20"/>
+      </g>
+      <g fill="none" stroke="#7dffc8" stroke-width="5" opacity="0.75">
+        <path d="M-170 -154 L-110 -94M-110 -154 L-170 -94"/>
+        <path d="M-30 -25 L30 35M30 -25 L-30 35"/>
+        <path d="M110 106 L170 166M170 106 L110 166"/>
+      </g>
     </g>
   </g>
-  <g fill="none" stroke="#a77bfa" stroke-width="3" opacity="0.4">
-    <path d="M40 60h100M500 180h100"/>
+
+  <!-- connection arrows -->
+  <g stroke="#7dffc8" stroke-width="4" fill="none" opacity="0.5" stroke-dasharray="12 14">
+    <path d="M240 250 Q420 150 600 220"/>
+    <path d="M700 600 Q880 700 1010 560"/>
+    <path d="M180 620 Q300 720 460 690"/>
   </g>
+  <g fill="#7dffc8" opacity="0.6">
+    <circle cx="240" cy="250" r="7"/>
+    <circle cx="600" cy="220" r="7"/>
+    <circle cx="1010" cy="560" r="7"/>
+    <circle cx="460" cy="690" r="7"/>
+  </g>
+
+  <ellipse cx="600" cy="400" rx="520" ry="300" fill="#a67af5" opacity="0.09" filter="url(#blur40)"/>
 </svg>

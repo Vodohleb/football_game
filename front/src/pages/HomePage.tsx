@@ -25,27 +25,41 @@ import { useAuthStore } from '@/stores/authStore';
 import type { CardSnapshot } from '@/types/api';
 
 const SAMPLE_CARD: CardSnapshot = {
-  card_id: 'sample',
-  card_name: 'Arena Legend',
-  player_id: 'sample-player',
-  player_name: 'A. Striker',
-  player_full_name: 'Arena Striker',
-  nationality: 'Brazil',
+  card_id: 'showcase-mbappe',
+  card_name: 'Mbappe Base',
+  player_id: 'showcase-mbappe',
+  player_name: 'K. Mbappe',
+  player_full_name: 'Kylian Mbappe',
+  nationality: 'France',
   position: 'ST',
-  club: 'Football Arena',
-  league: 'Arena League',
-  rarity: 'world_class',
-  overall_rating: 94,
+  club: 'Real Madrid',
+  league: 'La Liga',
+  rarity: 'legend',
+  overall_rating: 91,
+  photo_url: '/media/players/ea-231747.webp',
   stats: {
-    pace: 95,
-    shooting: 94,
-    passing: 88,
-    dribbling: 93,
-    defending: 45,
-    physical: 86,
-    overall_rating: 94,
+    pace: 97,
+    shooting: 90,
+    passing: 80,
+    dribbling: 92,
+    defending: 36,
+    physical: 78,
+    overall_rating: 91,
   },
 };
+
+const LEAGUE_TICKER = [
+  'Premier League',
+  'La Liga',
+  'Serie A',
+  'Bundesliga',
+  'Ligue 1',
+  'Eredivisie',
+  'Saudi Pro League',
+  'MLS',
+  'Super Lig',
+  'Primeira Liga',
+];
 
 const FEATURES = [
   {
@@ -175,20 +189,23 @@ export default function HomePage() {
               <PlayerCard
                 card={{
                   ...SAMPLE_CARD,
-                  card_id: 'sample-2',
-                  player_name: 'M. Maestro',
-                  player_full_name: 'Mister Maestro',
+                  card_id: 'showcase-bellingham',
+                  player_name: 'J. Bellingham',
+                  player_full_name: 'Jude Bellingham',
+                  nationality: 'England',
                   position: 'CAM',
-                  rarity: 'special',
-                  overall_rating: 88,
+                  club: 'Real Madrid',
+                  rarity: 'legend',
+                  overall_rating: 90,
+                  photo_url: '/media/players/ea-252371.webp',
                   stats: {
-                    pace: 82,
+                    pace: 84,
                     shooting: 86,
-                    passing: 94,
+                    passing: 90,
                     dribbling: 92,
-                    defending: 62,
-                    physical: 70,
-                    overall_rating: 88,
+                    defending: 72,
+                    physical: 88,
+                    overall_rating: 90,
                   },
                 }}
                 size="sm"
@@ -223,6 +240,19 @@ export default function HomePage() {
           </div>
           </div>
         </section>
+
+        <div className="relative overflow-hidden border-y border-white/5 bg-black/30 py-3">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-bg-primary to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-bg-primary to-transparent" />
+          <div className="flex w-max animate-marquee items-center gap-8 text-[10px] font-bold uppercase tracking-[0.28em] text-white/35">
+            {[...LEAGUE_TICKER, ...LEAGUE_TICKER].map((league, index) => (
+              <span key={`${league}-${index}`} className="flex items-center gap-8">
+                {league}
+                <span className="h-1 w-1 rounded-full bg-accent-primary/60" />
+              </span>
+            ))}
+          </div>
+        </div>
 
         <section id="features" className="border-y border-border bg-bg-secondary/50 py-16">
           <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">

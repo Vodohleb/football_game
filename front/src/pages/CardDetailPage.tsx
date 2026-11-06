@@ -3,9 +3,12 @@ import {
   ArrowLeft,
   CalendarDays,
   Coins,
+  History,
   Layers3,
+  Ruler,
   Shield,
   Sparkles,
+  Trophy,
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 
@@ -16,6 +19,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cardService } from '@/services/cardService';
+import { playerService } from '@/services/playerService';
 import { formatDate } from '@/utils/format';
 import { rarityStyle } from '@/utils/rarity';
 
@@ -36,6 +40,12 @@ export default function CardDetailPage() {
     queryFn: () => cardService.collectionItem(cardId),
     enabled: Boolean(cardId),
   });
+  const playerQuery = useQuery({
+    queryKey: ['players', data?.card.player_id],
+    queryFn: () => playerService.detail(data!.card.player_id),
+    enabled: Boolean(data?.card.player_id),
+    staleTime: 5 * 60_000,
+  });
 
   if (isLoading) {
     return <LoadingScreen label="Загружаем карточку..." />;
@@ -52,6 +62,9 @@ export default function CardDetailPage() {
 
   const card = data.card;
   const style = rarityStyle(card.rarity);
+  const player = playerQuery.data;
+  const career = player?.career ?? [];
+  const facts = player?.facts ?? [];
 
   return (
     <div className="space-y-5">
@@ -197,6 +210,123 @@ export default function CardDetailPage() {
               </p>
             </div>
           </div>
+
+          {player && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="premium-panel rounded-2xl p-4">
+                <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+                  <Ruler className="h-3.5 w-3.5" />
+                  Рост
+                </p>
+                <p className="mt-2 text-sm font-semibold text-text-primary">
+                  {player.height_cm ? `${player.height_cm} см` : '—'}
+                </p>
+              </div>
+              <div className="premium-panel rounded-2xl p-4">
+                <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+                  <Layers3 className="h-3.5 w-3.5" />
+                  Рабочая нога
+                </p>
+                <p className="mt-2 text-sm font-semibold capitalize text-text-primary">
+                  {player.preferred_foot ?? '—'}
+                </p>
+              </div>
+              <div className="premium-panel rounded-2xl p-4">
+                <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Версия атрибутов
+                </p>
+                <p className="mt-2 text-sm font-semibold text-text-primary">
+                  v{player.attribute_version ?? 1}
+                </p>
+              </div>
+            </div>
+          )}
+
+          {career.length > 0 && (
+            <section className="premium-panel rounded-2xl p-5">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-text-primary">
+                  <History className="h-4 w-4 text-accent-primary" />
+                  История карьеры
+                </h2>
+                <span className="text-[10px] uppercase tracking-wide text-text-muted">
+                  {player?.data_provider ?? 'catalog'}
+                </span>
+              </div>
+              <ol className="mt-4 space-y-3.5">
+                {career.map((entry, index) => {
+                  const from = entry.start_date
+                    ? new Date(entry.start_date).getFullYear()
+                    : null;
+                  const to = entry.end_date
+                    ? new Date(entry.end_date).getFullYear()
+                    : null;
+                  return (
+                    <li key={`${entry.team_name}-${index}`} className="relative flex gap-3">
+                      <span className="mt-1.5 flex flex-col items-center">
+                        <span
+                          className="h-2.5 w-2.5 rounded-full"
+                          style={{ background: style.accent }}
+                        />
+                        {index < career.length - 1 && (
+                          <span className="mt-1 h-full w-px flex-1 bg-white/10" />
+                        )}
+                      </span>
+                      <div className="min-w-0 flex-1 pb-1">
+                        <p className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text-primary">
+                          {entry.team_name}
+                          <span className="rounded bg-white/[0.05] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-muted">
+                            {entry.team_type === 'national' ? 'Сборная' : 'Клуб'}
+                          </span>
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-text-muted">
+                          {from ?? '—'} – {to ?? 'н.в.'}
+                          {entry.league ? ` · ${entry.league}` : ''}
+                          {entry.appearances != null
+                            ? ` · ${entry.appearances} матчей`
+                            : ''}
+                          {entry.goals != null ? ` · ${entry.goals} голов` : ''}
+                        </p>
+                        {entry.trophies.length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1">
+                            {entry.trophies.map((trophy) => (
+                              <span
+                                key={trophy}
+                                className="inline-flex items-center gap-1 rounded-full border border-gold/25 bg-gold/10 px-2 py-0.5 text-[9px] font-semibold text-gold"
+                              >
+                                <Trophy className="h-2.5 w-2.5" />
+                                {trophy}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+
+          {facts.length > 0 && (
+            <section className="premium-panel rounded-2xl p-5">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-text-primary">
+                <Sparkles className="h-4 w-4 text-gold" />
+                Факты
+              </h2>
+              <ul className="mt-3 space-y-2">
+                {facts.map((fact) => (
+                  <li
+                    key={fact.text}
+                    className="rounded-xl border border-border/70 bg-bg-secondary/60 px-3 py-2 text-xs text-text-secondary"
+                  >
+                    {fact.text}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-bg-card px-5 py-4">
             <p className="text-xs text-text-secondary">

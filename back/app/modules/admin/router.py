@@ -1,13 +1,19 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile
+from fastapi import APIRouter, BackgroundTasks, Depends, File, Query, UploadFile
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import UserRole, WalletTransactionType
-from app.core.database import get_db
+from app.core.database import SessionFactory, get_db
+from app.core.exceptions import BadRequestError, NotFoundError
 from app.core.responses import success
 from app.modules.admin import content, schemas, service, uploads
 from app.modules.auth.dependencies import require_roles
+from app.modules.players.importers import IMPORTERS, get_importer
+from app.modules.players.importers.sync_service import sync_players
+from app.modules.players.models import DataImportJob
 from app.modules.users.models import User
 from app.utils.pagination import PageParams, build_meta, pagination_params
 
@@ -394,3 +400,152 @@ async def update_question(
         db, admin, question_id, payload
     )
     return success(question.model_dump(mode="json"))
+
+
+def _import_job_payload(job: DataImportJob) -> dict[str, object]:
+    return {
+        "id": str(job.id),
+        "provider": job.provider,
+        "import_type": job.import_type,
+        "status": job.status,
+        "started_at": job.started_at.isoformat() if job.started_at else None,
+        "finished_at": job.finished_at.isoformat() if job.finished_at else None,
+        "records_processed": job.records_processed,
+        "records_created": job.records_created,
+        "records_updated": job.records_updated,
+        "records_failed": job.records_failed,
+        "error_log": job.error_log,
+        "created_at": job.created_at.isoformat() if job.created_at else None,
+    }
+
+
+async def _run_import_job(
+    job_id: str,
+    provider: str,
+    pages: int,
+    league: str | None,
+    season: int | None,
+) -> None:
+    async with SessionFactory() as db:
+        job = await db.get(DataImportJob, UUID(job_id))
+        if job is None:
+            return
+        try:
+            async with get_importer(provider) as importer:
+                await sync_players(
+                    db,
+                    importer,
+                    pages=pages,
+                    league=league,
+                    season=season,
+                    job=job,
+                )
+        except Exception as exc:  # pragma: no cover - provider/network dependent
+            job = await db.get(DataImportJob, UUID(job_id))
+            if job is not None:
+                job.status = "FAILED"
+                job.finished_at = datetime.now(UTC)
+                job.error_log = str(exc)[:4000]
+                await db.commit()
+
+
+@router.post("/import/players", status_code=202)
+async def start_player_import(
+    background_tasks: BackgroundTasks,
+    provider: str = Query(max_length=64),
+    pages: int = Query(default=1, ge=1, le=100),
+    league: str | None = Query(default=None, max_length=64),
+    season: int | None = Query(default=None, ge=1900, le=2100),
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    if provider not in IMPORTERS:
+        raise BadRequestError(
+            f"Unknown provider: {provider}", code="UNKNOWN_PROVIDER"
+        )
+    job = DataImportJob(
+        provider=provider,
+        import_type="players",
+        status="PENDING",
+    )
+    db.add(job)
+    await db.commit()
+    await db.refresh(job)
+    background_tasks.add_task(
+        _run_import_job, str(job.id), provider, pages, league, season
+    )
+    return success(
+        {
+            "job_id": str(job.id),
+            "provider": provider,
+            "status": job.status,
+        }
+    )
+
+
+@router.post("/import/sync", status_code=202)
+async def sync_players_catalog(
+    background_tasks: BackgroundTasks,
+    provider: str = Query(max_length=64),
+    pages: int = Query(default=3, ge=1, le=100),
+    league: str | None = Query(default=None, max_length=64),
+    season: int | None = Query(default=None, ge=1900, le=2100),
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    return await start_player_import(
+        background_tasks,
+        provider,
+        pages,
+        league,
+        season,
+        admin,
+        db,
+    )
+
+
+@router.get("/import/jobs")
+async def list_import_jobs(
+    provider: str | None = Query(default=None, max_length=64),
+    status: str | None = Query(default=None, max_length=32),
+    page: PageParams = Depends(pagination_params),
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    conditions = []
+    if provider:
+        conditions.append(DataImportJob.provider == provider)
+    if status:
+        conditions.append(DataImportJob.status == status)
+    total = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(DataImportJob)
+            .where(*conditions)
+        )
+        or 0
+    )
+    result = await db.execute(
+        select(DataImportJob)
+        .where(*conditions)
+        .order_by(DataImportJob.created_at.desc())
+        .offset(page.offset)
+        .limit(page.limit)
+    )
+    jobs = list(result.scalars().all())
+    return success(
+        [_import_job_payload(job) for job in jobs],
+        build_meta(page.page, page.limit, total),
+    )
+
+
+@router.get("/import/jobs/{job_id}")
+async def get_import_job(
+    job_id: UUID,
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    job = await db.get(DataImportJob, job_id)
+    if job is None:
+        raise NotFoundError("Import job not found")
+    return success(_import_job_payload(job))

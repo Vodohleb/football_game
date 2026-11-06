@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 
+import { CardPreview } from '@/components/cards/CardPreview';
 import { PlayerCard } from '@/components/cards/PlayerCard';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -27,8 +28,9 @@ import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { cardService } from '@/services/cardService';
 import { playerService } from '@/services/playerService';
-import { formatNumber } from '@/utils/format';
+import { formatDate, formatNumber } from '@/utils/format';
 import { RARITY_ORDER, RARITY_STYLES, rarityStyle } from '@/utils/rarity';
+import type { UserCard } from '@/types/api';
 
 export default function CollectionPage() {
   useDocumentTitle('Моя коллекция');
@@ -41,6 +43,7 @@ export default function CollectionPage() {
   const [club, setClub] = useState('');
   const [minRating, setMinRating] = useState(0);
   const [sort, setSort] = useState('rating_desc');
+  const [previewCard, setPreviewCard] = useState<UserCard | null>(null);
 
   const { data: positions } = useQuery({
     queryKey: ['players', 'positions'],
@@ -186,7 +189,7 @@ export default function CollectionPage() {
                   animate={{ opacity: 1, y: 0, rotate: 0 }}
                   transition={{ duration: 0.55, ease: 'easeOut' }}
                   className="relative w-44 cursor-pointer sm:w-52"
-                  onClick={() => navigate(`/app/club/cards/${bestCard.id}`)}
+                  onClick={() => setPreviewCard(bestCard)}
                 >
                   <PlayerCard card={bestCard.card} size="sm" />
                 </motion.div>
@@ -419,11 +422,12 @@ export default function CollectionPage() {
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: Math.min(index * 0.025, 0.3) }}
+                className="card-virtual"
               >
                 <PlayerCard
                   card={userCard.card}
                   size="sm"
-                  onClick={() => navigate(`/app/club/cards/${userCard.id}`)}
+                  onClick={() => setPreviewCard(userCard)}
                   badge={
                     userCard.acquired_from ? (
                       <span className="rounded bg-black/25 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-white/60">
@@ -444,6 +448,25 @@ export default function CollectionPage() {
           />
         </>
       )}
+
+      <CardPreview
+        card={previewCard?.card ?? null}
+        open={Boolean(previewCard)}
+        onClose={() => setPreviewCard(null)}
+        onOpenDetail={
+          previewCard
+            ? () => {
+                const id = previewCard.id;
+                setPreviewCard(null);
+                navigate(`/app/club/cards/${id}`);
+              }
+            : undefined
+        }
+        acquiredFrom={previewCard?.acquired_from ?? null}
+        acquiredAt={
+          previewCard ? formatDate(previewCard.acquired_at) : null
+        }
+      />
     </div>
   );
 }

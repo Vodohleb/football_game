@@ -20,7 +20,13 @@ from app.modules.games.models import (
     GameType,
 )
 from app.modules.packs.models import Pack, PackOpening, PackRarityProbability
-from app.modules.players.models import PlayerCareerEntry, PlayerCatalog, PlayerFact
+from app.modules.players.models import (
+    DataImportJob,
+    PlayerAttribute,
+    PlayerCareerEntry,
+    PlayerCatalog,
+    PlayerFact,
+)
 from app.modules.profiles.models import Profile
 from app.modules.pvp.models import (
     PvpMatch,
@@ -40,6 +46,7 @@ __all__ = [
     "AuditLog",
     "ContentVersion",
     "DailyLoginReward",
+    "DataImportJob",
     "EmailVerificationToken",
     "GameQuestion",
     "GameResult",
@@ -49,6 +56,7 @@ __all__ = [
     "Pack",
     "PackOpening",
     "PackRarityProbability",
+    "PlayerAttribute",
     "PlayerCard",
     "PlayerCareerEntry",
     "PlayerCatalog",

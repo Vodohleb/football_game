@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Menu, Zap } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
+import { AppTopNav } from '@/components/layout/AppTopNav';
 import { Logo } from '@/components/layout/Logo';
 import { UserMenu } from '@/components/layout/UserMenu';
 import { CoinBalance } from '@/components/economy/CoinBalance';
@@ -28,34 +29,41 @@ export function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/5 bg-bg-primary/70 backdrop-blur-2xl">
-      <div className="flex h-16 items-center gap-3 px-3 sm:px-5 lg:px-8">
+    <header className="sticky top-0 z-40 border-b border-white/5 bg-bg-primary/75 backdrop-blur-2xl">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
+      <div className="mx-auto flex h-16 w-full max-w-[1560px] items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-8">
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-bg-card text-text-secondary transition-colors hover:text-text-primary lg:hidden"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-bg-card text-text-secondary transition-colors hover:text-text-primary lg:hidden"
           aria-label="Открыть меню"
         >
           <Menu className="h-5 w-5" />
         </button>
 
-        <div className="lg:hidden">
+        <div className="shrink-0 lg:hidden">
           <Logo compact />
         </div>
-
-        <div className="hidden items-center gap-2 lg:flex">
-          <Tooltip content="Уровень и накопленный опыт">
-            <span className="flex items-center gap-1.5 rounded-full border border-accent-primary/20 bg-accent-primary/10 px-3 py-1.5 text-xs font-bold text-accent-primary">
-              <Zap className="h-3.5 w-3.5" />
-              LVL {me?.profile?.level ?? progress?.level ?? '—'}
-            </span>
-          </Tooltip>
-          <span className="hidden text-xs text-text-muted xl:block">
-            {formatNumber(me?.profile?.xp ?? progress?.xp)} XP
-          </span>
+        <div className="hidden shrink-0 lg:block">
+          <Logo />
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="mx-auto flex min-w-0 items-center">
+          <AppTopNav />
+        </div>
+
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="hidden items-center gap-2 md:flex">
+            <Tooltip content="Уровень и накопленный опыт">
+              <span className="flex items-center gap-1.5 rounded-full border border-accent-primary/20 bg-accent-primary/10 px-2.5 py-1.5 text-xs font-bold text-accent-primary">
+                <Zap className="h-3.5 w-3.5" />
+                LVL {me?.profile?.level ?? progress?.level ?? '—'}
+              </span>
+            </Tooltip>
+            <span className="hidden text-xs text-text-muted xl:block">
+              {formatNumber(me?.profile?.xp ?? progress?.xp)} XP
+            </span>
+          </div>
           <Link to="/app/leaderboard" className="hidden sm:block">
             <RatingBadge
               rating={myRating?.global_rating}

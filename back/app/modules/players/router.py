@@ -82,3 +82,29 @@ async def get_player_cards(
 ):
     cards = await service.get_player_cards(db, player_id)
     return success([card.model_dump(mode="json") for card in cards])
+
+
+@router.get("/{player_id}/attributes")
+async def get_player_attributes(
+    player_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    player = await service.get_player_detail(db, player_id)
+    return success(
+        [item.model_dump(mode="json") for item in player.attributes]
+    )
+
+
+@router.get("/{player_id}/image")
+async def get_player_image(
+    player_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    player = await service.get_player_detail(db, player_id)
+    return success(
+        {
+            "player_id": str(player.id),
+            "photo_url": player.photo_url,
+            "fallback": player.photo_url is None,
+        }
+    )
