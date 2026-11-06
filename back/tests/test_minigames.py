@@ -1,0 +1,462 @@
+import json
+from datetime import date
+from uuid import UUID
+
+from httpx import AsyncClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.config import settings
+from app.modules.games.minigames import penalty as penalty_module
+from app.modules.games.models import GameSession
+from app.modules.players.models import PlayerCatalog
+from tests.factories import create_card, create_game_type, create_player
+
+API = settings.api_v1_prefix
+REGISTER_URL = f"{API}/auth/register"
+GAMES_URL = f"{API}/games"
+PASSWORD = "Password123"
+
+MINI_CONFIG = {
+    "minigame": True,
+    "time_limit_seconds": 600,
+    "max_score": 1000,
+    "daily_attempts": 100,
+}
+
+CONTENT = [
+    ("GK", "Argentina"),
+    ("CB", "Spain"),
+    ("LB", "Germany"),
+    ("RB", "Brazil"),
+    ("CDM", "Italy"),
+    ("CM", "France"),
+    ("CAM", "Japan"),
+    ("LW", "Morocco"),
+    ("ST", "Czechia"),
+]
+
+
+async def _register(
+    client: AsyncClient,
+    email: str = "minigames@example.com",
+    username: str = "minigames_user",
+) -> tuple[dict[str, str], UUID]:
+    response = await client.post(
+        REGISTER_URL,
+        json={"email": email, "username": username, "password": PASSWORD},
+    )
+    assert response.status_code == 201
+    data = response.json()["data"]
+    headers = {"Authorization": f"Bearer {data['tokens']['access_token']}"}
+    return headers, UUID(data["user"]["id"])
+
+
+async def _create_content(db: AsyncSession) -> None:
+    for index, (position, nationality) in enumerate(CONTENT):
+        player = await create_player(
+            db,
+            external_id=f"mini-{index}",
+            full_name=f"Mini Player {index}",
+            short_name=f"M. Player {index}",
+            nationality=nationality,
+            primary_position=position,
+            current_club=f"Mini Club {index}",
+            league=f"Mini League {index % 3}",
+            birth_date=date(1990 + index, 1, 1),
+        )
+        await create_card(
+            db,
+            player,
+            card_name=f"Mini Card {index}",
+            rarity="rare",
+            overall_rating=70 + index,
+            pace=50 + index * 3,
+            shooting=60 + index * 2,
+            passing=55 + index * 2,
+            dribbling=65 + index,
+            defending=40 + index,
+            physical=70 + index,
+        )
+
+
+async def _setup_game(
+    client: AsyncClient,
+    db: AsyncSession,
+    code: str,
+    *,
+    email: str = "minigames@example.com",
+    username: str = "minigames_user",
+) -> tuple[dict[str, str], UUID, str]:
+    headers, user_id = await _register(client, email, username)
+    await _create_content(db)
+    await create_game_type(
+        db,
+        code=code,
+        name=code.replace("_", " ").title(),
+        description="Mini-game test",
+        config=MINI_CONFIG,
+    )
+    await db.commit()
+    return headers, user_id, code
+
+
+async def _start(
+    client: AsyncClient,
+    headers: dict[str, str],
+    code: str,
+    mode: str,
+) -> dict:
+    response = await client.post(
+        f"{GAMES_URL}/{code}/start",
+        headers=headers,
+        json={"mode": mode},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["data"]
+
+
+async def _action(
+    client: AsyncClient,
+    headers: dict[str, str],
+    session_id: str,
+    action: str,
+    payload: dict | None = None,
+):
+    return await client.post(
+        f"{GAMES_URL}/sessions/{session_id}/action",
+        headers=headers,
+        json={"action": action, "payload": payload or {}},
+    )
+
+
+async def _server_state(
+    db: AsyncSession, session_id: str
+) -> dict:
+    session = await db.scalar(
+        select(GameSession).where(GameSession.id == UUID(session_id))
+    )
+    assert session is not None
+    await db.refresh(session)
+    return session.state
+
+
+async def test_draft_game_flow(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "draft")
+    data = await _start(client, headers, code, "classic")
+
+    assert data["mode"] == "classic"
+    assert data["state"]["round"] == 0
+    assert data["state"]["total_rounds"] == 5
+    assert data["state"]["options"]
+
+    session_id = data["session_id"]
+    for index in range(5):
+        option = data["state"]["options"][0]
+        response = await _action(
+            client,
+            headers,
+            session_id,
+            "pick",
+            {"card_id": option["card_id"]},
+        )
+        assert response.status_code == 200
+        data = response.json()["data"]
+        if index < 4:
+            assert data["finished"] is False
+            assert data["state"]["round"] == index + 1
+        else:
+            assert data["finished"] is True
+
+    assert data["result"] is not None
+    assert data["result"]["score"] == data["state"]["score"]
+    assert len(data["result"]["result_data"]["picks"]) == 5
+
+    after_finish = await _action(
+        client, headers, session_id, "pick", {"card_id": option["card_id"]}
+    )
+    assert after_finish.status_code == 409
+    assert after_finish.json()["error"]["code"] == "SESSION_NOT_ACTIVE"
+
+
+async def test_draft_daily_is_deterministic(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers_a, _, _ = await _setup_game(
+        client, db_session, "draft", email="draft-a@example.com", username="draft_a"
+    )
+    headers_b, _ = await _register(
+        client, "draft-b@example.com", "draft_b"
+    )
+
+    first = await _start(client, headers_a, "draft", "daily")
+    second = await _start(client, headers_b, "draft", "daily")
+
+    first_options = [
+        option["card_id"] for option in first["state"]["options"]
+    ]
+    second_options = [
+        option["card_id"] for option in second["state"]["options"]
+    ]
+    assert first_options == second_options
+
+
+async def test_guess_player_answer_and_hints(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "guess_player")
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+
+    public = data["state"]
+    assert public["hints_revealed"] == 1
+    assert "player_id" not in public
+    assert "answer" not in public
+
+    state = await _server_state(db_session, session_id)
+    target = state["player_name"]
+    assert target not in json.dumps(public)
+
+    reveal = await _action(
+        client, headers, session_id, "reveal_hint"
+    )
+    assert reveal.json()["data"]["state"]["hints_revealed"] == 2
+
+    answer = await _action(
+        client, headers, session_id, "answer", {"answer": target}
+    )
+    body = answer.json()["data"]
+    assert body["finished"] is True
+    assert body["result"]["score"] == 80
+    assert body["result"]["result_data"]["answer"] == target
+
+
+async def test_guess_player_three_wrong_attempts(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "guess_player")
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+
+    for _ in range(2):
+        response = await _action(
+            client, headers, session_id, "answer", {"answer": "nobody"}
+        )
+        assert response.json()["data"]["finished"] is False
+
+    final = await _action(
+        client, headers, session_id, "answer", {"answer": "nobody"}
+    )
+    body = final.json()["data"]
+    assert body["finished"] is True
+    assert body["result"]["score"] == 0
+
+
+async def test_penalty_five_goals_bonus(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch,
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "penalty")
+    data = await _start(client, headers, code, "normal")
+    session_id = data["session_id"]
+
+    monkeypatch.setattr(penalty_module.secrets, "randbelow", lambda _: 0)
+
+    body = data
+    for _ in range(5):
+        response = await _action(
+            client, headers, session_id, "shoot", {"sector": 1}
+        )
+        assert response.status_code == 200
+        body = response.json()["data"]
+
+    assert body["finished"] is True
+    assert body["state"]["goals"] == 5
+    assert body["result"]["score"] == 1000
+    assert len(body["state"]["log"]) == 5
+
+
+async def test_tiki_taka_toe_full_board(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "tiki_taka_toe")
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+    cells = data["state"]["cells"]
+    assert len(cells) == 9
+
+    players = (
+        (
+            await db_session.execute(
+                select(PlayerCatalog).where(
+                    PlayerCatalog.is_active.is_(True)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    used: set[UUID] = set()
+    for cell in cells:
+        player = next(
+            player
+            for player in players
+            if player.id not in used
+            and (
+                player.primary_position == cell["position"]
+                or cell["position"] in player.secondary_positions
+            )
+            and player.nationality == cell["nationality"]
+        )
+        used.add(player.id)
+        response = await _action(
+            client,
+            headers,
+            session_id,
+            "place",
+            {"cell_id": cell["cell_id"], "player_id": str(player.id)},
+        )
+        assert response.status_code == 200
+        data = response.json()["data"]
+
+    assert data["finished"] is True
+    assert data["result"]["score"] == 180
+    assert len(data["state"]["filled"]) == 9
+
+
+async def test_tiki_taka_toe_rejects_reused_player(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "tiki_taka_toe")
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+    first_cell = data["state"]["cells"][0]
+
+    players = (
+        (
+            await db_session.execute(
+                select(PlayerCatalog).where(
+                    PlayerCatalog.is_active.is_(True)
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    player = next(
+        player
+        for player in players
+        if player.primary_position == first_cell["position"]
+        and player.nationality == first_cell["nationality"]
+    )
+
+    placed = await _action(
+        client,
+        headers,
+        session_id,
+        "place",
+        {"cell_id": first_cell["cell_id"], "player_id": str(player.id)},
+    )
+    assert placed.status_code == 200
+
+    reused = await _action(
+        client,
+        headers,
+        session_id,
+        "place",
+        {"cell_id": 1, "player_id": str(player.id)},
+    )
+    body = reused.json()["data"]
+    assert body["finished"] is False
+    assert body["state"]["mistakes"] == 1
+
+
+async def test_higher_lower_rounds(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "higher_lower")
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+
+    state = await _server_state(db_session, session_id)
+    stat = state["stat"]
+    current_value = state["current"]["stats"][stat]
+    next_value = state["next"]["stats"][stat]
+    correct_choice = "higher" if next_value > current_value else "lower"
+
+    correct = await _action(
+        client, headers, session_id, "guess", {"choice": correct_choice}
+    )
+    body = correct.json()["data"]
+    assert body["finished"] is False
+    assert body["state"]["score"] == 10
+
+    updated = await _server_state(db_session, session_id)
+    stat = updated["stat"]
+    current_value = updated["current"]["stats"][stat]
+    next_value = updated["next"]["stats"][stat]
+    wrong_choice = "lower" if next_value > current_value else "higher"
+
+    wrong = await _action(
+        client, headers, session_id, "guess", {"choice": wrong_choice}
+    )
+    final = wrong.json()["data"]
+    assert final["finished"] is True
+    assert final["result"]["score"] == 10
+
+
+async def test_mystery_player_hint_cost(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "mystery_player")
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+
+    state = await _server_state(db_session, session_id)
+    target = state["player_name"]
+
+    reveal = await _action(
+        client, headers, session_id, "reveal_hint"
+    )
+    assert reveal.json()["data"]["state"]["hints_revealed"] == 2
+
+    answer = await _action(
+        client, headers, session_id, "answer", {"answer": target}
+    )
+    body = answer.json()["data"]
+    assert body["finished"] is True
+    assert body["result"]["score"] == 85
+
+
+async def test_minigame_cannot_be_completed_directly(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "draft")
+    data = await _start(client, headers, code, "classic")
+
+    response = await client.post(
+        f"{GAMES_URL}/sessions/{data['session_id']}/complete",
+        headers=headers,
+        json={"score": 100},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "GAME_ACTIONS_REQUIRED"
+
+
+async def test_invalid_mode(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "draft")
+
+    response = await client.post(
+        f"{GAMES_URL}/{code}/start",
+        headers=headers,
+        json={"mode": "impossible"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "INVALID_MODE"

@@ -1,0 +1,69 @@
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, ConfigDict
+
+
+class CardPlayer(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    full_name: str
+    short_name: str
+    nationality: str
+    primary_position: str
+    current_club: str
+    league: str
+    photo_url: str | None
+
+
+class CardRead(BaseModel):
+    id: UUID
+    player_id: UUID
+    player_name: str
+    player_full_name: str
+    nationality: str
+    position: str
+    club: str
+    league: str
+    card_name: str
+    rarity: str
+    overall_rating: int
+    pace: int
+    shooting: int
+    passing: int
+    dribbling: int
+    defending: int
+    physical: int
+    card_design: str | None
+    season: str | None
+    is_active: bool
+    created_at: datetime
+
+
+class CardDetail(CardRead):
+    player: CardPlayer
+
+
+class UserCardInstance(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    acquired_from: str
+    acquired_at: datetime
+    is_active: bool
+
+
+class UserCardRead(BaseModel):
+    id: UUID
+    card_id: UUID
+    acquired_from: str
+    acquired_at: datetime
+    is_active: bool
+    card: CardRead
+
+
+class DuplicateGroup(BaseModel):
+    card: CardRead
+    count: int
+    instances: list[UserCardInstance]

@@ -1,0 +1,178 @@
+import copy
+import secrets
+from typing import Any
+
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.exceptions import BadRequestError, ConflictError
+from app.modules.games.minigames.base import ActionOutcome, BaseMiniGame
+from app.modules.games.minigames.common import (
+    STAT_NAMES,
+    card_snapshot,
+    daily_rng,
+    pick_cards,
+)
+from app.modules.games.models import GameSession
+
+TOTAL_ROUNDS = 7
+POINTS_PER_CORRECT = 10
+
+
+class HigherLowerGame(BaseMiniGame):
+    code = "higher_lower"
+    modes = ("classic", "endless", "daily")
+    default_mode = "classic"
+
+    def _choose_stat(self, mode: str, round_number: int) -> str:
+        if mode == "daily":
+            return daily_rng("higher_lower", round_number).choice(STAT_NAMES)
+        return secrets.choice(STAT_NAMES)
+
+    def _take_next(
+        self,
+        deck: list[dict[str, Any]],
+        current: dict[str, Any],
+        stat: str,
+    ) -> dict[str, Any] | None:
+        for index, card in enumerate(deck):
+            if card["stats"][stat] != current["stats"][stat]:
+                return deck.pop(index)
+        return None
+
+    async def create_initial_state(
+        self, db: AsyncSession, user_id: Any, mode: str
+    ) -> dict[str, Any]:
+        rows = await pick_cards(db, 1000, mode, self.code)
+        deck = [card_snapshot(card, player) for card, player in rows]
+        if len(deck) < 2:
+            raise ConflictError(
+                "Not enough cards for this game", code="GAME_UNAVAILABLE"
+            )
+
+        current = deck.pop(0)
+        stat = self._choose_stat(mode, 1)
+        next_card = self._take_next(deck, current, stat)
+        if next_card is None:
+            raise ConflictError(
+                "Not enough varied cards for this game",
+                code="GAME_UNAVAILABLE",
+            )
+
+        return {
+            "mode": mode,
+            "round": 1,
+            "total_rounds": TOTAL_ROUNDS,
+            "score": 0,
+            "mistakes": 0,
+            "max_mistakes": 3 if mode == "endless" else 1,
+            "stat": stat,
+            "current": current,
+            "next": next_card,
+            "deck": deck,
+            "log": [],
+            "finished": False,
+        }
+
+    async def handle_action(
+        self,
+        db: AsyncSession,
+        session: GameSession,
+        action: str,
+        payload: dict[str, Any],
+    ) -> ActionOutcome:
+        if action != "guess":
+            raise BadRequestError(
+                "Unknown higher-lower action", code="UNKNOWN_ACTION"
+            )
+
+        state = copy.deepcopy(session.state)
+        if state.get("finished"):
+            return ActionOutcome(state=state, finished=True)
+
+        choice = payload.get("choice")
+        if choice not in ("higher", "lower"):
+            raise BadRequestError(
+                "Choice must be higher or lower", code="INVALID_CHOICE"
+            )
+
+        stat = state["stat"]
+        current_value = int(state["current"]["stats"][stat])
+        next_value = int(state["next"]["stats"][stat])
+        correct = (
+            (choice == "higher" and next_value > current_value)
+            or (choice == "lower" and next_value < current_value)
+        )
+
+        if correct:
+            state["score"] = int(state["score"]) + POINTS_PER_CORRECT
+        else:
+            state["mistakes"] = int(state["mistakes"]) + 1
+
+        log = list(state.get("log", []))
+        log.append(
+            {
+                "round": state["round"],
+                "stat": stat,
+                "current_player": state["current"]["player_name"],
+                "current_value": current_value,
+                "next_player": state["next"]["player_name"],
+                "next_value": next_value,
+                "choice": choice,
+                "correct": correct,
+            }
+        )
+        state["log"] = log
+
+        state["finished"] = (
+            int(state["mistakes"]) >= int(state["max_mistakes"])
+            or int(state["round"]) >= int(state["total_rounds"])
+        )
+
+        if not state["finished"]:
+            state["current"] = state["next"]
+            state["round"] = int(state["round"]) + 1
+            state["stat"] = self._choose_stat(
+                state["mode"], int(state["round"])
+            )
+            next_card = self._take_next(
+                state["deck"], state["current"], state["stat"]
+            )
+            if next_card is None:
+                state["finished"] = True
+            else:
+                state["next"] = next_card
+
+        return ActionOutcome(
+            state=state,
+            finished=bool(state["finished"]),
+            message="Correct" if correct else "Wrong",
+        )
+
+    def public_state(self, state: dict[str, Any]) -> dict[str, Any]:
+        public = copy.deepcopy(state)
+        public.pop("deck", None)
+        stat = public.get("stat")
+        next_card = public.get("next")
+        if isinstance(next_card, dict) and stat in next_card.get("stats", {}):
+            if not public.get("finished"):
+                next_card["stats"][stat] = None
+        return {
+            "mode": public.get("mode"),
+            "round": public.get("round"),
+            "total_rounds": public.get("total_rounds"),
+            "score": public.get("score", 0),
+            "mistakes": public.get("mistakes", 0),
+            "max_mistakes": public.get("max_mistakes", 1),
+            "stat": stat,
+            "current": public.get("current"),
+            "next": next_card,
+            "log": public.get("log", []),
+            "finished": public.get("finished", False),
+        }
+
+    def result_data(self, state: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "score": self.final_score(state),
+            "rounds_played": len(state.get("log", [])),
+            "log": state.get("log", []),
+        }

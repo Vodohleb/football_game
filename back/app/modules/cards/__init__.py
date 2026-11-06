@@ -1,0 +1,1 @@
+"""Football cards domain package."""

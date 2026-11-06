@@ -1,0 +1,1 @@
+"""Pack opening domain package."""
