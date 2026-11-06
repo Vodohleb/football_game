@@ -22,3 +22,12 @@ class UserAchievementRead(BaseModel):
     unlocked_at: datetime
     reward_coins: int
     reward_xp: int
+
+
+class AchievementProgressRead(BaseModel):
+    code: str
+    current_value: int
+    target_value: int
+    progress_percent: float
+    unlocked: bool
+    unlocked_at: datetime | None = None

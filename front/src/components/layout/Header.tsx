@@ -28,7 +28,7 @@ export function Header() {
   });
 
   return (
-    <header className="sticky top-0 z-40 border-b border-border bg-bg-primary/85 backdrop-blur-xl">
+    <header className="sticky top-0 z-40 border-b border-white/5 bg-bg-primary/70 backdrop-blur-2xl">
       <div className="flex h-16 items-center gap-3 px-3 sm:px-5 lg:px-8">
         <button
           type="button"

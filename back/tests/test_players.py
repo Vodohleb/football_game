@@ -270,8 +270,8 @@ async def test_seed_demo_data_is_idempotent(db_session: AsyncSession) -> None:
         select(func.count()).select_from(PlayerCard)
     )
 
-    assert players_after_first == players_after_second == 9
-    assert cards_after_first == cards_after_second == 15
+    assert players_after_first == players_after_second == 40
+    assert cards_after_first == cards_after_second == 77
     assert rarities == {
         "common",
         "rare",

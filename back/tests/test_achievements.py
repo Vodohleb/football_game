@@ -222,6 +222,15 @@ async def test_pack_metric_unlocks_achievement(
         reward_coins=30,
         reward_xp=10,
     )
+    await create_achievement(
+        db_session,
+        code="games_10",
+        title="Regular Starter",
+        condition_type="GAMES_PLAYED",
+        condition_value=10,
+        reward_coins=0,
+        reward_xp=0,
+    )
     pack = await create_pack(
         db_session, code="achievement-pack", name="Achievement Pack"
     )
@@ -249,6 +258,23 @@ async def test_pack_metric_unlocks_achievement(
     wallet = await economy_repo.get_wallet(db_session, user_id)
     assert wallet is not None
     assert wallet.balance == settings.starting_coins + 30
+
+    progress = await client.get(
+        f"{API}/users/me/achievements/progress", headers=headers
+    )
+    assert progress.status_code == 200
+    progress_by_code = {
+        item["code"]: item for item in progress.json()["data"]
+    }
+    assert progress_by_code["packs_1"]["current_value"] == 1
+    assert progress_by_code["packs_1"]["target_value"] == 1
+    assert progress_by_code["packs_1"]["progress_percent"] == 100.0
+    assert progress_by_code["packs_1"]["unlocked"] is True
+    assert progress_by_code["packs_1"]["unlocked_at"] is not None
+    assert progress_by_code["games_10"]["current_value"] == 0
+    assert progress_by_code["games_10"]["target_value"] == 10
+    assert progress_by_code["games_10"]["progress_percent"] == 0.0
+    assert progress_by_code["games_10"]["unlocked"] is False
 
 
 async def test_seed_achievements_is_idempotent(

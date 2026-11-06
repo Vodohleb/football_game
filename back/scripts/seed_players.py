@@ -569,6 +569,215 @@ DEMO_FACTS: dict[str, list[str]] = {
 }
 
 
+_DEMO_POSITION_PROFILES: list[tuple[str, list[str]]] = [
+    ("GK", []),
+    ("LB", ["LWB"]),
+    ("CB", ["CDM"]),
+    ("CB", []),
+    ("RB", ["RWB"]),
+    ("CDM", ["CM"]),
+    ("CM", ["CAM"]),
+    ("CAM", ["CM"]),
+    ("LW", ["LM"]),
+    ("ST", ["CF"]),
+    ("RW", ["RM"]),
+]
+
+_DEMO_STAT_PROFILES: dict[str, tuple[int, int, int, int, int, int]] = {
+    "GK": (55, 25, 60, 50, 25, 82),
+    "LB": (82, 48, 70, 72, 74, 72),
+    "CB": (63, 40, 62, 55, 84, 86),
+    "RB": (82, 50, 70, 72, 74, 72),
+    "CDM": (68, 60, 74, 70, 82, 82),
+    "CM": (72, 70, 82, 80, 72, 74),
+    "CAM": (78, 80, 84, 88, 50, 66),
+    "LW": (91, 82, 76, 89, 40, 62),
+    "ST": (86, 92, 68, 82, 38, 78),
+    "RW": (90, 84, 76, 88, 40, 62),
+}
+
+_DEMO_FIRST_NAMES = [
+    "Adrian",
+    "Bruno",
+    "Carlos",
+    "Dmitri",
+    "Elias",
+    "Felix",
+    "Gabriel",
+    "Hugo",
+]
+_DEMO_LAST_NAMES = [
+    "Almeida",
+    "Bakker",
+    "Costa",
+    "Duarte",
+    "Eriksen",
+    "Ferreira",
+    "Garcia",
+    "Hansen",
+    "Ilic",
+    "Jensen",
+    "Kovac",
+    "Larsen",
+    "Mendes",
+    "Novak",
+    "Olsen",
+    "Pereira",
+    "Rossi",
+    "Santos",
+    "Tavares",
+    "Vidal",
+]
+_DEMO_NATIONALITIES = [
+    "Portugal",
+    "Netherlands",
+    "Brazil",
+    "Argentina",
+    "Denmark",
+    "Spain",
+    "France",
+    "Croatia",
+    "Serbia",
+    "Sweden",
+    "Uruguay",
+    "Italy",
+]
+_DEMO_CLUBS = [
+    "Porto Demo",
+    "Amsterdam FC",
+    "Rio Athletic",
+    "Buenos United",
+    "Copenhagen XI",
+    "Madrid Sur",
+    "Lyon Demo",
+    "Zagreb FC",
+    "Belgrade United",
+    "Stockholm IF",
+    "Montevideo FC",
+    "Milano Nord",
+]
+_DEMO_LEAGUES = [
+    "Liga Demo",
+    "Bundes Demo",
+    "Serie Demo",
+    "Ligue Demo",
+    "Eredivisie Demo",
+    "Premier Demo",
+]
+_DEMO_SECOND_RARITIES = ["rare", "special", "world_class"]
+_DEMO_CARD_DESIGNS = {
+    "rare": "rare",
+    "special": "special",
+    "world_class": "gold",
+}
+_DEMO_RARITY_LABELS = {
+    "rare": "Rare",
+    "special": "Special",
+    "world_class": "World Class",
+}
+
+
+def _demo_stats(position: str, overall: int) -> tuple[int, ...]:
+    delta = overall - 75
+    return tuple(
+        max(20, min(99, value + delta))
+        for value in _DEMO_STAT_PROFILES[position]
+    )
+
+
+for _offset in range(31):
+    _external_id = f"demo-{_offset + 10:03d}"
+    _position, _secondary = _DEMO_POSITION_PROFILES[
+        _offset % len(_DEMO_POSITION_PROFILES)
+    ]
+    _full_name = (
+        f"{_DEMO_FIRST_NAMES[_offset % len(_DEMO_FIRST_NAMES)]} "
+        f"{_DEMO_LAST_NAMES[(_offset * 3) % len(_DEMO_LAST_NAMES)]}"
+    )
+    _nationality = _DEMO_NATIONALITIES[
+        _offset % len(_DEMO_NATIONALITIES)
+    ]
+    _club = _DEMO_CLUBS[_offset % len(_DEMO_CLUBS)]
+    _league = _DEMO_LEAGUES[_offset % len(_DEMO_LEAGUES)]
+    DEMO_PLAYERS.append(
+        {
+            "external_id": _external_id,
+            "full_name": _full_name,
+            "short_name": (
+                f"{_full_name.split()[0][0]}. {_full_name.split()[1]}"
+            ),
+            "nationality": _nationality,
+            "birth_date": date(
+                1990 + (_offset % 12),
+                1 + (_offset % 12),
+                1 + (_offset % 27),
+            ),
+            "primary_position": _position,
+            "secondary_positions": _secondary,
+            "current_club": _club,
+            "league": _league,
+            "photo_url": None,
+            "is_active": True,
+        }
+    )
+
+    _base_overall = 68 + (_offset % 11)
+    _base_stats = _demo_stats(_position, _base_overall)
+    DEMO_CARDS.append(
+        {
+            "external_id": _external_id,
+            "card_name": f"{_full_name} Base",
+            "rarity": "common",
+            "overall_rating": _base_overall,
+            "pace": _base_stats[0],
+            "shooting": _base_stats[1],
+            "passing": _base_stats[2],
+            "dribbling": _base_stats[3],
+            "defending": _base_stats[4],
+            "physical": _base_stats[5],
+            "card_design": "base",
+            "season": DEMO_SEASON,
+        }
+    )
+
+    _second_overall = min(94, _base_overall + 10)
+    _second_stats = _demo_stats(_position, _second_overall)
+    _second_rarity = _DEMO_SECOND_RARITIES[
+        _offset % len(_DEMO_SECOND_RARITIES)
+    ]
+    DEMO_CARDS.append(
+        {
+            "external_id": _external_id,
+            "card_name": (
+                f"{_full_name} {_DEMO_RARITY_LABELS[_second_rarity]}"
+            ),
+            "rarity": _second_rarity,
+            "overall_rating": _second_overall,
+            "pace": _second_stats[0],
+            "shooting": _second_stats[1],
+            "passing": _second_stats[2],
+            "dribbling": _second_stats[3],
+            "defending": _second_stats[4],
+            "physical": _second_stats[5],
+            "card_design": _DEMO_CARD_DESIGNS[_second_rarity],
+            "season": DEMO_SEASON,
+        }
+    )
+
+    DEMO_CAREER[_external_id] = [
+        {
+            "team_name": _club,
+            "team_type": "club",
+            "league": _league,
+            "start_date": date(2019, 7, 1),
+            "end_date": None,
+            "appearances": 40 + _offset,
+            "goals": 5 + (_offset % 20),
+            "trophies": [],
+        }
+    ]
+
+
 async def seed_demo_data(db: AsyncSession) -> None:
     players: dict[str, PlayerCatalog] = {}
 

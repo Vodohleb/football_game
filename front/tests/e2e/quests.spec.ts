@@ -86,7 +86,9 @@ test('user can claim a daily quest reward and open a collection card', async ({
   await expect(
     page.getByRole('heading', { name: /Ежедневные задания/ }),
   ).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Play 1 game', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Сыграйте 1 игру', { exact: true }),
+  ).toBeVisible();
   await expect(page.getByText('Выполнено').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Забрать награду' }).first().click();
@@ -96,7 +98,7 @@ test('user can claim a daily quest reward and open a collection card', async ({
 
   await page.goto('/app/club/collection');
   await expect(
-    page.getByRole('heading', { name: 'Коллекция карточек' }),
+    page.getByRole('heading', { name: 'Твоя коллекция легенд' }),
   ).toBeVisible({ timeout: 15_000 });
   await page.locator('button.group').first().click();
   await expect(page).toHaveURL(/\/app\/club\/cards\//, { timeout: 15_000 });

@@ -43,7 +43,7 @@ export function SidebarNav({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center border-b border-border px-5">
+      <div className="flex h-16 items-center border-b border-white/5 px-5">
         <Logo to={admin ? '/admin' : '/app/dashboard'} />
       </div>
 
@@ -62,10 +62,10 @@ export function SidebarNav({
                   onClick={onNavigate}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                      'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all',
                       isActive
-                        ? 'bg-accent-primary/12 text-accent-primary'
-                        : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+                        ? 'bg-accent-primary/12 text-accent-primary shadow-[inset_0_1px_0_rgba(255,255,255,0.05)]'
+                        : 'text-text-secondary hover:bg-white/[0.04] hover:text-text-primary',
                     )
                   }
                 >

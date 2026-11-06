@@ -15,6 +15,7 @@ from app.modules.players.models import (
     PlayerCatalog,
     PlayerFact,
 )
+from app.utils.text import transliterate_cyrillic
 from app.utils.time import utcnow
 
 STAT_NAMES: tuple[str, ...] = (
@@ -29,7 +30,9 @@ STAT_NAMES: tuple[str, ...] = (
 
 
 def normalize_text(value: str) -> str:
-    normalized = unicodedata.normalize("NFKD", value)
+    normalized = unicodedata.normalize(
+        "NFKD", transliterate_cyrillic(value)
+    )
     ascii_value = normalized.encode("ascii", "ignore").decode("ascii")
     return " ".join(
         "".join(
@@ -84,6 +87,7 @@ def card_snapshot(
         "league": player.league,
         "rarity": card.rarity,
         "overall_rating": card.overall_rating,
+        "photo_url": player.photo_url,
         "stats": {
             "pace": card.pace,
             "shooting": card.shooting,
@@ -100,13 +104,13 @@ async def player_hints(
     db: AsyncSession, player: PlayerCatalog
 ) -> list[str]:
     hints = [
-        f"Nationality: {player.nationality}",
-        f"Position: {player.primary_position}",
+        f"Гражданство: {player.nationality}",
+        f"Позиция: {player.primary_position}",
     ]
     if player.birth_date is not None:
-        hints.append(f"Born in {player.birth_date.year}")
-    hints.append(f"Current club: {player.current_club}")
-    hints.append(f"League: {player.league}")
+        hints.append(f"Год рождения: {player.birth_date.year}")
+    hints.append(f"Клуб: {player.current_club}")
+    hints.append(f"Лига: {player.league}")
 
     career = await db.execute(
         select(PlayerCareerEntry)
@@ -118,7 +122,7 @@ async def player_hints(
         .limit(2)
     )
     hints.extend(
-        f"Played for {entry.team_name}" for entry in career.scalars().all()
+        f"Выступал за {entry.team_name}" for entry in career.scalars().all()
     )
 
     facts = await db.execute(

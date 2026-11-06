@@ -61,6 +61,7 @@ export default function HigherLowerPage() {
   const stat = game?.stat ?? 'overall_rating';
   const statLabel = STAT_LABELS[stat] ?? stat;
   const currentValue = game?.current?.stats?.[stat as keyof typeof game.current.stats];
+  const isEndless = (game?.mode ?? mode) === 'endless';
   const lastLog = lastResponse?.state
     ? ((lastResponse.state as unknown as HigherLowerState).log ?? []).slice(-1)[0]
     : undefined;
@@ -137,14 +138,23 @@ export default function HigherLowerPage() {
             <div className="flex items-center justify-between">
               <p className="text-sm font-semibold text-text-primary">Раунд</p>
               <span className="text-xs text-text-secondary">
-                {game?.round ?? 1} / {game?.total_rounds ?? 7}
+                {isEndless
+                  ? `#${game?.round ?? 1} · до ${game?.max_mistakes ?? 3} ошибок`
+                  : `${game?.round ?? 1} / ${game?.total_rounds ?? 7}`}
               </span>
             </div>
-            <ProgressBar
-              value={game?.round ?? 1}
-              max={game?.total_rounds ?? 7}
-              className="mt-3"
-            />
+            {isEndless ? (
+              <div className="mt-3 rounded-xl border border-red/20 bg-red/5 px-3 py-2.5 text-xs text-text-secondary">
+                Endless продолжается, пока не закончатся карточки или не будет
+                допущено {game?.max_mistakes ?? 3} ошибки.
+              </div>
+            ) : (
+              <ProgressBar
+                value={game?.round ?? 1}
+                max={game?.total_rounds ?? 7}
+                className="mt-3"
+              />
+            )}
             <p className="mt-3 text-xs text-text-secondary">
               Ошибок допустимо: {game?.max_mistakes ?? 1}
             </p>

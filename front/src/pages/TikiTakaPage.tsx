@@ -78,6 +78,9 @@ export default function TikiTakaPage() {
   const game = (state as unknown as TikiState) ?? null;
   const cells = game?.cells ?? [];
   const filled = game?.filled ?? {};
+  const usedPlayerIds = new Set(
+    Object.values(filled).map((entry) => entry.player_id),
+  );
   const selected = selectedCell === null ? null : cells[selectedCell];
 
   if (result) {
@@ -91,7 +94,11 @@ export default function TikiTakaPage() {
       >
         <GameResultPanel
           result={result}
-          onReplay={() => replay(game?.mode ?? mode)}
+          onReplay={() => {
+            setSelectedCell(null);
+            setSearch('');
+            replay(game?.mode ?? mode);
+          }}
           replayLoading={starting}
         >
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
@@ -280,27 +287,30 @@ export default function TikiTakaPage() {
               {isFetching && (
                 <p className="text-xs text-text-muted">Поиск...</p>
               )}
-              {(players?.data ?? []).map((player) => (
-                <button
-                  key={player.id}
-                  type="button"
-                  disabled={acting}
-                  onClick={() => void placePlayer(player.id)}
-                  className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-bg-secondary px-3 py-2 text-left transition-colors hover:border-accent-primary/50 hover:bg-bg-hover disabled:opacity-50"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-text-primary">
-                      {player.full_name}
+              {(players?.data ?? []).map((player) => {
+                const used = usedPlayerIds.has(player.id);
+                return (
+                  <button
+                    key={player.id}
+                    type="button"
+                    disabled={acting || used}
+                    onClick={() => void placePlayer(player.id)}
+                    className="flex w-full items-center justify-between gap-3 rounded-xl border border-border bg-bg-secondary px-3 py-2 text-left transition-colors hover:border-accent-primary/50 hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm font-semibold text-text-primary">
+                        {player.full_name}
+                      </span>
+                      <span className="block truncate text-[11px] text-text-muted">
+                        {player.primary_position} · {player.current_club}
+                      </span>
                     </span>
-                    <span className="block truncate text-[11px] text-text-muted">
-                      {player.primary_position} · {player.current_club}
+                    <span className="shrink-0 text-[11px] text-text-secondary">
+                      {used ? 'Уже использован' : player.nationality}
                     </span>
-                  </span>
-                  <span className="shrink-0 text-[11px] text-text-secondary">
-                    {player.nationality}
-                  </span>
-                </button>
-              ))}
+                  </button>
+                );
+              })}
               {!isFetching && players?.data.length === 0 && (
                 <p className="text-xs text-text-muted">Ничего не найдено.</p>
               )}

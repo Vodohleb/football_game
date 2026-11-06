@@ -55,7 +55,9 @@ test('authenticated user can play a minigame, open a pack and browse the app', a
   await expect(page.getByText('Ежедневные задания')).toBeVisible();
 
   await page.goto('/app/games');
-  await expect(page.getByRole('heading', { name: 'Мини-игры' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Арена мини-игр' }),
+  ).toBeVisible();
   await expect(page.getByText('Penalty Shootout')).toBeVisible();
 
   await page.goto('/app/games/penalty');
@@ -73,13 +75,13 @@ test('authenticated user can play a minigame, open a pack and browse the app', a
   await page.getByRole('button', { name: 'Открыть' }).first().click();
   await expect(page.getByRole('button', { name: 'Открыть пак' })).toBeVisible();
   await page.getByRole('button', { name: 'Открыть пак' }).click();
-  await expect(page.getByText('Пак открыт', { exact: true })).toBeVisible({
+  await expect(page.getByText(/Пак открыт/).first()).toBeVisible({
     timeout: 15_000,
   });
 
   await page.goto('/app/club/collection');
   await expect(
-    page.getByRole('heading', { name: 'Коллекция карточек' }),
+    page.getByRole('heading', { name: 'Твоя коллекция легенд' }),
   ).toBeVisible();
 
   await page.goto('/app/leaderboard');

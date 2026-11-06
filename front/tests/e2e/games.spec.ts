@@ -48,7 +48,7 @@ test('all minigames can be started and played, squad and PvP room can be created
   // Draft
   await page.goto('/app/games/draft');
   await page.getByRole('button', { name: 'Начать игру' }).click();
-  for (let round = 0; round < 5; round += 1) {
+  for (let round = 0; round < 11; round += 1) {
     await expect(page.locator('button.group').first()).toBeVisible({
       timeout: 10_000,
     });

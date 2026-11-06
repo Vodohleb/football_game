@@ -7,6 +7,9 @@ export interface GameMeta {
   description: string;
   category: Exclude<GameCategory, 'all'>;
   accent: string;
+  accentColor: string;
+  accentSecondary: string;
+  cover: string;
   route: string;
   difficulty: 'Лёгкая' | 'Средняя' | 'Сложная';
   modes: { value: string; label: string }[];
@@ -22,6 +25,9 @@ export const GAME_META: Record<string, GameMeta> = {
       'Соберите состав из предложенных карточек: позиция за позицией, выбор за выбором.',
     category: 'squad',
     accent: 'from-emerald-500/30 to-teal-900/10',
+    accentColor: '#48d597',
+    accentSecondary: '#1f8f63',
+    cover: '/images/games/draft.svg',
     difficulty: 'Средняя',
     route: '/app/games/draft',
     modes: [
@@ -38,6 +44,9 @@ export const GAME_META: Record<string, GameMeta> = {
       'Угадайте футболиста по подсказкам. Чем меньше подсказок — тем больше очков.',
     category: 'knowledge',
     accent: 'from-blue-500/30 to-indigo-900/10',
+    accentColor: '#4d9eff',
+    accentSecondary: '#2658a8',
+    cover: '/images/games/guess-player.svg',
     difficulty: 'Средняя',
     route: '/app/games/guess-player',
     modes: [
@@ -54,6 +63,9 @@ export const GAME_META: Record<string, GameMeta> = {
       'Пять ударов, девять секторов и вратарь, который читает ваши мысли.',
     category: 'reaction',
     accent: 'from-rose-500/30 to-red-900/10',
+    accentColor: '#ef626b',
+    accentSecondary: '#9c2f3c',
+    cover: '/images/games/penalty.svg',
     difficulty: 'Лёгкая',
     route: '/app/games/penalty',
     modes: [
@@ -70,6 +82,9 @@ export const GAME_META: Record<string, GameMeta> = {
       'Заполните сетку 3×3 футболистами, подходящими под пересечение условий.',
     category: 'knowledge',
     accent: 'from-purple-500/30 to-fuchsia-900/10',
+    accentColor: '#a67af5',
+    accentSecondary: '#6034a8',
+    cover: '/images/games/tiki-taka.svg',
     difficulty: 'Сложная',
     route: '/app/games/tiki-taka',
     modes: [
@@ -86,6 +101,9 @@ export const GAME_META: Record<string, GameMeta> = {
       'Сравните двух футболистов по выбранной характеристике. Ошибка может стоить серии.',
     category: 'knowledge',
     accent: 'from-amber-500/30 to-orange-900/10',
+    accentColor: '#f2c76a',
+    accentSecondary: '#a87922',
+    cover: '/images/games/higher-lower.svg',
     difficulty: 'Средняя',
     route: '/app/games/higher-lower',
     modes: [
@@ -103,6 +121,9 @@ export const GAME_META: Record<string, GameMeta> = {
       'Раскрывайте подсказки одну за другой и назовите загадочного футболиста.',
     category: 'knowledge',
     accent: 'from-cyan-500/30 to-sky-900/10',
+    accentColor: '#5be3c0',
+    accentSecondary: '#1b8f78',
+    cover: '/images/games/mystery-player.svg',
     difficulty: 'Сложная',
     route: '/app/games/mystery-player',
     modes: [
@@ -130,13 +151,13 @@ export const GAME_CATEGORIES: { value: GameCategory; label: string }[] = [
 ];
 
 export const STAT_LABELS: Record<string, string> = {
-  overall_rating: 'Overall',
-  pace: 'Pace',
-  shooting: 'Shooting',
-  passing: 'Passing',
-  dribbling: 'Dribbling',
-  defending: 'Defending',
-  physical: 'Physical',
+  overall_rating: 'общий рейтинг',
+  pace: 'скорость',
+  shooting: 'удар',
+  passing: 'пас',
+  dribbling: 'дриблинг',
+  defending: 'защита',
+  physical: 'физика',
 };
 
 export const PVP_GAMES = [

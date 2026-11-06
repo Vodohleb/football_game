@@ -468,3 +468,24 @@ async def test_card_position_override_is_used_for_filtering_and_read(
     assert card_detail.status_code == 200
     assert card_detail.json()["data"]["position"] == "CB"
     assert card_detail.json()["data"]["player"]["card_position"] == "CB"
+
+
+async def test_collection_summary(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup_collection(client, db_session)
+
+    response = await client.get(
+        f"{COLLECTION_URL}/summary", headers=setup.headers_a
+    )
+
+    assert response.status_code == 200
+    body = response.json()["data"]
+    assert body["total_cards"] == 3
+    assert body["unique_cards"] == 2
+    assert body["duplicate_cards"] == 1
+    assert body["best_rating"] == 88
+    assert body["average_rating"] == 84.0
+    assert body["by_rarity"] == {"rare": 2, "special": 1}
+    assert body["best_card"]["id"] == str(setup.uc_a3.id)
+    assert body["best_card"]["card"]["photo_url"] is None

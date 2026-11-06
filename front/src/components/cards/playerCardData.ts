@@ -21,6 +21,7 @@ export interface PlayerCardData {
   rating: number;
   stats: PlayerCardStats;
   cardName?: string;
+  photoUrl?: string | null;
 }
 
 export function cardToData(card: Card): PlayerCardData {
@@ -35,6 +36,7 @@ export function cardToData(card: Card): PlayerCardData {
     rarity: card.rarity,
     rating: card.overall_rating,
     cardName: card.card_name,
+    photoUrl: card.photo_url ?? null,
     stats: {
       pace: card.pace,
       shooting: card.shooting,
@@ -57,6 +59,8 @@ export function snapshotToData(snapshot: CardSnapshot): PlayerCardData {
     league: snapshot.league,
     rarity: snapshot.rarity,
     rating: snapshot.overall_rating,
+    cardName: snapshot.card_name,
+    photoUrl: snapshot.photo_url ?? null,
     stats: {
       pace: snapshot.stats.pace,
       shooting: snapshot.stats.shooting,

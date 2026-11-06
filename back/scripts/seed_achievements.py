@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 from typing import Any
 
 from sqlalchemy import select
@@ -11,8 +11,8 @@ from app.modules.achievements.models import Achievement
 DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     {
         "code": "first_game",
-        "title": "First Kick",
-        "description": "Complete your first game.",
+        "title": "Первый удар",
+        "description": "Завершите первую игру.",
         "condition_type": "GAMES_PLAYED",
         "condition_value": 1,
         "reward_coins": 100,
@@ -20,8 +20,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "games_10",
-        "title": "Regular Starter",
-        "description": "Complete 10 games.",
+        "title": "Основной состав",
+        "description": "Завершите 10 игр.",
         "condition_type": "GAMES_PLAYED",
         "condition_value": 10,
         "reward_coins": 500,
@@ -29,8 +29,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "games_50",
-        "title": "Veteran",
-        "description": "Complete 50 games.",
+        "title": "Ветеран",
+        "description": "Завершите 50 игр.",
         "condition_type": "GAMES_PLAYED",
         "condition_value": 50,
         "reward_coins": 1500,
@@ -38,8 +38,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "score_1000",
-        "title": "Point Machine",
-        "description": "Score 1000 points in total.",
+        "title": "Машина очков",
+        "description": "Наберите 1000 очков суммарно.",
         "condition_type": "SCORE_POINTS",
         "condition_value": 1000,
         "reward_coins": 300,
@@ -47,8 +47,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "packs_10",
-        "title": "Pack Opener",
-        "description": "Open 10 packs.",
+        "title": "Открывающий паки",
+        "description": "Откройте 10 паков.",
         "condition_type": "PACKS_OPENED",
         "condition_value": 10,
         "reward_coins": 500,
@@ -56,8 +56,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "packs_50",
-        "title": "Collector",
-        "description": "Open 50 packs.",
+        "title": "Коллекционер",
+        "description": "Откройте 50 паков.",
         "condition_type": "PACKS_OPENED",
         "condition_value": 50,
         "reward_coins": 1500,
@@ -65,8 +65,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "pvp_first_win",
-        "title": "First Victory",
-        "description": "Win your first PvP match.",
+        "title": "Первая победа",
+        "description": "Выиграйте первый PvP-матч.",
         "condition_type": "PVP_WINS",
         "condition_value": 1,
         "reward_coins": 200,
@@ -74,8 +74,8 @@ DEMO_ACHIEVEMENTS: list[dict[str, Any]] = [
     },
     {
         "code": "pvp_wins_10",
-        "title": "Arena Champion",
-        "description": "Win 10 PvP matches.",
+        "title": "Чемпион арены",
+        "description": "Выиграйте 10 PvP-матчей.",
         "condition_type": "PVP_WINS",
         "condition_value": 10,
         "reward_coins": 1000,

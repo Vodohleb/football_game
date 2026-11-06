@@ -40,6 +40,7 @@ class CardRead(BaseModel):
     season: str | None
     is_active: bool
     created_at: datetime
+    photo_url: str | None = None
 
 
 class CardDetail(CardRead):
@@ -62,6 +63,16 @@ class UserCardRead(BaseModel):
     acquired_at: datetime
     is_active: bool
     card: CardRead
+
+
+class CollectionSummary(BaseModel):
+    total_cards: int
+    unique_cards: int
+    duplicate_cards: int
+    best_rating: int | None
+    average_rating: float | None
+    by_rarity: dict[str, int]
+    best_card: UserCardRead | None = None
 
 
 class DuplicateGroup(BaseModel):

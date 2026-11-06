@@ -5,15 +5,21 @@ import {
   Coins,
   Edit3,
   Gamepad2,
+  Layers,
+  Share2,
   Shield,
+  Sparkles,
+  Star,
   Trophy,
   UserRound,
   Wallet,
   Zap,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
+import { PlayerCard } from '@/components/cards/PlayerCard';
+import { GameIcon } from '@/components/games/GameIcon';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -31,6 +37,7 @@ import { GAME_META } from '@/constants/games';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMe } from '@/hooks/useMe';
 import { achievementService } from '@/services/achievementService';
+import { cardService } from '@/services/cardService';
 import { economyService } from '@/services/economyService';
 import { gameService } from '@/services/gameService';
 import { ratingService } from '@/services/ratingService';
@@ -41,7 +48,14 @@ import { useWalletStore } from '@/stores/walletStore';
 import type { UserSettings } from '@/types/api';
 import { cn } from '@/utils/cn';
 import { errorMessage } from '@/utils/errors';
-import { formatDate, formatDateTime, formatNumber, titleCase } from '@/utils/format';
+import {
+  formatDate,
+  formatDateTime,
+  formatNumber,
+  gamesLabel,
+  seasonName,
+  titleCase,
+} from '@/utils/format';
 import { leagueForRating } from '@/utils/league';
 
 type TabValue =
@@ -53,6 +67,7 @@ type TabValue =
 
 export default function ProfilePage() {
   useDocumentTitle('Профиль');
+  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { data: me, isLoading } = useMe();
   const setUser = useAuthStore((state) => state.setUser);
@@ -100,6 +115,17 @@ export default function ProfilePage() {
     queryKey: ['settings'],
     queryFn: userService.settings,
     enabled: tab === 'settings',
+  });
+  const showcaseQuery = useQuery({
+    queryKey: ['collection', 'profile-showcase'],
+    queryFn: () =>
+      cardService.collection({ page: 1, limit: 3, sort: 'rating_desc' }),
+    enabled: Boolean(userId),
+  });
+  const summaryQuery = useQuery({
+    queryKey: ['collection', 'summary'],
+    queryFn: cardService.collectionSummary,
+    enabled: Boolean(userId),
   });
 
   useEffect(() => {
@@ -150,10 +176,25 @@ export default function ProfilePage() {
   const statistics = statisticsQuery.data;
   const totalGames = profile?.total_games ?? statistics?.overall.total_games ?? 0;
   const wins = profile?.wins ?? statistics?.overall.wins ?? 0;
-  const losses = profile?.losses ?? statistics?.overall.losses ?? 0;
   const winRate = totalGames > 0 ? (wins / totalGames) * 100 : 0;
   const progress = progressQuery.data;
   const unlocked = achievementsQuery.data ?? [];
+  const showcase = showcaseQuery.data?.data ?? [];
+  const bestCard = summaryQuery.data?.best_card ?? showcase[0];
+  const totalCards =
+    summaryQuery.data?.total_cards ?? showcaseQuery.data?.meta?.total ?? 0;
+  const xpValue = progress?.xp ?? profile?.xp ?? 0;
+  const xpPercent = progress?.progress_percent ?? 0;
+
+  const shareProfile = async () => {
+    const url = `${window.location.origin}/app/users/${me.user.id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      notify.success('Ссылка на профиль скопирована');
+    } catch {
+      notify.error('Не удалось скопировать ссылку');
+    }
+  };
 
   const openEdit = () => {
     setUsername(me.user.username);
@@ -166,89 +207,172 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-5">
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-bg-card via-bg-secondary to-bg-card p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-accent-primary/10 blur-3xl" />
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-4">
-            <Avatar
-              name={profile?.display_name ?? me.user.username}
-              src={profile?.avatar_url}
-              size="xl"
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-2xl font-extrabold text-text-primary">
+      <section className="hero-stadium noise-overlay relative overflow-hidden rounded-[2rem] border border-white/10">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/55 to-transparent" />
+        <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-accent-primary/15 blur-3xl animate-spotlight" />
+        <div className="pointer-events-none absolute right-1/4 top-0 h-64 w-64 rounded-full bg-blue/10 blur-3xl" />
+
+        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.35fr_0.65fr] lg:items-center lg:p-9">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="success" dot>
+                Профиль игрока
+              </Badge>
+              <Badge variant="success">LVL {profile?.level ?? 1}</Badge>
+              <Badge className={leagueForRating(ratingQuery.data?.global_rating).className}>
+                {leagueForRating(ratingQuery.data?.global_rating).name}
+              </Badge>
+              {me.user.role !== 'user' && (
+                <Badge variant="gold">{me.user.role}</Badge>
+              )}
+            </div>
+
+            <div className="mt-4 flex items-center gap-4">
+              <div className="relative shrink-0">
+                <Avatar
+                  name={profile?.display_name ?? me.user.username}
+                  src={profile?.avatar_url}
+                  size="xl"
+                />
+                <span className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border-2 border-bg-primary bg-accent-primary text-[10px] font-extrabold text-bg-primary">
+                  {profile?.level ?? 1}
+                </span>
+              </div>
+              <div className="min-w-0">
+                <h1 className="truncate font-display text-3xl font-extrabold leading-tight text-white sm:text-4xl">
                   {profile?.display_name ?? me.user.username}
                 </h1>
-                <Badge variant="success">LVL {profile?.level ?? 1}</Badge>
-                <Badge className={leagueForRating(ratingQuery.data?.global_rating).className}>
-                  {leagueForRating(ratingQuery.data?.global_rating).name}
-                </Badge>
-                {me.user.role !== 'user' && (
-                  <Badge variant="gold">{me.user.role}</Badge>
-                )}
+                <p className="mt-1 text-xs text-text-muted">
+                  @{me.user.username} · {me.user.email}
+                </p>
+                <p className="mt-1 flex items-center gap-1.5 text-[11px] text-text-muted">
+                  <CalendarDays className="h-3.5 w-3.5" />
+                  С нами с {formatDate(me.user.created_at)}
+                </p>
               </div>
-              <p className="mt-1 text-xs text-text-muted">
-                @{me.user.username} · {me.user.email}
-              </p>
-              <p className="mt-1 flex items-center gap-1.5 text-[11px] text-text-muted">
-                <CalendarDays className="h-3.5 w-3.5" />
-                С нами с {formatDate(me.user.created_at)}
+            </div>
+
+            <div className="mt-5 max-w-xl">
+              <div className="mb-1 flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-text-secondary">
+                <span className="flex items-center gap-1.5">
+                  <Zap className="h-3.5 w-3.5 text-accent-primary" />
+                  Уровень {profile?.level ?? 1}
+                </span>
+                <span className="font-score">
+                  {formatNumber(xpValue)} XP
+                  {progress?.next_level_xp
+                    ? ` / ${formatNumber(progress.next_level_xp)} XP`
+                    : ''}
+                </span>
+              </div>
+              <ProgressBar value={xpPercent} max={100} />
+              <p className="mt-1.5 text-[11px] text-text-muted">
+                {progress?.next_level_xp
+                  ? `До следующего уровня: ${formatNumber(
+                      progress.xp_to_next_level,
+                    )} XP`
+                  : 'Максимальный уровень достигнут'}
               </p>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <CoinBalance showLabel />
-            <RatingBadge
-              rating={ratingQuery.data?.global_rating}
-              rank={ratingQuery.data?.global_rank}
-            />
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={openEdit}
-              leftIcon={<Edit3 className="h-3.5 w-3.5" />}
-            >
-              Редактировать
-            </Button>
-          </div>
-        </div>
 
-        <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          <div className="rounded-xl border border-border bg-bg-secondary px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wide text-text-muted">
-              Игры
-            </p>
-            <p className="font-display text-xl font-extrabold text-text-primary">
-              {formatNumber(totalGames)}
-            </p>
+            <div className="mt-5 flex flex-wrap items-center gap-2">
+              <CoinBalance showLabel />
+              <RatingBadge
+                rating={ratingQuery.data?.global_rating}
+                rank={ratingQuery.data?.global_rank}
+              />
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={openEdit}
+                leftIcon={<Edit3 className="h-3.5 w-3.5" />}
+              >
+                Редактировать
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void shareProfile()}
+                leftIcon={<Share2 className="h-3.5 w-3.5" />}
+              >
+                Поделиться
+              </Button>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              {[
+                { icon: Gamepad2, value: formatNumber(totalGames), label: 'Игр', color: '#48d597' },
+                { icon: Trophy, value: formatNumber(wins), label: 'Побед', color: '#f2c76a' },
+                { icon: Star, value: `${Math.round(winRate)}%`, label: 'Win rate', color: '#4d9eff' },
+                { icon: Layers, value: formatNumber(totalCards), label: 'Карточек', color: '#a67af5' },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-2xl border border-white/10 bg-black/25 px-3 py-2.5 backdrop-blur-sm"
+                >
+                  <item.icon className="h-4 w-4" style={{ color: item.color }} />
+                  <p className="mt-2 font-score text-lg font-bold text-white">
+                    {item.value}
+                  </p>
+                  <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/45">
+                    {item.label}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
-          <div className="rounded-xl border border-border bg-bg-secondary px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wide text-text-muted">
-              Победы
+
+          <div className="relative mx-auto flex w-full max-w-xs flex-col items-center lg:mx-0">
+            <div className="pointer-events-none absolute inset-x-8 top-6 h-56 rounded-full bg-gold/15 blur-3xl" />
+            <div className="pointer-events-none absolute inset-0 radial-rays opacity-15" />
+            <p className="relative mb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/50">
+              {bestCard ? 'Лучшая карточка профиля' : 'Витрина коллекции'}
             </p>
-            <p className="font-display text-xl font-extrabold text-accent-primary">
-              {formatNumber(wins)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-bg-secondary px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wide text-text-muted">
-              Поражения
-            </p>
-            <p className="font-display text-xl font-extrabold text-red">
-              {formatNumber(losses)}
-            </p>
-          </div>
-          <div className="rounded-xl border border-border bg-bg-secondary px-3 py-2.5">
-            <p className="text-[10px] uppercase tracking-wide text-text-muted">
-              Win rate
-            </p>
-            <p className="font-display text-xl font-extrabold text-blue">
-              {Math.round(winRate)}%
-            </p>
+            {bestCard ? (
+              <>
+                <div className="relative w-44 sm:w-52">
+                  <PlayerCard
+                    card={bestCard.card}
+                    size="sm"
+                    showStats={false}
+                    onClick={() =>
+                      navigate(`/app/club/cards/${bestCard.id}`)
+                    }
+                  />
+                </div>
+                <div className="relative mt-4 flex w-full items-center justify-between gap-2 rounded-2xl border border-white/10 bg-black/35 px-3 py-2 backdrop-blur">
+                  <div className="min-w-0">
+                    <p className="truncate text-xs font-bold text-white">
+                      {bestCard.card.player_full_name}
+                    </p>
+                    <p className="text-[10px] text-white/50">
+                      {bestCard.card.club} · {bestCard.card.position}
+                    </p>
+                  </div>
+                  <Link
+                    to="/app/club/collection"
+                    className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-accent-primary hover:underline"
+                  >
+                    Коллекция
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <div className="flex h-60 w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-black/20 text-center">
+                <Layers className="h-8 w-8 text-white/30" />
+                <p className="mt-2 px-4 text-xs text-white/50">
+                  Открой первый пак, чтобы показать лучшую карточку.
+                </p>
+                <Link to="/app/shop/packs" className="mt-3">
+                  <Button size="sm" variant="secondary">
+                    В магазин
+                  </Button>
+                </Link>
+              </div>
+            )}
           </div>
         </div>
-      </div>
+      </section>
 
       <Tabs
         items={[
@@ -265,7 +389,82 @@ export default function ProfilePage() {
 
       {tab === 'overview' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-bg-card p-5">
+          {showcase.length > 0 && (
+            <section className="premium-panel relative overflow-hidden rounded-3xl p-5 lg:col-span-2">
+              <div className="pointer-events-none absolute -right-10 -top-16 h-44 w-44 rounded-full bg-purple/10 blur-3xl" />
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-purple/10 text-purple">
+                    <Sparkles className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <h2 className="text-sm font-bold text-text-primary">
+                      Витрина коллекции
+                    </h2>
+                    <p className="text-[11px] text-text-muted">
+                      Лучшие карточки профиля
+                    </p>
+                  </div>
+                </div>
+                <Link
+                  to="/app/club/collection"
+                  className="text-xs font-semibold text-accent-primary hover:underline"
+                >
+                  Вся коллекция
+                </Link>
+              </div>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                <div className="flex flex-1 flex-wrap gap-3">
+                  {showcase.map((userCard) => (
+                    <div key={userCard.id} className="w-32 sm:w-40">
+                      <PlayerCard
+                        card={userCard.card}
+                        size="sm"
+                        showStats={false}
+                        onClick={() =>
+                          navigate(`/app/club/cards/${userCard.id}`)
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:w-52 sm:grid-cols-1">
+                  {[
+                    {
+                      label: 'Всего карточек',
+                      value: formatNumber(totalCards),
+                    },
+                    {
+                      label: 'Лучший OVR',
+                      value: formatNumber(summaryQuery.data?.best_rating),
+                    },
+                    {
+                      label: 'Средний OVR',
+                      value:
+                        summaryQuery.data?.average_rating !== null &&
+                        summaryQuery.data?.average_rating !== undefined
+                          ? summaryQuery.data.average_rating.toFixed(1)
+                          : '—',
+                    },
+                  ].map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-xl border border-border/70 bg-bg-secondary/60 px-3 py-2"
+                    >
+                      <p className="text-[9px] uppercase tracking-wide text-text-muted">
+                        {item.label}
+                      </p>
+                      <p className="mt-0.5 font-score text-base font-bold text-text-primary">
+                        {item.value}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+          )}
+
+          <div className="premium-panel rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                 <Zap className="h-4 w-4 text-accent-primary" />
@@ -293,7 +492,7 @@ export default function ProfilePage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-border bg-bg-card p-5">
+          <div className="premium-panel rounded-2xl p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
               <Trophy className="h-4 w-4 text-blue" />
               Рейтинг и сезон
@@ -316,7 +515,7 @@ export default function ProfilePage() {
             <div className="mt-4 border-t border-border pt-3 text-xs text-text-secondary">
               {ratingQuery.data?.season ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{ratingQuery.data.season.name}</span>
+                  <span>{seasonName(ratingQuery.data.season.name)}</span>
                   <span>
                     Сезон: #{ratingQuery.data.season_rank ?? '—'} · Weekly{' '}
                     {ratingQuery.data.weekly_delta >= 0 ? '+' : ''}
@@ -329,7 +528,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-bg-card p-5">
+          <div className="premium-panel rounded-2xl p-5">
             <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
               <Wallet className="h-4 w-4 text-gold" />
               Кошелёк
@@ -352,7 +551,7 @@ export default function ProfilePage() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border bg-bg-card p-5">
+          <div className="premium-panel rounded-2xl p-5">
             <div className="flex items-center justify-between">
               <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                 <Award className="h-4 w-4 text-gold" />
@@ -402,7 +601,7 @@ export default function ProfilePage() {
             />
           ) : statistics ? (
             <>
-              <div className="rounded-2xl border border-border bg-bg-card p-5">
+              <div className="premium-panel rounded-2xl p-5">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-sm font-semibold text-text-primary">
@@ -413,7 +612,7 @@ export default function ProfilePage() {
                     </p>
                   </div>
                   <Badge variant="info">
-                    {statistics.overall.total_games} игр
+                    {gamesLabel(statistics.overall.total_games)}
                   </Badge>
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -452,7 +651,7 @@ export default function ProfilePage() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-border bg-bg-card p-5">
+              <div className="premium-panel rounded-2xl p-5">
                 <p className="mb-4 text-sm font-semibold text-text-primary">
                   По режимам
                 </p>
@@ -476,11 +675,14 @@ export default function ProfilePage() {
                           className="rounded-xl border border-border bg-bg-secondary p-3"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <p className="text-xs font-semibold text-text-primary">
-                              {meta?.title ?? titleCase(game.game_code)}
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <GameIcon code={game.game_code} size="sm" />
+                              <p className="text-xs font-semibold text-text-primary">
+                                {meta?.title ?? titleCase(game.game_code)}
+                              </p>
+                            </div>
                             <div className="flex flex-wrap items-center gap-3 text-[11px] text-text-secondary">
-                              <span>{game.games_played} игр</span>
+                              <span>{gamesLabel(game.games_played)}</span>
                               <span>
                                 лучший {formatNumber(game.best_score)}
                               </span>
@@ -500,11 +702,13 @@ export default function ProfilePage() {
                               </span>
                             </div>
                           </div>
-                          <ProgressBar
-                            value={gameWinRate}
-                            max={100}
-                            className="mt-2"
-                          />
+                          {game.pvp_matches > 0 && (
+                            <ProgressBar
+                              value={gameWinRate}
+                              max={100}
+                              className="mt-2"
+                            />
+                          )}
                         </div>
                       );
                     })}
@@ -561,7 +765,7 @@ export default function ProfilePage() {
       )}
 
       {tab === 'history' && (
-        <section className="rounded-2xl border border-border bg-bg-card p-5">
+        <section className="premium-panel rounded-2xl p-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-base font-bold text-text-primary">
               <Gamepad2 className="h-4 w-4 text-accent-primary" />
@@ -735,7 +939,7 @@ export default function ProfilePage() {
           {settingsQuery.isLoading || !settingsDraft ? (
             <Skeleton className="h-72" />
           ) : (
-            <div className="space-y-4 rounded-2xl border border-border bg-bg-card p-5">
+            <div className="premium-panel space-y-4 rounded-2xl p-5">
               <div className="flex items-center gap-2">
                 <UserRound className="h-4 w-4 text-accent-primary" />
                 <p className="text-sm font-semibold text-text-primary">

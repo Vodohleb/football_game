@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
+import { GAME_META } from '@/constants/games';
 import { cn } from '@/utils/cn';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -35,13 +36,20 @@ const SIZES = {
 
 export function GameIcon({ code, className, size = 'md' }: GameIconProps) {
   const Icon = ICONS[code] ?? Target;
+  const accent = GAME_META[code]?.accentColor ?? '#48d597';
   return (
     <span
       className={cn(
-        'inline-flex items-center justify-center border border-white/10 bg-white/5 text-accent-primary',
+        'inline-flex items-center justify-center border',
         SIZES[size],
         className,
       )}
+      style={{
+        color: accent,
+        borderColor: `${accent}33`,
+        background: `linear-gradient(145deg, ${accent}1f, rgba(0,0,0,0.25))`,
+        boxShadow: `inset 0 1px 0 rgba(255,255,255,0.08), 0 12px 24px -16px ${accent}88`,
+      }}
     >
       <Icon />
     </span>

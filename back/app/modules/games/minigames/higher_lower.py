@@ -16,6 +16,7 @@ from app.modules.games.models import GameSession
 
 TOTAL_ROUNDS = 7
 POINTS_PER_CORRECT = 10
+DECK_SIZE = 60
 
 
 class HigherLowerGame(BaseMiniGame):
@@ -46,7 +47,7 @@ class HigherLowerGame(BaseMiniGame):
         mode: str,
         options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        rows = await pick_cards(db, 1000, mode, self.code)
+        rows = await pick_cards(db, DECK_SIZE, mode, self.code)
         deck = [card_snapshot(card, player) for card, player in rows]
         if len(deck) < 2:
             raise ConflictError(
@@ -89,9 +90,14 @@ class HigherLowerGame(BaseMiniGame):
                 "Unknown higher-lower action", code="UNKNOWN_ACTION"
             )
 
-        state = copy.deepcopy(session.state)
-        if state.get("finished"):
-            return ActionOutcome(state=state, finished=True)
+        if session.state.get("finished"):
+            return ActionOutcome(state=dict(session.state), finished=True)
+
+        state = {
+            **session.state,
+            "deck": list(session.state.get("deck", [])),
+            "log": list(session.state.get("log", [])),
+        }
 
         choice = payload.get("choice")
         if choice not in ("higher", "lower"):
@@ -127,9 +133,11 @@ class HigherLowerGame(BaseMiniGame):
         )
         state["log"] = log
 
-        state["finished"] = (
-            int(state["mistakes"]) >= int(state["max_mistakes"])
-            or int(state["round"]) >= int(state["total_rounds"])
+        state["finished"] = int(state["mistakes"]) >= int(
+            state["max_mistakes"]
+        ) or (
+            state["mode"] != "endless"
+            and int(state["round"]) >= int(state["total_rounds"])
         )
 
         if not state["finished"]:
@@ -153,25 +161,26 @@ class HigherLowerGame(BaseMiniGame):
         )
 
     def public_state(self, state: dict[str, Any]) -> dict[str, Any]:
-        public = copy.deepcopy(state)
-        public.pop("deck", None)
-        stat = public.get("stat")
-        next_card = public.get("next")
-        if isinstance(next_card, dict) and stat in next_card.get("stats", {}):
-            if not public.get("finished"):
-                next_card["stats"][stat] = None
+        stat = state.get("stat")
+        next_card = copy.deepcopy(state.get("next"))
+        if isinstance(next_card, dict) and not state.get("finished"):
+            stats = next_card.get("stats", {})
+            if stat in stats:
+                stats[stat] = None
+            if stat == "overall_rating":
+                next_card["overall_rating"] = 0
         return {
-            "mode": public.get("mode"),
-            "round": public.get("round"),
-            "total_rounds": public.get("total_rounds"),
-            "score": public.get("score", 0),
-            "mistakes": public.get("mistakes", 0),
-            "max_mistakes": public.get("max_mistakes", 1),
+            "mode": state.get("mode"),
+            "round": state.get("round"),
+            "total_rounds": state.get("total_rounds"),
+            "score": state.get("score", 0),
+            "mistakes": state.get("mistakes", 0),
+            "max_mistakes": state.get("max_mistakes", 1),
             "stat": stat,
-            "current": public.get("current"),
+            "current": copy.deepcopy(state.get("current")),
             "next": next_card,
-            "log": public.get("log", []),
-            "finished": public.get("finished", False),
+            "log": copy.deepcopy(state.get("log", [])),
+            "finished": state.get("finished", False),
         }
 
     def result_data(self, state: dict[str, Any]) -> dict[str, Any]:

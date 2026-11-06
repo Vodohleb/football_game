@@ -77,7 +77,7 @@ test('another player profile is read-only and shows statistics', async ({
   ).toBeVisible({ timeout: 15_000 });
   await expect(page.getByText(target.username).first()).toBeVisible();
   await expect(page.getByText('Статистика по режимам')).toBeVisible();
-  await expect(page.getByText(/1 игр/)).toBeVisible();
+  await expect(page.getByText(/1 игра/).first()).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Редактировать' }),
   ).toHaveCount(0);

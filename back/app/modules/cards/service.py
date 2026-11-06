@@ -11,6 +11,7 @@ from app.modules.cards.schemas import (
     CardDetail,
     CardPlayer,
     CardRead,
+    CollectionSummary,
     DuplicateGroup,
     UserCardInstance,
     UserCardRead,
@@ -78,6 +79,7 @@ def build_card_read(card: PlayerCard, player: PlayerCatalog) -> CardRead:
         season=card.season,
         is_active=card.is_active,
         created_at=card.created_at,
+        photo_url=player.photo_url,
     )
 
 
@@ -180,6 +182,35 @@ async def list_collection(
         build_user_card_read(user_card, card, player)
         for user_card, card, player in rows
     ], total
+
+
+async def get_collection_summary(
+    db: AsyncSession, *, user_id: UUID
+) -> CollectionSummary:
+    (
+        total_cards,
+        unique_cards,
+        best_rating,
+        average_rating,
+        by_rarity,
+        best_row,
+    ) = await repo.get_collection_summary(db, user_id=user_id)
+
+    best_card = (
+        build_user_card_read(best_row[0], best_row[1], best_row[2])
+        if best_row is not None
+        else None
+    )
+
+    return CollectionSummary(
+        total_cards=total_cards,
+        unique_cards=unique_cards,
+        duplicate_cards=max(0, total_cards - unique_cards),
+        best_rating=best_rating,
+        average_rating=round(average_rating, 1) if average_rating is not None else None,
+        by_rarity=by_rarity,
+        best_card=best_card,
+    )
 
 
 async def get_collection_card(

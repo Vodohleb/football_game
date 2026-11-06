@@ -11,6 +11,7 @@ from app.core.logging import get_logger
 from app.modules.achievements import repository as repo
 from app.modules.achievements.models import Achievement, UserAchievement
 from app.modules.achievements.schemas import (
+    AchievementProgressRead,
     AchievementRead,
     UserAchievementRead,
 )
@@ -196,6 +197,42 @@ async def get_my_achievements(
         )
         for user_achievement, achievement in rows
     ]
+
+
+async def get_my_achievement_progress(
+    db: AsyncSession, user_id: UUID
+) -> list[dict]:
+    await evaluate(db, user_id)
+    await db.commit()
+
+    achievements = await repo.list_active_achievements(db)
+    unlocked_rows = await repo.list_user_achievements(db, user_id)
+    unlocked_at = {
+        achievement.code: user_achievement.unlocked_at
+        for user_achievement, achievement in unlocked_rows
+    }
+
+    metrics: dict[str, int] = {}
+    items: list[AchievementProgressRead] = []
+    for achievement in achievements:
+        if achievement.condition_type not in metrics:
+            metrics[achievement.condition_type] = await _metric(
+                db, user_id, achievement.condition_type
+            )
+        metric = metrics[achievement.condition_type]
+        target = max(1, achievement.condition_value)
+        current = min(metric, target)
+        items.append(
+            AchievementProgressRead(
+                code=achievement.code,
+                current_value=current,
+                target_value=target,
+                progress_percent=round(min(100.0, metric / target * 100), 1),
+                unlocked=achievement.code in unlocked_at,
+                unlocked_at=unlocked_at.get(achievement.code),
+            )
+        )
+    return [item.model_dump(mode="json") for item in items]
 
 
 async def get_user_achievements(

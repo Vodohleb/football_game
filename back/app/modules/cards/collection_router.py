@@ -67,6 +67,17 @@ async def list_duplicates(
     return success(items, build_meta(page.page, page.limit, total))
 
 
+@router.get("/summary")
+async def collection_summary(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    summary = await service.get_collection_summary(
+        db, user_id=current_user.id
+    )
+    return success(summary.model_dump(mode="json"))
+
+
 @router.get("/{user_card_id}")
 async def get_my_card(
     user_card_id: UUID,

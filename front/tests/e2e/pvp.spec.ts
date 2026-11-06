@@ -111,6 +111,11 @@ test('two players can play a full PvP penalty match', async ({
     pageA.getByText(/ELO [+-]?\d+/).first(),
   ).toBeVisible();
 
+  const levelUpDialog = pageA.getByRole('button', { name: 'Продолжить' });
+  if (await levelUpDialog.isVisible().catch(() => false)) {
+    await levelUpDialog.click();
+  }
+
   await expect(
     pageA.getByRole('link', { name: 'Открыть профиль' }).first(),
   ).toBeVisible();

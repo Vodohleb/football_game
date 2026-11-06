@@ -52,15 +52,15 @@ test('unfinished draft session is restored after page reload', async ({
     timeout: 15_000,
   });
   await page.locator('button.group').first().click();
-  await expect(page.getByText('1/5')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('1/11')).toBeVisible({ timeout: 15_000 });
 
   await page.reload();
 
   await expect(page.getByText('Прогресс драфта')).toBeVisible({
     timeout: 20_000,
   });
-  await expect(page.getByText('1/5')).toBeVisible();
-  await expect(page.getByText('Выбор 2 из 5')).toBeVisible();
+  await expect(page.getByText('1/11')).toBeVisible();
+  await expect(page.getByText(/выбор 2 из 11/i)).toBeVisible();
   await expect(
     page.getByRole('button', { name: 'Начать игру' }),
   ).toHaveCount(0);

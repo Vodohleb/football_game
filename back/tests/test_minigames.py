@@ -1,5 +1,6 @@
-import json
+﻿import json
 from datetime import date
+from types import SimpleNamespace
 from uuid import UUID
 
 from httpx import AsyncClient
@@ -7,7 +8,9 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.modules.games.minigames import higher_lower as higher_lower_module
 from app.modules.games.minigames import penalty as penalty_module
+from app.modules.games.minigames.common import answers_match, normalize_text
 from app.modules.games.models import GameSession
 from app.modules.players.models import PlayerCatalog
 from tests.factories import create_card, create_game_type, create_player
@@ -477,3 +480,93 @@ async def test_invalid_mode(
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "INVALID_MODE"
+
+
+async def test_higher_lower_hides_next_overall_rating(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(
+        higher_lower_module.HigherLowerGame,
+        "_choose_stat",
+        lambda self, mode, round_number: "overall_rating",
+    )
+    headers, _, code = await _setup_game(client, db_session, "higher_lower")
+    data = await _start(client, headers, code, "classic")
+
+    assert data["state"]["stat"] == "overall_rating"
+    assert data["state"]["next"]["overall_rating"] == 0
+    assert data["state"]["next"]["stats"]["overall_rating"] is None
+
+    server_state = await _server_state(db_session, data["session_id"])
+    assert server_state["next"]["overall_rating"] > 0
+
+
+def test_cyrillic_player_answers_are_supported() -> None:
+    player = SimpleNamespace(
+        full_name="Lionel Messi", short_name="L. Messi"
+    )
+
+    assert normalize_text("Месси") == "messi"
+    assert answers_match("Месси", player)
+    assert answers_match("месси", player)
+    assert answers_match("Лионель Месси", player)
+
+
+async def test_higher_lower_endless_keeps_going_after_seven_rounds(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "higher_lower",
+        email="endless@example.com",
+        username="endless_user",
+    )
+    for index in range(9, 15):
+        player = await create_player(
+            db_session,
+            external_id=f"endless-{index}",
+            full_name=f"Endless Player {index}",
+            short_name=f"E. Player {index}",
+            nationality=CONTENT[index % len(CONTENT)][1],
+            primary_position=CONTENT[index % len(CONTENT)][0],
+            current_club=f"Endless Club {index}",
+            league="Endless League",
+            birth_date=date(1990, 1, 1),
+        )
+        await create_card(
+            db_session,
+            player,
+            card_name=f"Endless Card {index}",
+            rarity="rare",
+            overall_rating=70 + index,
+            pace=50 + index,
+            shooting=60 + index,
+            passing=55 + index,
+            dribbling=65 + index,
+            defending=40 + index,
+            physical=70 + index,
+        )
+    await db_session.commit()
+
+    data = await _start(client, headers, code, "endless")
+    session_id = data["session_id"]
+
+    body = data
+    for _ in range(8):
+        state = await _server_state(db_session, session_id)
+        stat = state["stat"]
+        current_value = state["current"]["stats"][stat]
+        next_value = state["next"]["stats"][stat]
+        choice = "higher" if next_value > current_value else "lower"
+        response = await _action(
+            client, headers, session_id, "guess", {"choice": choice}
+        )
+        assert response.status_code == 200
+        body = response.json()["data"]
+
+    assert body["finished"] is False
+    assert body["state"]["round"] == 9
+    assert body["state"]["mistakes"] == 0

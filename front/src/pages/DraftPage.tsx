@@ -45,6 +45,18 @@ const GROUP_TOP: Record<string, number> = {
   gk: 88,
 };
 
+function optionsLabel(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  if (mod10 === 1 && mod100 !== 11) {
+    return `${count} вариант`;
+  }
+  if ([2, 3, 4].includes(mod10) && ![12, 13, 14].includes(mod100)) {
+    return `${count} варианта`;
+  }
+  return `${count} вариантов`;
+}
+
 function buildSlotLayout(positions: string[]) {
   const counts = new Map<string, number>();
   const seen = new Map<string, number>();
@@ -305,7 +317,7 @@ export default function DraftPage() {
       }
     >
       <div className="space-y-4">
-        <div className="pitch relative min-h-[430px] overflow-hidden rounded-3xl border border-white/10 p-4 sm:min-h-[480px]">
+        <div className="pitch-premium relative min-h-[430px] overflow-hidden rounded-3xl border border-white/10 p-4 sm:min-h-[480px]">
           <div className="pointer-events-none absolute inset-3 rounded-2xl border border-white/15" />
           <div className="pointer-events-none absolute left-1/2 top-3 h-20 w-40 -translate-x-1/2 rounded-b-2xl border border-white/15 sm:h-24 sm:w-56" />
           <div className="pointer-events-none absolute bottom-3 left-1/2 h-20 w-40 -translate-x-1/2 rounded-t-2xl border border-white/15 sm:h-24 sm:w-56" />
@@ -337,9 +349,11 @@ export default function DraftPage() {
                 ) : (
                   <CardPlaceholder position={position} className="h-24 sm:h-28" />
                 )}
-                <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/50">
-                  {position}
-                </p>
+                {pick && (
+                  <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/50">
+                    {position}
+                  </p>
+                )}
               </div>
             );
           })}
@@ -357,7 +371,7 @@ export default function DraftPage() {
               </p>
             </div>
             <span className="text-xs text-text-muted">
-              {draft?.options.length ?? 0} варианта
+              {optionsLabel(draft?.options.length ?? 0)}
             </span>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">

@@ -7,6 +7,7 @@ from sqlalchemy.sql import Select
 from app.modules.cards.models import PlayerCard
 from app.modules.players.models import PlayerCareerEntry, PlayerCatalog, PlayerFact
 from app.utils.pagination import PageParams
+from app.utils.text import transliterate_cyrillic
 
 
 def _player_query(
@@ -23,13 +24,18 @@ def _player_query(
     stmt = select(PlayerCatalog).where(PlayerCatalog.is_active.is_(True))
 
     if name:
-        pattern = f"%{name}%"
-        stmt = stmt.where(
-            or_(
-                PlayerCatalog.full_name.ilike(pattern),
-                PlayerCatalog.short_name.ilike(pattern),
+        terms = {name.strip(), transliterate_cyrillic(name.strip())}
+        clauses = [
+            column.ilike(f"%{term}%")
+            for term in terms
+            if term
+            for column in (
+                PlayerCatalog.full_name,
+                PlayerCatalog.short_name,
             )
-        )
+        ]
+        if clauses:
+            stmt = stmt.where(or_(*clauses))
     if position:
         stmt = stmt.where(
             or_(

@@ -144,7 +144,7 @@ test('slow requests show loading, API errors are recoverable and pack errors kee
 
   await page.unroute('**/api/v1/packs/*/open');
   await page.getByRole('button', { name: 'Открыть пак' }).click();
-  await expect(page.getByText('Пак открыт', { exact: true })).toBeVisible({
+  await expect(page.getByText(/Пак открыт/).first()).toBeVisible({
     timeout: 15_000,
   });
 });

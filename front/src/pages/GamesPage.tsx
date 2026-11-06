@@ -4,7 +4,7 @@ import { ArrowRight, Coins, Gamepad2, Sparkles, Swords, Trophy } from 'lucide-re
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { GameIcon } from '@/components/games/GameIcon';
+import { GameCover } from '@/components/games/GameCover';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { PageHeader } from '@/components/ui/PageHeader';
@@ -22,6 +22,13 @@ import { ratingService } from '@/services/ratingService';
 import { useAuthStore } from '@/stores/authStore';
 import { bestScoreKey, useUserStore } from '@/stores/userStore';
 import { formatNumber } from '@/utils/format';
+
+const CATEGORY_LABEL: Record<GameCategory, string> = {
+  all: 'Все игры',
+  knowledge: 'Знания',
+  reaction: 'Реакция',
+  squad: 'Состав',
+};
 
 export default function GamesPage() {
   useDocumentTitle('Мини-игры');
@@ -53,10 +60,10 @@ export default function GamesPage() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
         eyebrow="Игровые режимы"
-        title="Мини-игры"
+        title="Арена мини-игр"
         subtitle="Шесть футбольных испытаний: проверьте знания, реакцию и умение собирать состав."
         actions={
           <Link to="/app/competitions">
@@ -67,25 +74,28 @@ export default function GamesPage() {
         }
       />
 
-      <div className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-r from-accent-primary/10 via-bg-card to-bg-card p-5">
-        <div className="pointer-events-none absolute -right-8 -top-12 h-40 w-40 rounded-full bg-accent-primary/10 blur-2xl" />
+      <div className="pitch-banner relative overflow-hidden rounded-3xl border border-white/10 px-5 py-6 sm:px-7">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/60 to-transparent" />
         <div className="relative flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent-primary/20 bg-accent-primary/10 text-accent-primary">
-              <Trophy className="h-5 w-5" />
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-gold/30 bg-gold/10 text-gold shadow-lg shadow-gold/10">
+              <Trophy className="h-6 w-6" />
             </span>
             <div>
-              <p className="text-sm font-bold text-text-primary">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-gold">
+                Соревновательный сезон
+              </p>
+              <p className="mt-1 text-lg font-extrabold text-text-primary">
                 Рейтинг по каждой игре
               </p>
-              <p className="mt-0.5 text-xs text-text-secondary">
+              <p className="mt-1 max-w-md text-xs text-text-secondary">
                 Побеждайте, набирайте очки и поднимайтесь в таблицах лидеров по
-                каждому режиму.
+                каждому режиму. Награды рассчитываются сервером.
               </p>
             </div>
           </div>
           <Link to="/app/leaderboard">
-            <Button size="sm" variant="outline" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
+            <Button size="sm" variant="gold" rightIcon={<ArrowRight className="h-3.5 w-3.5" />}>
               Таблицы лидеров
             </Button>
           </Link>
@@ -104,13 +114,13 @@ export default function GamesPage() {
       />
 
       {isLoading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }).map((_, index) => (
-            <Skeleton key={index} className="h-64" />
+            <Skeleton key={index} className="h-80" />
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           {visibleGames.map((code, index) => {
             const meta = GAME_META[code];
             const rating = myRating?.games.find(
@@ -122,87 +132,89 @@ export default function GamesPage() {
             return (
               <motion.div
                 key={code}
-                initial={{ opacity: 0, y: 14 }}
+                initial={{ opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.04 }}
-                className={`group relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br ${meta.accent} p-5`}
+                transition={{ delay: index * 0.045 }}
+                className="group relative flex flex-col overflow-hidden rounded-3xl border border-border bg-bg-card shadow-[0_30px_60px_-40px_rgba(0,0,0,1)] transition-[border-color,transform] duration-300 hover:-translate-y-1 hover:border-white/20"
               >
-                <div className="relative -mx-5 -mt-5 mb-4 h-28 overflow-hidden border-b border-white/10">
-                  <img
-                    src={`/images/games/${code}.svg`}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover opacity-90"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-bg-card/90 via-bg-card/15 to-transparent" />
-                </div>
-                <div className="flex items-start justify-between gap-3">
-                  <GameIcon code={code} size="md" />
-                  <div className="flex flex-col items-end gap-1">
-                    <Badge variant={meta.category === 'reaction' ? 'danger' : meta.category === 'squad' ? 'purple' : 'info'}>
-                      {meta.category === 'reaction'
-                        ? 'Реакция'
-                        : meta.category === 'squad'
-                          ? 'Состав'
-                          : 'Знания'}
+                <GameCover code={code} className="h-44 shrink-0">
+                  <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-4">
+                    <Badge
+                      className="border-white/20 bg-black/40 text-white backdrop-blur"
+                    >
+                      {CATEGORY_LABEL[meta.category]}
                     </Badge>
-                    <span className="text-[10px] text-text-muted">
-                      {meta.difficulty} · {meta.modes.length} режима
-                    </span>
-                    {recentGameCodes.includes(code) && (
-                      <Badge variant="success">Недавно</Badge>
-                    )}
+                    <div className="flex flex-col items-end gap-1">
+                      {recentGameCodes.includes(code) && (
+                        <Badge variant="success" dot>
+                          Недавно
+                        </Badge>
+                      )}
+                      <span className="rounded-full border border-white/10 bg-black/40 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/70 backdrop-blur">
+                        {meta.difficulty}
+                      </span>
+                    </div>
                   </div>
-                </div>
-                <h2 className="mt-4 font-display text-lg font-bold text-text-primary">
-                  {meta.title}
-                </h2>
-                <p className="mt-1.5 min-h-14 text-sm leading-relaxed text-text-secondary">
-                  {meta.description}
-                </p>
+                  <div className="absolute inset-x-0 bottom-0 p-4">
+                    <h2 className="font-display text-xl font-extrabold leading-tight text-white drop-shadow">
+                      {meta.title}
+                    </h2>
+                    <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/65">
+                      {meta.description}
+                    </p>
+                  </div>
+                </GameCover>
 
-                <div className="mt-4 grid grid-cols-3 gap-2 border-t border-white/10 pt-3">
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wide text-text-muted">
-                      Рейтинг
-                    </p>
-                    <p className="text-sm font-bold text-text-primary">
-                      {rating?.rating ? formatNumber(rating.rating) : '—'}
-                    </p>
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/70 bg-bg-secondary/60 px-3 py-2.5">
+                    <div>
+                      <p className="text-[9px] uppercase tracking-wide text-text-muted">
+                        Рейтинг
+                      </p>
+                      <p className="font-score text-sm font-bold text-text-primary">
+                        {rating?.rating ? formatNumber(rating.rating) : '—'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] uppercase tracking-wide text-text-muted">
+                        Игр
+                      </p>
+                      <p className="font-score text-sm font-bold text-text-primary">
+                        {rating?.matches_played ?? 0}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[9px] uppercase tracking-wide text-text-muted">
+                        Рекорд
+                      </p>
+                      <p className="font-score text-sm font-bold text-gold">
+                        {best === undefined ? '—' : formatNumber(best)}
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wide text-text-muted">
-                      Игр
-                    </p>
-                    <p className="text-sm font-bold text-text-primary">
-                      {rating?.matches_played ?? 0}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] uppercase tracking-wide text-text-muted">
-                      Рекорд
-                    </p>
-                    <p className="text-sm font-bold text-gold">
-                      {best === undefined ? '—' : formatNumber(best)}
-                    </p>
-                  </div>
-                </div>
 
-                <Link to={meta.route} className="mt-4 block">
-                  <Button
-                    fullWidth
-                    variant="secondary"
-                    rightIcon={<ArrowRight className="h-4 w-4" />}
-                  >
-                    Играть
-                  </Button>
-                </Link>
+                  <div className="mt-2 flex items-center gap-1.5 text-[10px] text-text-muted">
+                    <Sparkles className="h-3 w-3" style={{ color: meta.accentColor }} />
+                    {meta.modes.map((mode) => mode.label).join(' · ')}
+                  </div>
+
+                  <Link to={meta.route} className="mt-5 block">
+                    <Button
+                      fullWidth
+                      variant="secondary"
+                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                      className="group-hover:border-white/20 group-hover:bg-white/10"
+                    >
+                      Играть
+                    </Button>
+                  </Link>
+                </div>
               </motion.div>
             );
           })}
           {visibleGames.length === 0 && (
-            <div className="col-span-full rounded-2xl border border-dashed border-border bg-bg-card/50 px-6 py-12 text-center">
-              <Gamepad2 className="mx-auto h-8 w-8 text-text-muted" />
+            <div className="col-span-full rounded-3xl border border-dashed border-border bg-bg-card/50 px-6 py-14 text-center">
+              <Gamepad2 className="mx-auto h-9 w-9 text-text-muted" />
               <p className="mt-3 text-sm font-semibold text-text-primary">
                 В этой категории пока нет игр
               </p>
@@ -231,10 +243,12 @@ export default function GamesPage() {
         ].map((item) => (
           <div
             key={item.title}
-            className="rounded-2xl border border-border bg-bg-card p-4"
+            className="premium-panel rounded-2xl p-4"
           >
-            <item.icon className="h-5 w-5 text-accent-primary" />
-            <p className="mt-2 text-sm font-bold text-text-primary">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent-primary/10 text-accent-primary">
+              <item.icon className="h-4.5 w-4.5" />
+            </span>
+            <p className="mt-3 text-sm font-bold text-text-primary">
               {item.title}
             </p>
             <p className="mt-1 text-xs text-text-secondary">{item.text}</p>

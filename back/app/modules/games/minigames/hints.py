@@ -37,7 +37,7 @@ class HintAnswerGame(BaseMiniGame):
         player = players[0]
         hints = (await player_hints(db, player))[:MAX_HINTS]
         if len(hints) < 2:
-            hints.append("A mystery footballer")
+            hints.append("Загадочный футболист")
 
         return {
             "mode": mode,

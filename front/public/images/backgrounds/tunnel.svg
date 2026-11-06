@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#05080c"/>
+      <stop offset="1" stop-color="#020406"/>
+    </linearGradient>
+    <radialGradient id="end" cx="0.5" cy="0.58" r="0.34">
+      <stop offset="0" stop-color="#eafff5" stop-opacity="0.95"/>
+      <stop offset="0.24" stop-color="#8effcb" stop-opacity="0.5"/>
+      <stop offset="0.56" stop-color="#2fa676" stop-opacity="0.2"/>
+      <stop offset="1" stop-color="#2fa676" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#070c12"/>
+      <stop offset="0.5" stop-color="#0f1a24"/>
+      <stop offset="1" stop-color="#070c12"/>
+    </linearGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="26"/></filter>
+    <filter id="soft"><feGaussianBlur stdDeviation="8"/></filter>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+
+  <!-- tunnel perspective -->
+  <g>
+    <path d="M0 0 L1600 0 L1120 340 L480 340 Z" fill="url(#wall)"/>
+    <path d="M0 900 L1600 900 L1120 560 L480 560 Z" fill="#040709"/>
+    <path d="M0 0 L480 340 L480 560 L0 900 Z" fill="#080e14"/>
+    <path d="M1600 0 L1120 340 L1120 560 L1600 900 Z" fill="#080e14"/>
+  </g>
+
+  <!-- pitch at the end -->
+  <g>
+    <ellipse cx="800" cy="560" rx="430" ry="230" fill="url(#end)" filter="url(#blur)"/>
+    <rect x="520" y="330" width="560" height="250" rx="12" fill="#0b5136" opacity="0.6"/>
+    <g stroke="#baffdf" stroke-opacity="0.28" stroke-width="2" fill="none">
+      <rect x="540" y="348" width="520" height="220" rx="8"/>
+      <line x1="800" y1="348" x2="800" y2="568"/>
+      <ellipse cx="800" cy="458" rx="74" ry="42"/>
+      <rect x="540" y="392" width="92" height="132"/>
+      <rect x="968" y="392" width="92" height="132"/>
+    </g>
+    <ellipse cx="800" cy="580" rx="380" ry="90" fill="#eafff5" opacity="0.1" filter="url(#soft)"/>
+  </g>
+
+  <!-- ceiling lights -->
+  <g fill="#d8ffef" opacity="0.55">
+    <g filter="url(#soft)">
+      <ellipse cx="560" cy="70" rx="46" ry="9"/>
+      <ellipse cx="720" cy="46" rx="52" ry="10"/>
+      <ellipse cx="890" cy="46" rx="52" ry="10"/>
+      <ellipse cx="1050" cy="70" rx="46" ry="9"/>
+    </g>
+  </g>
+  <g stroke="#9fd8ff" stroke-opacity="0.1" stroke-width="24">
+    <path d="M560 78 L480 340"/>
+    <path d="M1050 78 L1120 340"/>
+  </g>
+
+  <!-- silhouettes approaching the pitch -->
+  <g fill="#020406">
+    <g transform="translate(660 470)">
+      <circle cx="0" cy="-58" r="19"/>
+      <path d="M-24 -36 Q0 -50 24 -36 L32 62 L12 62 L6 8 L-6 8 L-12 62 L-32 62 Z"/>
+      <rect x="-40" y="-30" width="10" height="74" rx="5" transform="rotate(10)"/>
+      <rect x="30" y="-30" width="10" height="74" rx="5" transform="rotate(-10)"/>
+    </g>
+    <g transform="translate(760 500) scale(1.08)">
+      <circle cx="0" cy="-62" r="21"/>
+      <path d="M-27 -38 Q0 -53 27 -38 L36 70 L14 70 L7 10 L-7 10 L-14 70 L-36 70 Z"/>
+      <rect x="-44" y="-32" width="11" height="82" rx="5.5" transform="rotate(12)"/>
+      <rect x="33" y="-32" width="11" height="82" rx="5.5" transform="rotate(-12)"/>
+    </g>
+    <g transform="translate(860 468) scale(0.9)">
+      <circle cx="0" cy="-58" r="19"/>
+      <path d="M-24 -36 Q0 -50 24 -36 L32 62 L12 62 L6 8 L-6 8 L-12 62 L-32 62 Z"/>
+      <rect x="-38" y="-30" width="10" height="72" rx="5" transform="rotate(-9)"/>
+      <rect x="28" y="-30" width="10" height="72" rx="5" transform="rotate(9)"/>
+    </g>
+  </g>
+
+  <!-- floor haze -->
+  <rect x="0" y="600" width="1600" height="300" fill="#030806" opacity="0.8"/>
+  <ellipse cx="800" cy="620" rx="460" ry="110" fill="#2fa676" opacity="0.08" filter="url(#blur)"/>
+</svg>

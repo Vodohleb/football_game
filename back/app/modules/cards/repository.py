@@ -1,7 +1,7 @@
 from collections import defaultdict
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select
+from sqlalchemy import case, distinct, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.sql import Select
 
@@ -335,6 +335,75 @@ async def list_user_cards(
     return [
         (user_card, card, player) for user_card, card, player in result.all()
     ], total
+
+
+async def get_collection_summary(
+    db: AsyncSession, *, user_id: UUID
+) -> tuple[
+    int,
+    int,
+    int | None,
+    float | None,
+    dict[str, int],
+    tuple[UserCard, PlayerCard, PlayerCatalog] | None,
+]:
+    owned = (
+        select(
+            UserCard.id.label("user_card_id"),
+            UserCard.card_id.label("card_id"),
+            PlayerCard.rarity.label("rarity"),
+            PlayerCard.overall_rating.label("overall_rating"),
+        )
+        .join(PlayerCard, UserCard.card_id == PlayerCard.id)
+        .where(UserCard.user_id == user_id, UserCard.is_active.is_(True))
+        .subquery()
+    )
+
+    total, unique, best_rating, average_rating = (
+        await db.execute(
+            select(
+                func.count(owned.c.user_card_id),
+                func.count(distinct(owned.c.card_id)),
+                func.max(owned.c.overall_rating),
+                func.avg(owned.c.overall_rating),
+            )
+        )
+    ).one()
+
+    rarity_rows = (
+        await db.execute(
+            select(owned.c.rarity, func.count())
+            .group_by(owned.c.rarity)
+            .order_by(func.count().desc())
+        )
+    ).all()
+
+    best_row = (
+        await db.execute(
+            select(UserCard, PlayerCard, PlayerCatalog)
+            .join(PlayerCard, UserCard.card_id == PlayerCard.id)
+            .join(PlayerCatalog, PlayerCard.player_id == PlayerCatalog.id)
+            .where(
+                UserCard.user_id == user_id,
+                UserCard.is_active.is_(True),
+            )
+            .order_by(
+                PlayerCard.overall_rating.desc(),
+                UserCard.acquired_at.desc(),
+                UserCard.id,
+            )
+            .limit(1)
+        )
+    ).first()
+
+    return (
+        int(total or 0),
+        int(unique or 0),
+        int(best_rating) if best_rating is not None else None,
+        float(average_rating) if average_rating is not None else None,
+        {str(rarity): int(count) for rarity, count in rarity_rows},
+        (best_row[0], best_row[1], best_row[2]) if best_row else None,
+    )
 
 
 async def get_user_card(

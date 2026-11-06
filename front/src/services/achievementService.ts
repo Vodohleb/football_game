@@ -1,5 +1,9 @@
 import { getData } from '@/services/api';
-import type { Achievement, UserAchievement } from '@/types/api';
+import type {
+  Achievement,
+  AchievementProgress,
+  UserAchievement,
+} from '@/types/api';
 
 export const achievementService = {
   list() {
@@ -7,6 +11,11 @@ export const achievementService = {
   },
   mine() {
     return getData<UserAchievement[]>('/users/me/achievements');
+  },
+  progress() {
+    return getData<AchievementProgress[]>(
+      '/users/me/achievements/progress',
+    );
   },
   forUser(userId: string) {
     return getData<UserAchievement[]>(`/users/${userId}/achievements`);

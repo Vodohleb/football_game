@@ -2,6 +2,7 @@ import { buildQuery, getData, getEnvelope } from '@/services/api';
 import type {
   Card,
   CardDetail,
+  CollectionSummary,
   DuplicateGroup,
   UserCard,
 } from '@/types/api';
@@ -32,6 +33,9 @@ export const cardService = {
   },
   collectionItem(userCardId: string) {
     return getData<UserCard>(`/users/me/cards/${userCardId}`);
+  },
+  collectionSummary() {
+    return getData<CollectionSummary>('/users/me/cards/summary');
   },
   duplicates(page = 1, limit = 20) {
     return getEnvelope<DuplicateGroup[]>(

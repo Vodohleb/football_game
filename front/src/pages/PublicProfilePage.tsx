@@ -23,7 +23,7 @@ import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { achievementService } from '@/services/achievementService';
 import { userService } from '@/services/userService';
 import { useAuthStore } from '@/stores/authStore';
-import { formatDate, formatNumber, titleCase } from '@/utils/format';
+import { formatDate, formatNumber, gamesLabel, titleCase } from '@/utils/format';
 import { leagueForRating } from '@/utils/league';
 
 export default function PublicProfilePage() {
@@ -97,8 +97,9 @@ export default function PublicProfilePage() {
         }
       />
 
-      <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-bg-card via-bg-secondary to-bg-card p-5 sm:p-6">
-        <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-blue/10 blur-3xl" />
+      <div className="hero-stadium noise-overlay relative overflow-hidden rounded-[2rem] border border-white/10 p-5 sm:p-6">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/55 to-transparent" />
+        <div className="pointer-events-none absolute -right-12 -top-16 h-56 w-56 rounded-full bg-blue/15 blur-3xl" />
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex items-center gap-4">
             <Avatar
@@ -119,7 +120,7 @@ export default function PublicProfilePage() {
                 @{profile.username}
               </p>
               <p className="mt-2 max-w-xl text-sm text-text-secondary">
-                {formatNumber(profile.total_games)} игр ·{' '}
+                {gamesLabel(profile.total_games)} ·{' '}
                 {formatNumber(profile.wins)} побед ·{' '}
                 {formatNumber(profile.losses)} поражений
               </p>
@@ -171,7 +172,7 @@ export default function PublicProfilePage() {
       </div>
 
       <div className="grid gap-5 xl:grid-cols-[1.15fr_0.85fr]">
-        <section className="rounded-2xl border border-border bg-bg-card p-5">
+        <section className="premium-panel rounded-2xl p-5">
           <div className="mb-4 flex items-center gap-2">
             <Gamepad2 className="h-4 w-4 text-accent-primary" />
             <h2 className="text-base font-bold text-text-primary">
@@ -205,7 +206,7 @@ export default function PublicProfilePage() {
                         {meta?.title ?? titleCase(game.game_code)}
                       </p>
                       <div className="flex items-center gap-3 text-[11px] text-text-secondary">
-                        <span>{game.games_played} игр</span>
+                        <span>{gamesLabel(game.games_played)}</span>
                         <span>{game.wins}W</span>
                         <span className="font-bold text-blue">
                           {formatNumber(game.rating)}
@@ -220,7 +221,7 @@ export default function PublicProfilePage() {
           )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-bg-card p-5">
+        <section className="premium-panel rounded-2xl p-5">
           <div className="mb-4 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Shield className="h-4 w-4 text-gold" />

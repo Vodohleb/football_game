@@ -1,5 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Plus, Search, Shield, Trash2, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Check,
+  Gauge,
+  Layers3,
+  Plus,
+  Search,
+  Shield,
+  Sparkles,
+  Star,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -260,37 +272,110 @@ export default function SquadPage() {
       return bMatch - aMatch || b.card.overall_rating - a.card.overall_rating;
     });
 
+  const filledPercent =
+    squad && squad.total_slots > 0
+      ? Math.round((squad.filled_slots / squad.total_slots) * 100)
+      : 0;
+  const squadValue = (squad?.players ?? []).reduce(
+    (sum, player) => sum + player.card.overall_rating,
+    0,
+  );
+
   return (
     <div className="space-y-5">
-      <PageHeader
-        eyebrow="Мой клуб"
-        title="Мой состав"
-        subtitle="Изменения сохраняются на сервере автоматически."
-        actions={
-          <>
-            <Link to="/app/club/collection">
-              <Button variant="secondary" size="sm" leftIcon={<Users className="h-4 w-4" />}>
-                Коллекция
+      <section className="pitch-banner noise-overlay relative overflow-hidden rounded-[2rem] border border-white/10">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/60 to-bg-primary/20" />
+        <div className="pointer-events-none absolute -left-20 -top-24 h-72 w-72 rounded-full bg-accent-primary/15 blur-3xl animate-spotlight" />
+        <div className="pointer-events-none absolute right-1/3 top-0 h-64 w-64 rounded-full bg-blue/10 blur-3xl" />
+
+        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1.2fr_0.8fr] lg:items-center lg:p-9">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="success" dot>
+                Мой клуб
+              </Badge>
+              {squad?.is_active && <Badge variant="gold">Активный состав</Badge>}
+              {squad?.formation && (
+                <span className="rounded-full border border-white/10 bg-black/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.16em] text-white/60 backdrop-blur">
+                  {squad.formation}
+                </span>
+              )}
+            </div>
+
+            <h1 className="mt-4 truncate font-display text-3xl font-extrabold leading-[1.05] text-white sm:text-4xl lg:text-5xl">
+              {squad?.name ?? 'Мой состав'}
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-text-secondary sm:text-base">
+              Расставь карточки по позициям, следи за средним рейтингом и
+              собирай состав под свою схему. Изменения сохраняются автоматически.
+            </p>
+
+            <div className="mt-6 flex flex-col gap-2.5 sm:flex-row">
+              <Button
+                size="lg"
+                onClick={() => setCreateOpen(true)}
+                leftIcon={<Plus className="h-4 w-4" />}
+              >
+                Новый состав
               </Button>
-            </Link>
-            <Button
-              size="sm"
-              onClick={() => setCreateOpen(true)}
-              leftIcon={<Plus className="h-4 w-4" />}
+              <Link to="/app/club/collection">
+                <Button
+                  size="lg"
+                  variant="secondary"
+                  leftIcon={<Users className="h-4 w-4" />}
+                >
+                  Коллекция
+                </Button>
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <div
+              className="relative flex h-32 w-32 items-center justify-center rounded-full p-1.5"
+              style={{
+                background: `conic-gradient(#48d597 ${filledPercent}%, rgba(255,255,255,0.08) 0)`,
+              }}
             >
-              Новый состав
-            </Button>
-          </>
-        }
-      />
+              <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-white/10 bg-bg-primary/90 backdrop-blur">
+                <span className="font-score text-3xl font-bold text-white">
+                  {(squad?.rating ?? 0).toFixed(1)}
+                </span>
+                <span className="text-[9px] font-bold uppercase tracking-[0.18em] text-white/45">
+                  Средний OVR
+                </span>
+              </div>
+            </div>
+            <div className="space-y-2">
+              <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 backdrop-blur">
+                <p className="text-[9px] uppercase tracking-wide text-white/45">
+                  Слоты
+                </p>
+                <p className="font-score text-sm font-bold text-white">
+                  {squad?.filled_slots ?? 0} / {squad?.total_slots ?? 11}
+                </p>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/30 px-3 py-2 backdrop-blur">
+                <p className="text-[9px] uppercase tracking-wide text-white/45">
+                  Суммарный OVR
+                </p>
+                <p className="font-score text-sm font-bold text-gold">
+                  {formatNumber(squadValue)}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-border bg-bg-card p-4">
-          <p className="text-[10px] uppercase tracking-wide text-text-muted">
+        <div className="premium-panel rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+            <Layers3 className="h-3.5 w-3.5" />
             Состав
           </p>
           <Select
-            className="mt-1"
+            className="mt-2"
             options={squads.map((item) => ({
               value: item.id,
               label: `${item.name}${item.is_active ? ' · активный' : ''}`,
@@ -300,12 +385,13 @@ export default function SquadPage() {
             aria-label="Выбор состава"
           />
         </div>
-        <div className="rounded-2xl border border-border bg-bg-card p-4">
-          <p className="text-[10px] uppercase tracking-wide text-text-muted">
+        <div className="premium-panel rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+            <Gauge className="h-3.5 w-3.5" />
             Схема
           </p>
           <Select
-            className="mt-1"
+            className="mt-2"
             options={(formations ?? []).map((item: Formation) => ({
               value: item.code,
               label: item.name,
@@ -316,30 +402,41 @@ export default function SquadPage() {
             aria-label="Схема"
           />
         </div>
-        <div className="rounded-2xl border border-border bg-bg-card p-4">
-          <p className="text-[10px] uppercase tracking-wide text-text-muted">
-            Средний OVR
+        <div className="premium-panel rounded-2xl p-4">
+          <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+            <Sparkles className="h-3.5 w-3.5" />
+            Прогресс
           </p>
-          <p className="mt-1 font-display text-2xl font-extrabold text-accent-primary">
-            {(squad?.rating ?? 0).toFixed(1)}
-          </p>
+          <div className="mt-2 flex items-baseline justify-between">
+            <span className="font-score text-lg font-bold text-accent-primary">
+              {filledPercent}%
+            </span>
+            <span className="text-[11px] text-text-muted">
+              {squad?.filled_slots ?? 0}/{squad?.total_slots ?? 11}
+            </span>
+          </div>
           <ProgressBar
             value={squad?.filled_slots ?? 0}
             max={squad?.total_slots ?? 11}
             className="mt-2"
           />
-          <p className="mt-1 text-[11px] text-text-muted">
-            {squad?.filled_slots ?? 0} из {squad?.total_slots ?? 11} позиций
-          </p>
         </div>
-        <div className="flex flex-col justify-between rounded-2xl border border-border bg-bg-card p-4">
-          <div>
-            <p className="text-[10px] uppercase tracking-wide text-text-muted">
-              Управление
-            </p>
-            <p className="mt-1 text-sm font-semibold text-text-primary">
-              {squad?.name ?? '—'}
-            </p>
+        <div className="premium-panel flex flex-col justify-between rounded-2xl p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div>
+              <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wide text-text-muted">
+                <Star className="h-3.5 w-3.5" />
+                Управление
+              </p>
+              <p className="mt-2 truncate text-sm font-semibold text-text-primary">
+                {squad?.name ?? '—'}
+              </p>
+            </div>
+            <Link to="/app/club/collection">
+              <Button variant="ghost" size="sm" className="px-2">
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
           </div>
           <Button
             variant="ghost"
@@ -359,11 +456,20 @@ export default function SquadPage() {
         <ErrorState error={squadQuery.error} onRetry={() => squadQuery.refetch()} />
       ) : (
         <div className="grid gap-5 xl:grid-cols-[1fr_320px]">
-          <div className="pitch relative min-h-[520px] overflow-hidden rounded-3xl border border-white/10 p-3 sm:min-h-[600px]">
+          <div
+            data-testid="squad-pitch"
+            className="pitch-premium noise-overlay relative min-h-[520px] overflow-hidden rounded-3xl border border-white/10 p-3 sm:min-h-[600px]"
+          >
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/55 to-transparent" />
             <div className="pointer-events-none absolute inset-3 rounded-2xl border border-white/15" />
-            <div className="pointer-events-none absolute left-1/2 top-3 h-24 w-48 -translate-x-1/2 rounded-b-2xl border border-white/15 sm:w-64" />
-            <div className="pointer-events-none absolute bottom-3 left-1/2 h-24 w-48 -translate-x-1/2 rounded-t-2xl border border-white/15 sm:w-64" />
+            <div className="pointer-events-none absolute left-3 right-3 top-1/2 h-px -translate-y-1/2 bg-white/15" />
+            <div className="pointer-events-none absolute left-1/2 top-3 h-28 w-52 -translate-x-1/2 rounded-b-2xl border border-white/15 sm:w-72" />
+            <div className="pointer-events-none absolute left-1/2 top-3 h-14 w-28 -translate-x-1/2 rounded-b-xl border border-white/12 sm:w-40" />
+            <div className="pointer-events-none absolute bottom-3 left-1/2 h-28 w-52 -translate-x-1/2 rounded-t-2xl border border-white/15 sm:w-72" />
+            <div className="pointer-events-none absolute bottom-3 left-1/2 h-14 w-28 -translate-x-1/2 rounded-t-xl border border-white/12 sm:w-40" />
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-28 w-28 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/40" />
+            <div className="pointer-events-none absolute left-1/2 top-1/2 h-44 w-44 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-primary/5 blur-2xl" />
 
             {(formation?.slots ?? []).map((slot, index) => {
               const coords = slotCoords(slot.slot_id, index);
@@ -394,16 +500,18 @@ export default function SquadPage() {
                       }}
                     />
                   )}
-                  <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/50">
-                    {slot.position}
-                  </p>
+                  {placed && (
+                    <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/50">
+                      {slot.position}
+                    </p>
+                  )}
                 </div>
               );
             })}
           </div>
 
           <div className="space-y-4">
-            <div className="rounded-2xl border border-border bg-bg-card p-4">
+            <div className="premium-panel rounded-2xl p-4">
               <div className="flex items-center justify-between">
                 <p className="text-sm font-semibold text-text-primary">
                   Заполнение
@@ -412,6 +520,10 @@ export default function SquadPage() {
                   {squad?.filled_slots ?? 0}/{squad?.total_slots ?? 11}
                 </Badge>
               </div>
+              <p className="mt-2 text-[11px] text-text-muted">
+                {squad?.filled_slots ?? 0} из {squad?.total_slots ?? 11}{' '}
+                позиций
+              </p>
               <div className="mt-3 space-y-1.5">
                 {(formation?.slots ?? []).map((slot) => {
                   const placed = squad?.players.find(
@@ -453,7 +565,7 @@ export default function SquadPage() {
               </div>
             </div>
 
-            <div className="rounded-2xl border border-border bg-bg-card p-4 text-xs text-text-secondary">
+            <div className="premium-panel rounded-2xl p-4 text-xs text-text-secondary">
               <p className="flex items-center gap-2 text-sm font-semibold text-text-primary">
                 <Shield className="h-4 w-4 text-accent-primary" />
                 Правила состава
@@ -466,17 +578,12 @@ export default function SquadPage() {
               </ul>
             </div>
 
-            <div className="rounded-2xl border border-border bg-bg-card p-4">
+            <div className="premium-panel rounded-2xl p-4">
               <p className="text-sm font-semibold text-text-primary">
-                Стоимость состава
+                Сила состава
               </p>
               <p className="mt-1 font-display text-2xl font-extrabold text-text-primary">
-                {formatNumber(
-                  (squad?.players ?? []).reduce(
-                    (sum, player) => sum + player.card.overall_rating,
-                    0,
-                  ),
-                )}
+                {formatNumber(squadValue)}
               </p>
               <p className="text-[11px] text-text-muted">суммарный OVR</p>
             </div>
@@ -530,7 +637,7 @@ export default function SquadPage() {
               className="py-8"
             />
           ) : (
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            <div className="grid max-h-[58vh] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
               {compatibleCards.slice(0, 30).map((userCard) => {
                 const matches =
                   !selectedSlotData ||
@@ -539,7 +646,8 @@ export default function SquadPage() {
                   <PlayerCard
                     key={userCard.id}
                     card={userCard.card}
-                    size="xs"
+                    size="sm"
+                    showStats={false}
                     badge={
                       matches ? (
                         <span className="rounded bg-accent-primary/20 px-1.5 py-0.5 text-[9px] font-bold text-accent-primary">

@@ -39,13 +39,23 @@ function PackArt({ pack }: { pack: Pack }) {
 
   return (
     <div
-      className={`relative flex h-40 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${accent}`}
+      className={`noise-overlay relative flex h-44 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${accent}`}
     >
-      <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
+      <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-white/15 blur-2xl" />
       <div className="pointer-events-none absolute inset-0 grid-pattern opacity-30" />
-      <div className="relative flex h-24 w-20 flex-col items-center justify-center rounded-xl border border-white/20 bg-black/25 shadow-2xl backdrop-blur">
-        <Glow className="h-9 w-9 text-white/80" />
-        <span className="mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-white/50">
+      <div className="pointer-events-none absolute inset-0 pack-rays opacity-20" />
+      {pack.image_url ? (
+        <img
+          src={pack.image_url}
+          alt={pack.name}
+          loading="lazy"
+          className="absolute inset-0 h-full w-full object-cover opacity-80 transition-transform duration-700 group-hover:scale-105"
+        />
+      ) : null}
+      <div className="relative flex h-28 w-24 flex-col items-center justify-center rounded-xl border border-white/20 bg-black/30 shadow-2xl backdrop-blur transition-transform duration-500 group-hover:-translate-y-1 group-hover:rotate-1">
+        <div className="foil pointer-events-none absolute inset-0 rounded-xl" />
+        <Glow className="relative h-9 w-9 text-white/85" />
+        <span className="relative mt-1 text-[9px] font-bold uppercase tracking-[0.18em] text-white/50">
           {pack.cards_count} cards
         </span>
       </div>
@@ -143,7 +153,7 @@ export default function ShopPage() {
                   initial={{ opacity: 0, y: 16 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: index * 0.05 }}
-                  className="flex flex-col rounded-2xl border border-border bg-bg-card p-4"
+                  className="premium-panel group flex flex-col rounded-3xl p-4 transition-transform duration-300 hover:-translate-y-1"
                 >
                   <PackArt pack={pack} />
                   <div className="mt-4 flex items-start justify-between gap-2">

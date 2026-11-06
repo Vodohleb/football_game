@@ -87,7 +87,10 @@ test('user can create a squad and add a card to it', async ({ page, request }) =
     timeout: 15_000,
   });
 
-  await page.locator('.pitch button.group').first().click();
+  await page
+    .locator('[data-testid="squad-pitch"] button.group')
+    .first()
+    .click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.getByRole('button', { name: 'Убрать игрока' }).click();
   await expect(page.getByText('0 из 11 позиций')).toBeVisible({

@@ -93,8 +93,15 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
   }
 
   const game = (state as unknown as HintGameState) ?? null;
-  const potentialScore = Math.max(10, 100 - 20 * ((game?.hints_revealed ?? 1) - 1));
+  const hintPenalty = variant === 'mystery' ? 15 : 20;
+  const potentialScore = Math.max(
+    10,
+    100 - hintPenalty * ((game?.hints_revealed ?? 1) - 1),
+  );
   const attemptsLeft = (game?.max_attempts ?? 3) - (game?.attempts ?? 0);
+  const hintScores = Array.from({ length: 5 }, (_, index) =>
+    Math.max(10, 100 - hintPenalty * index),
+  );
 
   if (result) {
     const answerName = String(result.result_data.answer ?? game?.answer ?? '—');
@@ -108,7 +115,11 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
       >
         <GameResultPanel
           result={result}
-          onReplay={() => replay(game?.mode ?? mode)}
+          onReplay={() => {
+            setAnswer('');
+            setShowSuggestions(false);
+            replay(game?.mode ?? mode);
+          }}
           replayLoading={starting}
         >
           <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
@@ -231,11 +242,17 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
           <div className="rounded-2xl border border-border bg-bg-card p-4 text-xs text-text-secondary">
             <p className="font-semibold text-text-primary">Правила</p>
             <ul className="mt-2 space-y-1.5">
-              <li>• 1 подсказка — 100 очков</li>
-              <li>• 2 подсказки — 80 очков</li>
-              <li>• 3 подсказки — 60 очков</li>
-              <li>• 4 подсказки — 40 очков</li>
-              <li>• 5 подсказок — 20 очков</li>
+              {hintScores.map((score, index) => (
+                <li key={score}>
+                  • {index + 1}{' '}
+                  {index === 0
+                    ? 'подсказка'
+                    : index < 4
+                      ? 'подсказки'
+                      : 'подсказок'}{' '}
+                  — {score} очков
+                </li>
+              ))}
             </ul>
           </div>
         </div>

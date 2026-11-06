@@ -1,5 +1,6 @@
 import secrets
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -34,19 +35,40 @@ class DraftGame(BaseMiniGame):
     modes = ("classic", "daily")
     default_mode = "classic"
 
-    async def _fill_options(
-        self, db: AsyncSession, state: dict[str, Any]
-    ) -> None:
-        round_index = int(state["round"])
-        positions = state["positions"]
-        position = positions[round_index]
+    def _picked_ids(
+        self, state: dict[str, Any]
+    ) -> tuple[list[UUID], list[UUID]]:
+        card_ids: list[UUID] = []
+        player_ids: list[UUID] = []
+        for pick in state.get("picks", []):
+            for key, target in (
+                ("card_id", card_ids),
+                ("player_id", player_ids),
+            ):
+                try:
+                    target.append(UUID(str(pick[key])))
+                except (KeyError, TypeError, ValueError):
+                    continue
+        return card_ids, player_ids
 
-        result = await db.execute(
+    async def _query_rows(
+        self,
+        db: AsyncSession,
+        position: str | None,
+        *,
+        exclude_cards: list[UUID],
+        exclude_players: list[UUID],
+    ) -> list[tuple[PlayerCard, PlayerCatalog]]:
+        stmt = (
             select(PlayerCard, PlayerCatalog)
             .join(PlayerCatalog, PlayerCard.player_id == PlayerCatalog.id)
             .where(
                 PlayerCard.is_active.is_(True),
                 PlayerCatalog.is_active.is_(True),
+            )
+        )
+        if position is not None:
+            stmt = stmt.where(
                 or_(
                     func.coalesce(
                         PlayerCard.position, PlayerCatalog.primary_position
@@ -61,34 +83,67 @@ class DraftGame(BaseMiniGame):
                             ),
                         )
                     ),
-                ),
+                )
             )
-            .order_by(PlayerCard.id)
-        )
-        rows = [(card, player) for card, player in result.all()]
+        if exclude_cards:
+            stmt = stmt.where(PlayerCard.id.notin_(exclude_cards))
+        if exclude_players:
+            stmt = stmt.where(
+                PlayerCatalog.id.notin_(exclude_players)
+            )
+        result = await db.execute(stmt.order_by(PlayerCard.id))
+        return [(card, player) for card, player in result.all()]
 
+    async def _fill_options(
+        self, db: AsyncSession, state: dict[str, Any]
+    ) -> None:
+        round_index = int(state["round"])
+        positions = state["positions"]
+        position = positions[round_index]
+        picked_cards, picked_players = self._picked_ids(state)
+
+        rows = await self._query_rows(
+            db,
+            position,
+            exclude_cards=picked_cards,
+            exclude_players=picked_players,
+        )
         if not rows:
-            fallback = await db.execute(
-                select(PlayerCard, PlayerCatalog)
-                .join(
-                    PlayerCatalog,
-                    PlayerCard.player_id == PlayerCatalog.id,
-                )
-                .where(
-                    PlayerCard.is_active.is_(True),
-                    PlayerCatalog.is_active.is_(True),
-                )
-                .order_by(PlayerCard.id)
+            rows = await self._query_rows(
+                db,
+                None,
+                exclude_cards=picked_cards,
+                exclude_players=picked_players,
             )
-            rows = [
-                (card, player) for card, player in fallback.all()
-            ]
+        if not rows:
+            rows = await self._query_rows(
+                db,
+                position,
+                exclude_cards=[],
+                exclude_players=[],
+            )
+        if not rows:
+            rows = await self._query_rows(
+                db,
+                None,
+                exclude_cards=[],
+                exclude_players=[],
+            )
 
         if not rows:
             raise ConflictError(
                 "No cards available for this draft position",
                 code="GAME_UNAVAILABLE",
             )
+
+        unique_rows: list[tuple[PlayerCard, PlayerCatalog]] = []
+        seen_players: set[UUID] = set()
+        for card, player in rows:
+            if player.id in seen_players:
+                continue
+            seen_players.add(player.id)
+            unique_rows.append((card, player))
+        rows = unique_rows
 
         if state["mode"] == "daily":
             rng = daily_rng(
@@ -146,6 +201,16 @@ class DraftGame(BaseMiniGame):
             )
 
         state = dict(session.state)
+        if state.get("finished"):
+            return ActionOutcome(state=state, finished=True)
+
+        round_index = int(state.get("round", 0))
+        positions = state.get("positions", [])
+        if round_index >= len(positions):
+            state["finished"] = True
+            state["options"] = []
+            return ActionOutcome(state=state, finished=True)
+
         card_id = payload.get("card_id")
         if not isinstance(card_id, str):
             raise BadRequestError(
@@ -166,7 +231,6 @@ class DraftGame(BaseMiniGame):
                 code="INVALID_PICK",
             )
 
-        round_index = int(state["round"])
         position = state["positions"][round_index]
         slot_id = state["slot_ids"][round_index]
 

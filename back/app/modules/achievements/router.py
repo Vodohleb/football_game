@@ -36,6 +36,17 @@ async def my_achievements(
     return success(achievements)
 
 
+@user_achievements_router.get("/me/achievements/progress")
+async def my_achievement_progress(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    progress = await service.get_my_achievement_progress(
+        db, current_user.id
+    )
+    return success(progress)
+
+
 @user_achievements_router.get("/{user_id}/achievements")
 async def user_achievements(
     user_id: UUID,

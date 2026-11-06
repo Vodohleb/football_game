@@ -51,13 +51,14 @@ export function AppLayout() {
   }
 
   return (
-    <div className="min-h-screen">
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-border bg-bg-secondary/80 backdrop-blur-xl lg:block">
+    <div className="app-ambient relative min-h-screen">
+      <div className="pointer-events-none fixed inset-0 -z-10 grid-pattern opacity-20" />
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/5 bg-bg-secondary/70 shadow-[20px_0_60px_-40px_rgba(0,0,0,1)] backdrop-blur-2xl lg:block">
         <SidebarNav />
       </aside>
       <div className="lg:pl-64">
         <Header />
-        <main className="mx-auto w-full max-w-7xl px-3 pb-24 pt-5 sm:px-5 lg:px-8 lg:pb-10">
+        <main className="mx-auto w-full max-w-[1480px] px-3 pb-24 pt-5 sm:px-5 lg:px-8 lg:pb-10">
           <motion.div
             key={location.pathname}
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}

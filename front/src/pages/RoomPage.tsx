@@ -9,16 +9,16 @@ import {
   Loader2,
   Radio,
   RotateCcw,
-  Shield,
   Swords,
   Trophy,
   Users,
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
+import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ErrorState } from '@/components/ui/ErrorState';
@@ -37,6 +37,26 @@ import { formatNumber } from '@/utils/format';
 
 type ConnectionState = 'connecting' | 'open' | 'closed';
 
+const ROOM_STATUS_LABELS: Record<string, string> = {
+  WAITING: 'Ожидание игроков',
+  IN_PROGRESS: 'Матч идёт',
+  FINISHED: 'Матч завершён',
+  CANCELLED: 'Комната отменена',
+  EXPIRED: 'Комната истекла',
+};
+
+const MEMBER_STATUS_LABELS: Record<string, string> = {
+  CONNECTED: 'В сети',
+  JOINED: 'В комнате',
+  READY: 'Готов',
+  DISCONNECTED: 'Отключён',
+  LEFT: 'Вышел',
+};
+
+function memberStatusLabel(status: string): string {
+  return MEMBER_STATUS_LABELS[status] ?? status;
+}
+
 function Scoreboard({
   match,
   myUsername,
@@ -45,58 +65,81 @@ function Scoreboard({
   myUsername: string;
 }) {
   return (
-    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-2xl border border-border bg-bg-card px-3 py-3 sm:px-5">
-      {match.players.map((player, index) => {
-        const isMe = player.username === myUsername;
-        const score = match.scores[player.username] ?? 0;
-        const submitted = match.submitted.includes(player.username);
-        return (
-          <div
-            key={player.user_id}
-            className={`flex flex-col ${
-              index === 1 ? 'items-end text-right' : 'items-start'
-            } ${index === 0 ? '' : ''}`}
-          >
-            <span
-              className={`flex items-center gap-1.5 text-xs font-semibold ${
-                isMe ? 'text-accent-primary' : 'text-text-primary'
-              }`}
-            >
-              {index === 0 && <Shield className="h-3.5 w-3.5" />}
-              <span className="max-w-24 truncate sm:max-w-40">
-                {player.username}
-              </span>
-              {index === 0 && submitted && (
-                <Check className="h-3 w-3 text-accent-primary" />
+    <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-bg-card to-bg-secondary px-3 py-4 sm:px-5">
+      <div className="pointer-events-none absolute inset-0 grid-pattern opacity-20" />
+      <div className="pointer-events-none absolute left-1/2 top-1/2 h-40 w-40 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-primary/5 blur-3xl" />
+      <div className="relative grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        {match.players.map((player, index) => {
+          const isMe = player.username === myUsername;
+          const score = match.scores[player.username] ?? 0;
+          const submitted = match.submitted.includes(player.username);
+          return (
+            <Fragment key={player.user_id}>
+              {index === 1 && (
+                <div className="flex flex-col items-center gap-1 px-2">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-black/30 text-text-muted">
+                    <Swords className="h-4 w-4" />
+                  </span>
+                  <Badge variant="info">
+                    {match.round}/{match.total_rounds}
+                  </Badge>
+                </div>
               )}
-            </span>
-            <span className="font-display text-3xl font-extrabold text-text-primary">
-              {score}
-            </span>
-            {index === 0 && (
-              <span className="text-[10px] uppercase tracking-wide text-text-muted">
-                {submitted ? 'выбор сделан' : 'думает...'}
-              </span>
-            )}
-            {index === 1 && (
-              <span className="text-[10px] uppercase tracking-wide text-text-muted">
-                {submitted ? 'выбор сделан' : 'думает...'}
-              </span>
-            )}
+              <div
+                className={`flex min-w-0 flex-col ${
+                  index === 1 ? 'items-end text-right' : 'items-start'
+                }`}
+              >
+                <div
+                  className={`flex items-center gap-2 ${
+                    index === 1 ? 'flex-row-reverse' : ''
+                  }`}
+                >
+                  <Avatar
+                    name={player.username}
+                    size="md"
+                    className={isMe ? 'ring-2 ring-accent-primary/40' : undefined}
+                  />
+                  <div className="min-w-0">
+                    <span
+                      className={`flex items-center gap-1.5 text-xs font-semibold ${
+                        isMe ? 'text-accent-primary' : 'text-text-primary'
+                      }`}
+                    >
+                      <span className="max-w-24 truncate sm:max-w-40">
+                        {player.username}
+                      </span>
+                      {isMe && (
+                        <span className="rounded bg-accent-primary/15 px-1 py-0.5 text-[8px] font-bold uppercase">
+                          Вы
+                        </span>
+                      )}
+                    </span>
+                    <span className="flex items-center gap-1 text-[9px] uppercase tracking-wide text-text-muted">
+                      {submitted ? (
+                        <>
+                          <Check className="h-2.5 w-2.5 text-accent-primary" />
+                          выбор сделан
+                        </>
+                      ) : (
+                        'думает...'
+                      )}
+                    </span>
+                  </div>
+                </div>
+                <span className="mt-1 font-score text-4xl font-bold text-white">
+                  {score}
+                </span>
+              </div>
+            </Fragment>
+          );
+        })}
+        {match.players.length < 2 && (
+          <div className="col-span-3 mt-2 text-center text-xs text-text-muted">
+            Ожидаем второго игрока...
           </div>
-        );
-      })}
-      <div className="flex flex-col items-center gap-1">
-        <Swords className="h-5 w-5 text-text-muted" />
-        <Badge variant="info">
-          {match.round}/{match.total_rounds}
-        </Badge>
+        )}
       </div>
-      {match.players.length < 2 && (
-        <div className="col-span-3 mt-2 text-center text-xs text-text-muted">
-          Ожидаем второго игрока...
-        </div>
-      )}
     </div>
   );
 }
@@ -289,6 +332,7 @@ export default function RoomPage() {
       }
       if (payload.type === 'error') {
         const data = payload.data as { message: string };
+        setSubmitting(false);
         notify.error('Ошибка PvP', data.message);
       }
     };
@@ -440,15 +484,15 @@ export default function RoomPage() {
     >
       {connection === 'open' ? (
         <>
-          <Wifi className="h-3 w-3" /> Online
+          <Wifi className="h-3 w-3" /> Онлайн
         </>
       ) : connection === 'connecting' ? (
         <>
-          <Loader2 className="h-3 w-3 animate-spin" /> Connecting
+          <Loader2 className="h-3 w-3 animate-spin" /> Подключение
         </>
       ) : (
         <>
-          <WifiOff className="h-3 w-3" /> Offline
+          <WifiOff className="h-3 w-3" /> Офлайн
         </>
       )}
     </Badge>
@@ -456,43 +500,63 @@ export default function RoomPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/app/competitions/rooms"
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-bg-card text-text-secondary hover:text-text-primary"
-            aria-label="Назад"
-          >
-            <ArrowLeft className="h-4 w-4" />
-          </Link>
-          <div>
-            <h1 className="text-xl font-extrabold text-text-primary">
-              {room.game_code === 'pvp_penalty'
-                ? 'Penalty PvP'
-                : 'Football Quiz PvP'}
-            </h1>
-            <p className="text-xs text-text-secondary">
-              {room.status} · {room.members.length}/2 игрока
-            </p>
+      <div className="premium-panel relative overflow-hidden rounded-2xl px-4 py-3">
+        <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-accent-primary/10 blur-2xl" />
+        <div className="relative flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              to="/app/competitions/rooms"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-bg-secondary text-text-secondary transition-colors hover:text-text-primary"
+              aria-label="Назад"
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-extrabold text-text-primary">
+                  {room.game_code === 'pvp_penalty'
+                    ? 'Penalty PvP'
+                    : 'Football Quiz PvP'}
+                </h1>
+                <Badge
+                  variant={
+                    room.status === 'WAITING'
+                      ? 'warning'
+                      : room.status === 'IN_PROGRESS'
+                        ? 'success'
+                        : 'info'
+                  }
+                  dot
+                >
+                  {ROOM_STATUS_LABELS[room.status] ?? room.status}
+                </Badge>
+              </div>
+              <p className="mt-0.5 text-xs text-text-secondary">
+                {room.members.length}/2 игрока ·{' '}
+                {room.match_state
+                  ? `раунд ${room.match_state.round}/${room.match_state.total_rounds}`
+                  : 'лобби'}
+              </p>
+            </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {connectionBadge}
-          <button
-            type="button"
-            onClick={copyCode}
-            className="inline-flex items-center gap-2 rounded-xl border border-border bg-bg-card px-3 py-2 font-mono text-sm font-bold tracking-[0.18em] text-text-primary transition-colors hover:border-accent-primary/50"
-            title="Скопировать код"
-          >
-            {room.code}
-            <Clipboard className="h-3.5 w-3.5 text-text-muted" />
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {connectionBadge}
+            <button
+              type="button"
+              onClick={copyCode}
+              className="inline-flex items-center gap-2 rounded-xl border border-border bg-bg-secondary px-3 py-2 font-mono text-sm font-bold tracking-[0.18em] text-text-primary transition-colors hover:border-accent-primary/50"
+              title="Скопировать код"
+            >
+              {room.code}
+              <Clipboard className="h-3.5 w-3.5 text-text-muted" />
+            </button>
+          </div>
         </div>
       </div>
 
       {room.status === 'WAITING' && !match && (
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-3xl border border-border bg-bg-card p-5">
+          <div className="premium-panel rounded-3xl p-5">
             <div className="flex items-center justify-between">
               <h2 className="flex items-center gap-2 text-lg font-bold text-text-primary">
                 <Users className="h-5 w-5 text-accent-primary" />
@@ -502,51 +566,78 @@ export default function RoomPage() {
                 Ожидание
               </Badge>
             </div>
-            <div className="mt-4 space-y-2">
+            <div className="mt-4 grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
               {[0, 1].map((index) => {
                 const member = room.members[index];
                 return (
-                  <div
-                    key={index}
-                    className={`flex items-center justify-between gap-3 rounded-xl border px-3 py-3 ${
-                      member
-                        ? 'border-border bg-bg-secondary'
-                        : 'border-dashed border-border bg-bg-secondary/40'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={`flex h-9 w-9 items-center justify-center rounded-lg ${
-                          member
-                            ? 'bg-accent-primary/10 text-accent-primary'
-                            : 'bg-bg-hover text-text-muted'
-                        }`}
-                      >
-                        {index === 0 ? (
-                          <Crown className="h-4 w-4" />
-                        ) : (
-                          <Users className="h-4 w-4" />
-                        )}
-                      </span>
-                      <div>
-                        <p className="text-sm font-semibold text-text-primary">
-                          {member?.username ?? 'Ожидаем игрока...'}
-                        </p>
-                        <p className="text-[10px] uppercase tracking-wide text-text-muted">
-                          {member
-                            ? member.username === room.host_username
-                              ? 'Хост'
-                              : 'Гость'
-                            : 'Свободное место'}
-                        </p>
+                  <Fragment key={index}>
+                    {index === 1 && (
+                      <div className="flex flex-col items-center justify-center gap-1 px-1">
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 bg-black/25 text-text-muted">
+                          <Swords className="h-4 w-4" />
+                        </span>
+                        <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-text-muted">
+                          VS
+                        </span>
                       </div>
-                    </div>
-                    {member && (
-                      <Badge variant={member.ready ? 'success' : 'default'}>
-                        {member.ready ? 'Готов' : member.status}
-                      </Badge>
                     )}
-                  </div>
+                    <div
+                      className={`relative flex flex-col items-center overflow-hidden rounded-2xl border px-3 py-4 text-center ${
+                        member
+                          ? 'border-border bg-bg-secondary'
+                          : 'border-dashed border-border bg-bg-secondary/40'
+                      }`}
+                    >
+                      {member ? (
+                        <>
+                          <Avatar
+                            name={member.username}
+                            src={member.avatar_url}
+                            size="lg"
+                            className={
+                              member.username === myUsername
+                                ? 'ring-2 ring-accent-primary/40'
+                                : undefined
+                            }
+                          />
+                          <p className="mt-2 w-full truncate text-sm font-bold text-text-primary">
+                            {member.username}
+                          </p>
+                          <p className="mt-0.5 flex items-center gap-1 text-[9px] uppercase tracking-wide text-text-muted">
+                            {index === 0 && <Crown className="h-3 w-3 text-gold" />}
+                            {member.username === room.host_username
+                              ? 'Хост'
+                              : 'Гость'}
+                          </p>
+                          <p className="mt-1 text-[10px] text-text-muted">
+                            {member.rating
+                              ? `Рейтинг ${member.rating}`
+                              : 'Без рейтинга'}
+                          </p>
+                          <Badge
+                            className="mt-2"
+                            variant={member.ready ? 'success' : 'default'}
+                          >
+                            {member.ready
+                              ? 'Готов'
+                              : memberStatusLabel(member.status)}
+                          </Badge>
+                        </>
+                      ) : (
+                        <>
+                          <span className="flex h-14 w-14 items-center justify-center rounded-full border border-dashed border-white/15 bg-bg-hover text-text-muted">
+                            <Users className="h-6 w-6" />
+                          </span>
+                          <p className="mt-3 text-xs font-semibold text-text-secondary">
+                            Ожидаем игрока...
+                          </p>
+                          <p className="mt-0.5 text-[10px] uppercase tracking-wide text-text-muted">
+                            Свободное место
+                          </p>
+                        </>
+                      )}
+                    </div>
+                  </Fragment>
                 );
               })}
             </div>
@@ -585,7 +676,7 @@ export default function RoomPage() {
             )}
           </div>
 
-          <div className="rounded-3xl border border-border bg-bg-card p-5">
+          <div className="premium-panel rounded-3xl p-5">
             <h2 className="text-lg font-bold text-text-primary">
               Правила режима
             </h2>
@@ -625,7 +716,7 @@ export default function RoomPage() {
         <div className="space-y-4">
           <Scoreboard match={match} myUsername={myUsername} />
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-bg-card px-4 py-3">
+          <div className="premium-panel flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3">
             <div>
               <p className="text-xs font-semibold text-text-primary">
                 Таймер раунда
@@ -642,7 +733,7 @@ export default function RoomPage() {
             />
           </div>
 
-          <div className="rounded-3xl border border-border bg-gradient-to-b from-bg-card to-bg-secondary p-4 sm:p-6">
+          <div className="premium-panel noise-overlay relative overflow-hidden rounded-3xl p-4 sm:p-6">
             {match.game_code === 'pvp_penalty' ? (
               <>
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -661,7 +752,9 @@ export default function RoomPage() {
                     </Badge>
                   )}
                 </div>
-                <div className="mx-auto max-w-xl overflow-hidden rounded-t-2xl border-x-4 border-t-4 border-white/70 bg-[#0b1712] p-2">
+                <div className="relative mx-auto max-w-xl">
+                  <div className="pointer-events-none absolute -inset-8 rounded-full bg-accent-primary/10 blur-3xl" />
+                  <div className="relative overflow-hidden rounded-t-2xl border-x-4 border-t-4 border-white/70 bg-[radial-gradient(120%_100%_at_50%_0%,#103326,#07120d)] p-2 shadow-[0_30px_60px_-20px_rgba(0,0,0,0.9)]">
                   <div className="grid aspect-[3/2] grid-cols-3 grid-rows-3 gap-1.5">
                     {Array.from({ length: 9 }).map((_, index) => (
                       <button
@@ -676,8 +769,9 @@ export default function RoomPage() {
                       </button>
                     ))}
                   </div>
+                  <div className="mx-auto h-1 max-w-xl rounded-b bg-white/70" />
+                  </div>
                 </div>
-                <div className="mx-auto h-1 max-w-xl rounded-b bg-white/70" />
               </>
             ) : (
               <>
@@ -698,8 +792,9 @@ export default function RoomPage() {
                 </div>
                 {match.question ? (
                   <div className="mx-auto max-w-2xl">
-                    <p className="rounded-2xl border border-border bg-bg-secondary px-4 py-4 text-center text-base font-semibold text-text-primary">
-                      {match.question.text}
+                    <p className="premium-panel relative overflow-hidden rounded-2xl px-4 py-5 text-center text-base font-semibold leading-relaxed text-text-primary">
+                      <span className="pointer-events-none absolute inset-0 grid-pattern opacity-20" />
+                      <span className="relative">{match.question.text}</span>
                     </p>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {match.question.options.map((option, index) => (
@@ -709,7 +804,7 @@ export default function RoomPage() {
                           data-testid="pvp-quiz-option"
                           disabled={hasSubmitted}
                           onClick={() => send({ option: index })}
-                          className="flex items-center gap-3 rounded-xl border border-border bg-bg-card px-4 py-3 text-left text-sm text-text-primary transition-colors hover:border-accent-primary/50 hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-40"
+                          className="group flex items-center gap-3 rounded-xl border border-border bg-bg-card px-4 py-3 text-left text-sm text-text-primary transition-all hover:-translate-y-0.5 hover:border-accent-primary/50 hover:bg-bg-hover disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-bg-hover text-xs font-bold text-text-secondary">
                             {String.fromCharCode(65 + index)}
@@ -788,7 +883,7 @@ export default function RoomPage() {
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
-            className="overflow-hidden rounded-3xl border border-border bg-gradient-to-b from-bg-card to-bg-secondary"
+            className="noise-overlay relative overflow-hidden rounded-3xl border border-gold/20 bg-gradient-to-b from-bg-card to-bg-secondary"
           >
             <div className="relative border-b border-border px-5 py-7 text-center">
               <div className="pointer-events-none absolute inset-0 grid-pattern opacity-30" />

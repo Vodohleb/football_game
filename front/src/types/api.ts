@@ -148,6 +148,7 @@ export interface Card {
   season: string | null;
   is_active: boolean;
   created_at: string;
+  photo_url?: string | null;
 }
 
 export interface CardDetail extends Card {
@@ -182,6 +183,16 @@ export interface DuplicateGroup {
     acquired_at: string;
     is_active: boolean;
   }[];
+}
+
+export interface CollectionSummary {
+  total_cards: number;
+  unique_cards: number;
+  duplicate_cards: number;
+  best_rating: number | null;
+  average_rating: number | null;
+  by_rarity: Partial<Record<Rarity, number>>;
+  best_card: UserCard | null;
 }
 
 export interface PackProbability {
@@ -323,6 +334,7 @@ export interface CardSnapshot {
   league: string;
   rarity: Rarity;
   overall_rating: number;
+  photo_url?: string | null;
   stats: {
     pace: number;
     shooting: number;
@@ -522,6 +534,15 @@ export interface UserAchievement {
   unlocked_at: string;
   reward_coins: number;
   reward_xp: number;
+}
+
+export interface AchievementProgress {
+  code: string;
+  current_value: number;
+  target_value: number;
+  progress_percent: number;
+  unlocked: boolean;
+  unlocked_at: string | null;
 }
 
 export interface LeaderboardEntry {

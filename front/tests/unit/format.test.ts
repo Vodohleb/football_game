@@ -4,6 +4,9 @@ import {
   formatNumber,
   formatPercent,
   formatSeconds,
+  gamesLabel,
+  matchesLabel,
+  seasonName,
   titleCase,
 } from '@/utils/format';
 
@@ -26,5 +29,22 @@ describe('format utils', () => {
 
   it('turns snake_case into title case', () => {
     expect(titleCase('game_reward')).toBe('Game Reward');
+  });
+
+  it('pluralizes matches and games for ru locale', () => {
+    expect(matchesLabel(1)).toBe('1 матч');
+    expect(matchesLabel(2)).toBe('2 матча');
+    expect(matchesLabel(5)).toBe('5 матчей');
+    expect(matchesLabel(11)).toBe('11 матчей');
+    expect(matchesLabel(21)).toBe('21 матч');
+    expect(gamesLabel(1)).toBe('1 игра');
+    expect(gamesLabel(3)).toBe('3 игры');
+    expect(gamesLabel(12)).toBe('12 игр');
+  });
+
+  it('localizes season names', () => {
+    expect(seasonName('Season 2026')).toBe('Сезон 2026');
+    expect(seasonName('Season 2026').startsWith('Сезон')).toBe(true);
+    expect(seasonName(null)).toBe('—');
   });
 });

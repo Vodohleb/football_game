@@ -1,4 +1,4 @@
-import asyncio
+﻿import asyncio
 from typing import Any
 
 from sqlalchemy import select
@@ -11,8 +11,8 @@ from app.modules.quests.models import Quest
 DEMO_QUESTS: list[dict[str, Any]] = [
     {
         "code": "daily_play_1",
-        "title": "Play 1 game",
-        "description": "Complete any game session.",
+        "title": "Сыграйте 1 игру",
+        "description": "Завершите любую игровую сессию.",
         "event_type": "PLAY_GAME",
         "target_value": 1,
         "reward_coins": 50,
@@ -23,8 +23,8 @@ DEMO_QUESTS: list[dict[str, Any]] = [
     },
     {
         "code": "daily_play_3",
-        "title": "Play 3 games",
-        "description": "Complete three game sessions today.",
+        "title": "Сыграйте 3 игры",
+        "description": "Завершите три игровые сессии за сегодня.",
         "event_type": "PLAY_GAME",
         "target_value": 3,
         "reward_coins": 150,
@@ -35,8 +35,8 @@ DEMO_QUESTS: list[dict[str, Any]] = [
     },
     {
         "code": "daily_score_100",
-        "title": "Score 100 points",
-        "description": "Earn 100 points across game sessions.",
+        "title": "Наберите 100 очков",
+        "description": "Заработайте 100 очков в игровых сессиях.",
         "event_type": "SCORE_POINTS",
         "target_value": 100,
         "reward_coins": 80,
@@ -47,8 +47,8 @@ DEMO_QUESTS: list[dict[str, Any]] = [
     },
     {
         "code": "daily_open_pack",
-        "title": "Open 1 pack",
-        "description": "Open any pack today.",
+        "title": "Откройте 1 пак",
+        "description": "Откройте любой пак сегодня.",
         "event_type": "OPEN_PACK",
         "target_value": 1,
         "reward_coins": 60,
@@ -59,8 +59,8 @@ DEMO_QUESTS: list[dict[str, Any]] = [
     },
     {
         "code": "weekly_play_10",
-        "title": "Play 10 games",
-        "description": "Complete ten game sessions this week.",
+        "title": "Сыграйте 10 игр",
+        "description": "Завершите десять игровых сессий за неделю.",
         "event_type": "PLAY_GAME",
         "target_value": 10,
         "reward_coins": 500,
@@ -71,8 +71,8 @@ DEMO_QUESTS: list[dict[str, Any]] = [
     },
     {
         "code": "weekly_win_3",
-        "title": "Win 3 PvP matches",
-        "description": "Win three PvP matches this week.",
+        "title": "Выиграйте 3 PvP-матча",
+        "description": "Одержите три победы в PvP за неделю.",
         "event_type": "WIN_GAME",
         "target_value": 3,
         "reward_coins": 600,
@@ -83,8 +83,8 @@ DEMO_QUESTS: list[dict[str, Any]] = [
     },
     {
         "code": "weekly_score_1000",
-        "title": "Score 1000 points",
-        "description": "Earn 1000 points this week.",
+        "title": "Наберите 1000 очков",
+        "description": "Заработайте 1000 очков за неделю.",
         "event_type": "SCORE_POINTS",
         "target_value": 1000,
         "reward_coins": 800,

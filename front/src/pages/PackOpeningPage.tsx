@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
+  ArrowRight,
   Coins,
   PackageOpen,
+  ShieldCheck,
+  SkipForward,
   Sparkles,
   Wallet,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 
 import { PlayerCard } from '@/components/cards/PlayerCard';
@@ -23,7 +26,9 @@ import { useWalletStore } from '@/stores/walletStore';
 import type { PackOpenResult } from '@/types/api';
 import { errorMessage } from '@/utils/errors';
 import { formatNumber } from '@/utils/format';
-import { rarityStyle } from '@/utils/rarity';
+import { RARITY_ORDER, rarityStyle } from '@/utils/rarity';
+
+type Phase = 'idle' | 'opening' | 'reveal';
 
 export default function PackOpeningPage() {
   const { packId = '' } = useParams();
@@ -34,7 +39,25 @@ export default function PackOpeningPage() {
   const setBalance = useWalletStore((state) => state.setBalance);
   const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
   const [result, setResult] = useState<PackOpenResult | null>(null);
-  const [opening, setOpening] = useState(false);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const timers = useRef<number[]>([]);
+  const skipRequested = useRef(false);
+
+  useEffect(() => {
+    return () => {
+      timers.current.forEach((timer) => window.clearTimeout(timer));
+    };
+  }, []);
+
+  const schedule = (callback: () => void, delay: number) => {
+    const timer = window.setTimeout(callback, delay);
+    timers.current.push(timer);
+  };
+
+  const clearTimers = () => {
+    timers.current.forEach((timer) => window.clearTimeout(timer));
+    timers.current = [];
+  };
 
   const packQuery = useQuery({
     queryKey: ['packs', packId],
@@ -46,7 +69,9 @@ export default function PackOpeningPage() {
   const openMutation = useMutation({
     mutationFn: () => packService.open(packId, idempotencyKey),
     onMutate: () => {
-      setOpening(true);
+      clearTimers();
+      skipRequested.current = false;
+      setPhase('opening');
     },
     onSuccess: (data) => {
       setResult(data);
@@ -66,10 +91,14 @@ export default function PackOpeningPage() {
           ? `Лучшая карточка: ${best.card.player_full_name} (${best.card.overall_rating})`
           : undefined,
       );
-      window.setTimeout(() => setOpening(false), 900);
+      if (skipRequested.current) {
+        setPhase('reveal');
+      } else {
+        schedule(() => setPhase('reveal'), 1500);
+      }
     },
     onError: (error) => {
-      setOpening(false);
+      setPhase('idle');
       notify.error('Не удалось открыть пак', errorMessage(error));
     },
   });
@@ -92,6 +121,33 @@ export default function PackOpeningPage() {
     .sort((a, b) => b.probability - a.probability)[0]?.rarity;
   const accent = topRarity ? rarityStyle(topRarity) : rarityStyle('common');
 
+  const bestCard = result
+    ? [...result.cards].sort(
+        (a, b) => b.card.overall_rating - a.card.overall_rating,
+      )[0]
+    : null;
+  const bestRarity = bestCard ? rarityStyle(bestCard.card.rarity) : accent;
+  const bestRarityRank = bestCard
+    ? RARITY_ORDER.indexOf(bestCard.card.rarity)
+    : 0;
+  const otherCards = result
+    ? result.cards.filter((card) => card.id !== bestCard?.id)
+    : [];
+
+  const skip = () => {
+    clearTimers();
+    skipRequested.current = true;
+    if (result) {
+      setPhase('reveal');
+    }
+  };
+
+  const openAgain = () => {
+    setResult(null);
+    setPhase('idle');
+    openMutation.mutate();
+  };
+
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -105,53 +161,134 @@ export default function PackOpeningPage() {
         <CoinBalance showLabel />
       </div>
 
-      {!result ? (
-        <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
-          <div className="relative flex min-h-[420px] flex-col items-center justify-center overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-bg-card via-bg-secondary to-bg-card p-6 text-center">
-            <div className="pointer-events-none absolute inset-0 grid-pattern opacity-30" />
-            <div className="pointer-events-none absolute left-1/2 top-1/2 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-primary/10 blur-3xl" />
+      {phase !== 'reveal' || !result ? (
+        <div className="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
+          {/* Immersive pack stage */}
+          <div className="tunnel-banner noise-overlay relative flex min-h-[560px] flex-col items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 p-6 text-center">
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-bg-primary/20 via-bg-primary/55 to-bg-primary/95" />
+            <div className="pointer-events-none absolute inset-0 pack-rays animate-rays opacity-25" />
+            <div
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[26rem] w-[26rem] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-40 blur-3xl"
+              style={{ background: accent.accent }}
+            />
 
-            <motion.div
-              animate={
-                opening
-                  ? { rotate: [0, -6, 6, -4, 4, 0], scale: [1, 1.04, 1.06, 1.02, 1] }
-                  : {}
-              }
-              transition={{ duration: 0.8, repeat: opening ? Infinity : 0 }}
-              className={`relative flex h-52 w-40 flex-col items-center justify-center rounded-2xl border bg-gradient-to-br ${accent.gradient} shadow-2xl`}
-            >
-              <div className="pointer-events-none absolute inset-0 rounded-2xl border border-white/20" />
-              <PackageOpen className="h-16 w-16 text-white/90" />
-              <span className="mt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/60">
-                {pack.name}
-              </span>
-              <span className="mt-1 text-2xl font-extrabold text-white">
-                {pack.cards_count}
-              </span>
-              <span className="text-[9px] uppercase tracking-wide text-white/50">
-                карточек
-              </span>
-            </motion.div>
+            <AnimatePresence mode="wait">
+              {phase === 'idle' ? (
+                <motion.div
+                  key="idle"
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.94 }}
+                  className="relative flex flex-col items-center"
+                >
+                  <Badge className="border-white/20 bg-black/40 text-white backdrop-blur" dot>
+                    Пак готов к открытию
+                  </Badge>
 
-            <h1 className="relative mt-6 text-2xl font-extrabold text-text-primary">
-              {pack.name}
-            </h1>
-            <p className="relative mt-1 max-w-md text-sm text-text-secondary">
-              {pack.description ?? 'Внутри — карточки футболистов разной редкости.'}
-            </p>
-            {opening && (
-              <p className="relative mt-3 animate-pulse text-sm font-semibold text-accent-primary">
-                Вскрываем пак...
-              </p>
-            )}
+                  <motion.div
+                    whileHover={{ y: -6, rotate: -1.5, scale: 1.02 }}
+                    transition={{ type: 'spring', stiffness: 240, damping: 18 }}
+                    className="group relative mt-8"
+                  >
+                    <div className="pointer-events-none absolute inset-0 -z-10 scale-110 rounded-[2rem] bg-white/5 blur-2xl" />
+                    <div
+                      className="relative flex h-64 w-48 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/25 p-4 shadow-[0_40px_80px_-30px_rgba(0,0,0,0.9)] sm:h-72 sm:w-56"
+                      style={{ background: accent.surface }}
+                    >
+                      <div className="absolute inset-0 grid-pattern opacity-30" />
+                      <div className="card-sheen absolute inset-y-0 -left-1/3 w-2/3" />
+                      <div className="foil absolute inset-0" />
+                      <div className="absolute inset-x-4 top-4 flex items-center justify-between text-[9px] font-bold uppercase tracking-[0.2em] text-white/60">
+                        <span>Football Arena</span>
+                        <span>{pack.cards_count} cards</span>
+                      </div>
+                      <Sparkles className="relative h-14 w-14 text-white/90 drop-shadow" />
+                      <span className="relative mt-3 font-display text-lg font-extrabold uppercase tracking-[0.14em] text-white">
+                        {pack.name}
+                      </span>
+                      <span className="relative mt-1 text-[10px] uppercase tracking-[0.22em] text-white/55">
+                        Premium pack
+                      </span>
+                      <div className="absolute inset-x-4 bottom-4 h-px bg-gradient-to-r from-transparent via-white/50 to-transparent" />
+                    </div>
+                    <div className="pointer-events-none absolute -inset-6 -z-10 rounded-[3rem] border border-white/10 opacity-0 blur-sm transition-opacity group-hover:opacity-100" />
+                  </motion.div>
+
+                  <h1 className="relative mt-8 font-display text-3xl font-extrabold text-white">
+                    {pack.name}
+                  </h1>
+                  <p className="relative mt-2 max-w-md text-sm text-text-secondary">
+                    {pack.description ?? 'Внутри — карточки футболистов разной редкости.'}
+                  </p>
+                  <Button
+                    size="lg"
+                    className="relative mt-6"
+                    disabled={!enough}
+                    loading={openMutation.isPending}
+                    onClick={() => openMutation.mutate()}
+                    leftIcon={<PackageOpen className="h-4 w-4" />}
+                  >
+                    {enough ? 'Открыть пак' : 'Недостаточно монет'}
+                  </Button>
+                  <p className="relative mt-3 text-[11px] text-white/40">
+                    Результат определяется сервером до начала анимации.
+                  </p>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="opening"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="relative flex flex-col items-center"
+                >
+                  <div
+                    className="pointer-events-none absolute left-1/2 top-1/2 h-80 w-80 -translate-x-1/2 -translate-y-1/2 rounded-full animate-rarity-burst"
+                    style={{ background: `radial-gradient(circle, ${accent.accent}80, transparent 65%)` }}
+                  />
+                  <motion.div
+                    animate={{
+                      scale: [1, 1.06, 1.12, 1.18],
+                      rotate: [0, -2, 2, 0],
+                    }}
+                    transition={{ duration: 1.4, ease: 'easeInOut' }}
+                    className="relative flex h-64 w-48 items-center justify-center rounded-2xl border border-white/30 sm:h-72 sm:w-56 animate-pack-charge"
+                    style={{ background: accent.surface }}
+                  >
+                    <div className="absolute inset-0 grid-pattern opacity-30" />
+                    <div className="foil absolute inset-0" />
+                    <div
+                      className="absolute inset-0 animate-pulse rounded-2xl"
+                      style={{ boxShadow: `0 0 90px 20px ${accent.accent}55` }}
+                    />
+                    <PackageOpen className="relative h-20 w-20 text-white drop-shadow" />
+                  </motion.div>
+                  <p className="relative mt-8 animate-pulse font-display text-lg font-bold text-white">
+                    Вскрываем пак...
+                  </p>
+                  <p className="relative mt-1 text-xs text-white/50">
+                    Определяем редкость карточек
+                  </p>
+                  <button
+                    type="button"
+                    onClick={skip}
+                    className="relative mt-6 inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/30 px-3 py-1.5 text-xs font-semibold text-white/70 backdrop-blur transition-colors hover:text-white"
+                  >
+                    <SkipForward className="h-3.5 w-3.5" />
+                    Пропустить анимацию
+                  </button>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
 
+          {/* Details */}
           <div className="space-y-4 rounded-3xl border border-border bg-bg-card p-5">
             <div>
               <p className="text-[10px] uppercase tracking-[0.18em] text-text-muted">
                 Стоимость
               </p>
-              <p className="mt-1 flex items-center gap-2 font-display text-3xl font-extrabold text-gold">
+              <p className="mt-1 flex items-center gap-2 font-score text-3xl font-extrabold text-gold">
                 <Coins className="h-6 w-6" />
                 {formatNumber(pack.price)}
               </p>
@@ -161,20 +298,10 @@ export default function PackOpeningPage() {
                 <Wallet className="h-3.5 w-3.5" />
                 Баланс
               </span>
-              <span className="font-bold text-text-primary">
+              <span className="font-score font-bold text-text-primary">
                 {known ? formatNumber(balance) : '—'}
               </span>
             </div>
-            <Button
-              size="lg"
-              fullWidth
-              disabled={!enough}
-              loading={openMutation.isPending || opening}
-              onClick={() => openMutation.mutate()}
-              leftIcon={<Sparkles className="h-4 w-4" />}
-            >
-              {enough ? 'Открыть пак' : 'Недостаточно монет'}
-            </Button>
             {!enough && (
               <p className="text-center text-xs text-red">
                 Не хватает {formatNumber(pack.price - balance)} монет. Сыграйте в
@@ -190,93 +317,162 @@ export default function PackOpeningPage() {
                 return (
                   <div
                     key={probability.rarity}
-                    className="flex items-center justify-between text-xs"
+                    className="flex items-center justify-between gap-2 text-xs"
                   >
                     <Badge className={style.chip}>{style.label}</Badge>
-                    <span className="text-text-secondary">
-                      {probability.probability}%
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className="h-1.5 w-16 overflow-hidden rounded-full bg-bg-hover">
+                        <span
+                          className="block h-full rounded-full"
+                          style={{
+                            width: `${Math.min(100, probability.probability)}%`,
+                            background: style.accent,
+                          }}
+                        />
+                      </span>
+                      <span className="w-10 text-right font-score text-text-secondary">
+                        {probability.probability}%
+                      </span>
+                    </div>
                   </div>
                 );
               })}
             </div>
-            <p className="text-[11px] text-text-muted">
+            <div className="flex items-start gap-2 rounded-xl border border-accent-primary/20 bg-accent-primary/5 px-3 py-2.5 text-[11px] text-accent-primary">
+              <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Результат и редкость определяются на сервере. Клиент только
               отображает полученные карточки.
-            </p>
+            </div>
           </div>
         </div>
       ) : (
-        <AnimatePresence>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="space-y-5"
-          >
-            <div className="text-center">
-              <Badge variant="gold" dot>
-                Пак открыт
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="space-y-5"
+        >
+          <div className="relative overflow-hidden rounded-[2rem] border border-white/10">
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `radial-gradient(90% 120% at 50% 0%, ${bestRarity.accent}38, transparent 62%), linear-gradient(180deg, rgba(8,11,16,0.2), rgba(8,11,16,0.98))`,
+              }}
+            />
+            <div className="pointer-events-none absolute inset-0 pack-rays opacity-15" />
+            <div className="relative flex flex-col items-center px-5 py-8 sm:py-10">
+              <Badge
+                className="border-white/20 bg-black/35 text-white backdrop-blur"
+                dot
+              >
+                Пак открыт · {bestCard ? bestRarity.label : 'Результат'}
               </Badge>
-              <h1 className="mt-2 text-2xl font-extrabold text-text-primary">
+              <h1 className="mt-3 font-display text-3xl font-extrabold text-white sm:text-4xl">
                 {result.pack_name}
               </h1>
               <p className="mt-1 text-sm text-text-secondary">
                 Потрачено {formatNumber(result.coins_spent)} монет · баланс{' '}
                 {formatNumber(result.balance)}
               </p>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-              {result.cards.map((userCard, index) => (
-                <motion.div
-                  key={userCard.id}
-                  initial={{ opacity: 0, y: 30, rotateY: 90 }}
-                  animate={{ opacity: 1, y: 0, rotateY: 0 }}
-                  transition={{ delay: 0.15 + index * 0.12, type: 'spring' }}
-                >
-                  <PlayerCard
-                    card={userCard.card}
-                    size="sm"
-                    badge={
-                      <span className="rounded bg-black/25 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white/70">
-                        new
-                      </span>
-                    }
+              {bestCard && (
+                <div className="relative mt-8">
+                  <div
+                    className="pointer-events-none absolute inset-x-2 inset-y-0 rounded-full blur-3xl"
+                    style={{ background: `${bestRarity.accent}55` }}
                   />
-                </motion.div>
-              ))}
+                  <motion.div
+                    initial={{ opacity: 0, y: 40, rotateY: 80, scale: 0.85 }}
+                    animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
+                    transition={{ type: 'spring', stiffness: 170, damping: 18 }}
+                    className="relative w-48 sm:w-56"
+                  >
+                    <PlayerCard card={bestCard.card} size="md" />
+                  </motion.div>
+                  <div className="relative mt-4 text-center">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-white/55">
+                      {bestRarityRank >= 4 ? 'Топ-карточка пака' : 'Лучшая карточка'}
+                    </p>
+                    <p className="mt-1 text-sm font-semibold text-white">
+                      {bestCard.card.player_full_name} ·{' '}
+                      <span className="font-score text-gold">
+                        {bestCard.card.overall_rating}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              )}
             </div>
+          </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+          {otherCards.length > 0 && (
+            <div className="rounded-3xl border border-border bg-bg-card p-4 sm:p-5">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <p className="text-sm font-bold text-text-primary">
+                  Остальные карточки
+                </p>
+                <span className="text-xs text-text-muted">
+                  {result.cards.length} всего
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+                {otherCards.map((userCard, index) => (
+                  <motion.div
+                    key={userCard.id}
+                    initial={{ opacity: 0, y: 26, rotateY: 80 }}
+                    animate={{ opacity: 1, y: 0, rotateY: 0 }}
+                    transition={{
+                      delay: 0.25 + index * 0.1,
+                      type: 'spring',
+                      stiffness: 220,
+                      damping: 20,
+                    }}
+                  >
+                    <PlayerCard
+                      card={userCard.card}
+                      size="sm"
+                      badge={
+                        <span className="rounded bg-black/30 px-1.5 py-0.5 text-[9px] font-bold uppercase text-white/70">
+                          new
+                        </span>
+                      }
+                    />
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button
+              size="lg"
+              disabled={!enough}
+              loading={openMutation.isPending}
+              onClick={openAgain}
+              leftIcon={<PackageOpen className="h-4 w-4" />}
+            >
+              Открыть ещё за {formatNumber(pack.price)}
+            </Button>
+            <Link to="/app/shop/packs">
+              <Button size="lg" variant="secondary" fullWidth>
+                В магазин
+              </Button>
+            </Link>
+            <Link to="/app/club/collection">
               <Button
                 size="lg"
-                disabled={!enough}
-                loading={openMutation.isPending || opening}
-                onClick={() => {
-                  setResult(null);
-                  openMutation.mutate();
-                }}
-                leftIcon={<PackageOpen className="h-4 w-4" />}
+                variant="ghost"
+                fullWidth
+                rightIcon={<ArrowRight className="h-4 w-4" />}
               >
-                Открыть ещё за {formatNumber(pack.price)}
+                В коллекцию
               </Button>
-              <Link to="/app/shop/packs">
-                <Button size="lg" variant="secondary" fullWidth>
-                  В магазин
-                </Button>
-              </Link>
-              <Link to="/app/club/collection">
-                <Button size="lg" variant="ghost" fullWidth>
-                  В коллекцию
-                </Button>
-              </Link>
-            </div>
+            </Link>
+          </div>
 
-            <div className="rounded-2xl border border-border bg-bg-card p-4 text-center text-xs text-text-secondary">
-              Все карточки уже добавлены в вашу коллекцию на сервере.
-            </div>
-          </motion.div>
-        </AnimatePresence>
+          <div className="rounded-2xl border border-border bg-bg-card p-4 text-center text-xs text-text-secondary">
+            Все карточки уже добавлены в вашу коллекцию на сервере.
+          </div>
+        </motion.div>
       )}
     </div>
   );
