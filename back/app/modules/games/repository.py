@@ -69,6 +69,25 @@ async def get_session_for_update(
     return result.scalar_one_or_none()
 
 
+async def get_active_session_for_user_game(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    game_type_id: UUID,
+) -> GameSession | None:
+    result = await db.execute(
+        select(GameSession)
+        .where(
+            GameSession.user_id == user_id,
+            GameSession.game_type_id == game_type_id,
+            GameSession.status == GameSessionStatus.STARTED.value,
+        )
+        .order_by(GameSession.started_at.desc())
+        .limit(1)
+    )
+    return result.scalar_one_or_none()
+
+
 async def get_result_by_session(
     db: AsyncSession, session_id: UUID
 ) -> GameResult | None:

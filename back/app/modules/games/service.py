@@ -102,6 +102,31 @@ async def start_session(
         now=now,
     )
 
+    # A player must never run two matches of the same mode at once. If a live
+    # session exists (second tab, stale frontend store, double request), return
+    # it instead of creating a parallel match.
+    active_session = await repo.get_active_session_for_user_game(
+        db,
+        user_id=user_id,
+        game_type_id=game_type.id,
+    )
+    if active_session is not None:
+        return GameSessionStartRead(
+            session_id=active_session.id,
+            game=GameTypeRead.model_validate(game_type),
+            mode=active_session.mode,
+            status=active_session.status,
+            started_at=active_session.started_at,
+            expires_at=active_session.expires_at,
+            time_limit_seconds=config.time_limit_seconds,
+            server_time=now,
+            state=(
+                handler.public_state(active_session.state)
+                if handler
+                else None
+            ),
+        )
+
     if config.daily_attempts is not None:
         day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         attempts = await repo.count_sessions_since(

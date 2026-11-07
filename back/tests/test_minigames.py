@@ -314,6 +314,18 @@ async def test_penalty_legacy_mode_maps_to_medium(
     assert data["state"]["difficulty"] == "medium"
 
 
+async def test_penalty_start_reuses_active_session(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "penalty")
+    first = await _start(client, headers, code, "easy")
+    second = await _start(client, headers, code, "expert")
+
+    assert second["session_id"] == first["session_id"]
+    assert second["mode"] == "easy"
+    assert second["state"]["difficulty"] == "easy"
+
+
 async def test_penalty_rejects_unknown_difficulty(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:
