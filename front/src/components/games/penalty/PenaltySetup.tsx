@@ -75,8 +75,8 @@ export function PenaltySetup({
           className="group/start relative min-h-[380px] overflow-hidden rounded-[2rem] border border-white/10 shadow-card sm:min-h-[440px] lg:min-h-[640px]"
         >
           <GameCover code="penalty" fill showGlyph={false} />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/55 to-transparent" />
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-bg-primary/95 via-bg-primary/45 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/72 via-bg-primary/22 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4/5 bg-gradient-to-t from-bg-primary via-bg-primary/80 to-transparent" />
           <div className="relative flex h-full flex-col justify-end p-6 sm:p-8 lg:p-10">
             <motion.div
               initial={{ opacity: 0, scale: 0.8, rotate: -8 }}

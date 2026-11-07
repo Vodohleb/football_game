@@ -48,10 +48,10 @@ export function PenaltyResultView({
         outcome={outcome}
         outcomeLabel={
           outcome === 'win'
-            ? 'Победа по серии'
+            ? `Серия ${goals}:${saves} в вашу пользу`
             : outcome === 'neutral'
-              ? 'Равная серия'
-              : 'Серия проиграна'
+              ? `Серия ${goals}:${saves}`
+              : `Серия ${goals}:${saves} в пользу вратаря`
         }
         actions={
           <div className="flex flex-col gap-2 sm:flex-row">

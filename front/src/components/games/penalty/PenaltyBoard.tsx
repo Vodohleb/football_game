@@ -39,10 +39,12 @@ export function PenaltyBoard({
   onShoot,
 }: PenaltyBoardProps) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-b from-[#0d2018] to-bg-primary p-4 sm:p-6">
+    <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-gradient-to-b from-[#0e2a1c] via-[#081712] to-bg-primary p-4 sm:p-6 lg:p-8">
+      <div className="pointer-events-none absolute inset-0 stadium-lights opacity-55" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/5 to-transparent" />
-      <div className="relative mx-auto max-w-2xl">
-        <div className="relative overflow-hidden rounded-t-2xl border-x-4 border-t-4 border-white/70 bg-[#0b1712] p-2 sm:p-3">
+      <div className="pointer-events-none absolute left-1/2 top-[46%] h-[60%] w-[86%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-primary/10 blur-3xl" />
+      <div className="relative mx-auto max-w-3xl lg:max-w-4xl">
+        <div className="relative overflow-hidden rounded-t-2xl border-x-4 border-t-4 border-white/60 bg-[#0b1712] p-2 sm:p-3">
           <div
             className="absolute inset-0 opacity-25"
             style={{
