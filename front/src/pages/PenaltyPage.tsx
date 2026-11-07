@@ -1,14 +1,32 @@
 import { AnimatePresence, motion } from 'framer-motion';
-import { Crosshair, Goal, Shield, Target, X } from 'lucide-react';
+import {
+  Crosshair,
+  Goal,
+  Home,
+  RotateCcw,
+  Settings2,
+  Shield,
+  Target,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
-import { GameStartCard } from '@/components/games/GameStartCard';
+import { PenaltyDifficultyStars } from '@/components/games/penalty/PenaltyDifficultyStars';
+import { PenaltySetup } from '@/components/games/penalty/PenaltySetup';
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { GAME_META } from '@/constants/games';
+import {
+  penaltyDifficultyMeta,
+  readStoredPenaltyDifficulty,
+  storePenaltyDifficulty,
+  type PenaltyDifficulty,
+} from '@/constants/penaltyDifficulty';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMiniGame } from '@/hooks/useMiniGame';
 import { playSfx } from '@/services/soundService';
@@ -31,8 +49,11 @@ function KeeperSilhouette() {
 
 export default function PenaltyPage() {
   useDocumentTitle('Penalty Shootout');
+  const navigate = useNavigate();
   const meta = GAME_META.penalty;
-  const [mode, setMode] = useState(meta.defaultMode);
+  const [difficulty, setDifficulty] = useState<PenaltyDifficulty>(
+    readStoredPenaltyDifficulty,
+  );
   const {
     session,
     state,
@@ -41,11 +62,16 @@ export default function PenaltyPage() {
     acting,
     start,
     act,
-    replay,
     reset,
   } = useMiniGame('penalty');
 
-  const previewLog = ((state as unknown as PenaltyState | null)?.log ?? []);
+  const game = (state as unknown as PenaltyState | null) ?? null;
+  const activeDifficulty = penaltyDifficultyMeta(
+    game?.difficulty ?? session?.mode ?? difficulty,
+  );
+  const activeKey = activeDifficulty.key;
+
+  const previewLog = game?.log ?? [];
   const previewShot = previewLog[previewLog.length - 1];
   const playedShotRef = useRef<number | null>(previewShot?.shot ?? null);
 
@@ -57,36 +83,63 @@ export default function PenaltyPage() {
     playSfx(previewShot.goal ? 'goal' : 'save');
   }, [previewShot]);
 
+  const handleDifficultyChange = (value: PenaltyDifficulty) => {
+    setDifficulty(value);
+    storePenaltyDifficulty(value);
+  };
+
+  const handleStart = () => {
+    storePenaltyDifficulty(difficulty);
+    start(difficulty);
+  };
+
+  const handleReplay = () => {
+    storePenaltyDifficulty(activeKey);
+    start(activeKey);
+  };
+
+  const handleExit = () => {
+    reset();
+    navigate('/app/games');
+  };
+
   if (!session) {
     return (
-      <GameStartCard
-        meta={meta}
-        mode={mode}
-        onStart={() => start(mode)}
-        onModeChange={setMode}
-        loading={starting}
-        rules={[
-          'Ворота разделены на 9 секторов. Выберите сектор удара.',
-          'Normal: вратарь закрывает один случайный сектор. Hard: чаще угадывает.',
-          'Серия состоит из 5 ударов. За 5 голов начисляется бонус.',
-        ]}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="danger">Normal</Badge>
-          <Badge variant="gold">Hard</Badge>
-          <Badge variant="info">5 ударов</Badge>
-        </div>
-      </GameStartCard>
+      <PenaltySetup
+        difficulty={difficulty}
+        onDifficultyChange={handleDifficultyChange}
+        onStart={handleStart}
+        starting={starting}
+      />
     );
   }
 
-  const game = (state as unknown as PenaltyState) ?? null;
-  const shots = game?.shots ?? 0;
-  const goals = game?.goals ?? 0;
-  const lastShot = game?.log?.[game.log.length - 1];
-  const accuracy = shots > 0 ? (goals / shots) * 100 : 0;
-
   if (result) {
+    const finalMeta = penaltyDifficultyMeta(
+      (result.result_data.difficulty as string | undefined) ??
+        game?.difficulty ??
+        session.mode,
+    );
+    const finalGoals = Number(
+      result.result_data.goals ?? game?.goals ?? 0,
+    );
+    const finalShots = Number(
+      result.result_data.shots ?? game?.shots ?? 0,
+    );
+    const finalSaves = Number(
+      result.result_data.saves ?? finalShots - finalGoals,
+    );
+    const finalAccuracy = Number(
+      result.result_data.accuracy ??
+        (finalShots ? (finalGoals / finalShots) * 100 : 0),
+    );
+    const outcome =
+      finalGoals > finalSaves
+        ? 'win'
+        : finalGoals === finalSaves
+          ? 'neutral'
+          : 'lose';
+
     return (
       <GameShell
         title={meta.title}
@@ -95,53 +148,107 @@ export default function PenaltyPage() {
       >
         <GameResultPanel
           result={result}
-          outcome={
-            goals > shots - goals
-              ? 'win'
-              : goals === shots - goals
-                ? 'neutral'
-                : 'lose'
-          }
+          outcome={outcome}
           outcomeLabel={
-            goals > shots - goals
+            outcome === 'win'
               ? 'Победа по серии'
-              : goals === shots - goals
+              : outcome === 'neutral'
                 ? 'Равная серия'
                 : 'Серия проиграна'
           }
-          onReplay={() => replay(game?.mode ?? mode)}
-          replayLoading={starting}
+          actions={
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <Button
+                fullWidth
+                onClick={handleReplay}
+                loading={starting}
+                leftIcon={<RotateCcw className="h-4 w-4" />}
+              >
+                Повторить матч
+              </Button>
+              <Button
+                fullWidth
+                variant="secondary"
+                onClick={reset}
+                leftIcon={<Settings2 className="h-4 w-4" />}
+              >
+                Изменить сложность
+              </Button>
+              <Button
+                fullWidth
+                variant="ghost"
+                onClick={handleExit}
+                leftIcon={<Home className="h-4 w-4" />}
+                className="border border-border-strong"
+              >
+                В каталог
+              </Button>
+            </div>
+          }
         >
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <p className="font-display text-2xl font-extrabold text-accent-primary">
-                {goals}
-              </p>
-              <p className="text-[11px] uppercase tracking-wide text-text-muted">
-                Голов
-              </p>
+          <div className="space-y-3">
+            <div
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border px-3 py-2"
+              style={{
+                borderColor: `${finalMeta.color}55`,
+                background: finalMeta.soft,
+              }}
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-text-muted">
+                  Сложность
+                </span>
+                <span
+                  className="text-sm font-extrabold"
+                  style={{ color: finalMeta.color }}
+                >
+                  {finalMeta.label}
+                </span>
+              </div>
+              <PenaltyDifficultyStars
+                stars={finalMeta.stars}
+                color={finalMeta.color}
+                size="md"
+              />
             </div>
-            <div>
-              <p className="font-display text-2xl font-extrabold text-red">
-                {shots - goals}
-              </p>
-              <p className="text-[11px] uppercase tracking-wide text-text-muted">
-                Сейвов
-              </p>
-            </div>
-            <div>
-              <p className="font-display text-2xl font-extrabold text-blue">
-                {formatPercent(accuracy)}
-              </p>
-              <p className="text-[11px] uppercase tracking-wide text-text-muted">
-                Точность
-              </p>
+
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border border-accent-primary/25 bg-accent-primary/10 py-2.5">
+                <p className="font-display text-2xl font-extrabold text-accent-primary">
+                  {finalGoals}
+                </p>
+                <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                  Голов
+                </p>
+              </div>
+              <div className="rounded-xl border border-red/25 bg-red/10 py-2.5">
+                <p className="font-display text-2xl font-extrabold text-red">
+                  {finalSaves}
+                </p>
+                <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                  Сейвов
+                </p>
+              </div>
+              <div className="rounded-xl border border-blue/25 bg-blue/10 py-2.5">
+                <p className="font-display text-2xl font-extrabold text-blue">
+                  {formatPercent(finalAccuracy)}
+                </p>
+                <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                  Точность
+                </p>
+              </div>
             </div>
           </div>
         </GameResultPanel>
       </GameShell>
     );
   }
+
+  const shots = game?.shots ?? 0;
+  const goals = game?.goals ?? 0;
+  const saves = game?.saves ?? shots - goals;
+  const lastShot = game?.log?.[game.log.length - 1];
+  const keeperSpeed = game?.keeper_speed ?? activeDifficulty.keeperSpeed;
 
   return (
     <GameShell
@@ -153,7 +260,21 @@ export default function PenaltyPage() {
       onExpire={reset}
       headerRight={
         <div className="flex items-center gap-2">
-          <Badge variant="success">{game?.mode ?? mode}</Badge>
+          <span
+            className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide"
+            style={{
+              borderColor: `${activeDifficulty.color}66`,
+              background: activeDifficulty.soft,
+              color: activeDifficulty.color,
+            }}
+          >
+            {activeDifficulty.label}
+            <PenaltyDifficultyStars
+              stars={activeDifficulty.stars}
+              color={activeDifficulty.color}
+              className="ml-0.5"
+            />
+          </span>
           <Badge variant="info">
             <Target className="h-3 w-3" />
             <AnimatedNumber value={game?.score ?? 0} duration={600} />
@@ -187,13 +308,37 @@ export default function PenaltyPage() {
               </div>
               <div className="rounded-xl border border-red/20 bg-red/5 py-2.5">
                 <p className="font-display text-2xl font-extrabold text-red">
-                  <AnimatedNumber value={shots - goals} duration={500} />
+                  <AnimatedNumber value={saves} duration={500} />
                 </p>
                 <p className="text-[10px] uppercase tracking-wide text-text-muted">
                   Сейвы
                 </p>
               </div>
             </div>
+          </div>
+
+          <div
+            className="rounded-2xl border p-4"
+            style={{
+              borderColor: `${activeDifficulty.color}44`,
+              background: activeDifficulty.soft,
+            }}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-text-primary">
+                Сложность
+              </p>
+              <PenaltyDifficultyStars
+                stars={activeDifficulty.stars}
+                color={activeDifficulty.color}
+              />
+            </div>
+            <p className="mt-1 text-xs font-bold" style={{ color: activeDifficulty.color }}>
+              {activeDifficulty.label}
+            </p>
+            <p className="mt-1 text-[11px] leading-relaxed text-text-secondary">
+              {activeDifficulty.keeper}
+            </p>
           </div>
 
           <div className="rounded-2xl border border-border bg-bg-card p-4">
@@ -204,7 +349,7 @@ export default function PenaltyPage() {
               {(game?.log ?? []).map((shot) => (
                 <div
                   key={shot.shot}
-                  className="flex items-center justify-between rounded-lg border border-border bg-bg-secondary px-2.5 py-1.5 text-xs"
+                  className="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg-secondary px-2.5 py-1.5 text-xs"
                 >
                   <span className="text-text-muted">#{shot.shot}</span>
                   <span className="text-text-secondary">
@@ -334,7 +479,7 @@ export default function PenaltyPage() {
                     scale: 1,
                     opacity: 1,
                   }}
-                  transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{ duration: keeperSpeed, ease: [0.16, 1, 0.3, 1] }}
                   className="pointer-events-none absolute z-[6] h-[26%] w-[13%] -translate-x-1/2 -translate-y-1/2"
                 >
                   <KeeperSilhouette />
@@ -352,7 +497,7 @@ export default function PenaltyPage() {
                       ((lastShot.sector % 3) + 0.5) * (100 / 3)
                     }% ${
                       (Math.floor(lastShot.sector / 3) + 0.5) * (100 / 3)
-                    }%, rgba(72,213,151,0.45), transparent 38%)`,
+                    }%, rgba(53,227,160,0.45), transparent 38%)`,
                   }}
                 />
               )}

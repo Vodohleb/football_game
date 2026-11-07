@@ -61,7 +61,10 @@ test('authenticated user can play a minigame, open a pack and browse the app', a
   await expect(page.getByText('Penalty Shootout')).toBeVisible();
 
   await page.goto('/app/games/penalty');
-  await page.getByRole('button', { name: 'Начать игру' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Выберите сложность' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'Начать матч' }).click();
   await expect(page.getByText('Выберите сектор для удара')).toBeVisible();
   await page.getByRole('button', { name: 'Сектор 1' }).click();
   await expect(

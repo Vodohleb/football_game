@@ -47,7 +47,7 @@ test('completed penalty series appears in profile match history', async ({
   );
 
   await page.goto('/app/games/penalty');
-  await page.getByRole('button', { name: 'Начать игру' }).click();
+  await page.getByRole('button', { name: 'Начать матч' }).click();
   for (let shot = 0; shot < 5; shot += 1) {
     await expect(
       page.getByText(`Удар ${shot + 1} из 5`),
@@ -55,7 +55,7 @@ test('completed penalty series appears in profile match history', async ({
     await page.getByRole('button', { name: `Сектор ${shot + 1}` }).click();
   }
   await expect(
-    page.getByRole('heading', { name: 'Игра завершена' }),
+    page.getByRole('button', { name: 'Повторить матч' }),
   ).toBeVisible({ timeout: 15_000 });
 
   await page.goto('/app/profile');

@@ -280,10 +280,12 @@ async def test_penalty_five_goals_bonus(
     monkeypatch,
 ) -> None:
     headers, _, code = await _setup_game(client, db_session, "penalty")
-    data = await _start(client, headers, code, "normal")
+    data = await _start(client, headers, code, "easy")
     session_id = data["session_id"]
 
-    monkeypatch.setattr(penalty_module.secrets, "randbelow", lambda _: 0)
+    # Never read the shot and always dive to sector 0: sector 1 is a goal.
+    monkeypatch.setattr(penalty_module, "_random_unit", lambda: 1.0)
+    monkeypatch.setattr(penalty_module, "_random_sector", lambda: 0)
 
     body = data
     for _ in range(5):
@@ -295,8 +297,36 @@ async def test_penalty_five_goals_bonus(
 
     assert body["finished"] is True
     assert body["state"]["goals"] == 5
+    assert body["state"]["difficulty"] == "easy"
     assert body["result"]["score"] == 1000
+    assert body["result"]["result_data"]["difficulty"] == "easy"
+    assert body["result"]["result_data"]["saves"] == 0
     assert len(body["state"]["log"]) == 5
+
+
+async def test_penalty_legacy_mode_maps_to_medium(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "penalty")
+    data = await _start(client, headers, code, "normal")
+
+    assert data["mode"] == "medium"
+    assert data["state"]["difficulty"] == "medium"
+
+
+async def test_penalty_rejects_unknown_difficulty(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(client, db_session, "penalty")
+    response = await client.post(
+        f"/api/v1/games/{code}/start",
+        json={"mode": "impossible"},
+        headers=headers,
+    )
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "INVALID_MODE"
+
 
 
 async def test_tiki_taka_toe_full_board(

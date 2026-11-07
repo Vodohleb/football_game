@@ -33,6 +33,8 @@ interface GameResultPanelProps {
   outcome?: GameOutcome;
   outcomeLabel?: string;
   children?: ReactNode;
+  /** Replaces the default replay/catalogue row with mode-specific actions. */
+  actions?: ReactNode;
 }
 
 const CONFETTI_COLORS = [
@@ -61,6 +63,7 @@ export function GameResultPanel({
   outcome,
   outcomeLabel,
   children,
+  actions,
 }: GameResultPanelProps) {
   const navigate = useNavigate();
   const userId = useAuthStore((state) => state.user?.id);
@@ -311,26 +314,30 @@ export function GameResultPanel({
 
       {children && <div className="border-b border-border px-5 py-4">{children}</div>}
 
-      <div className="flex flex-col gap-2 p-5 sm:flex-row">
-        {onReplay && (
+      {actions ? (
+        <div className="p-5">{actions}</div>
+      ) : (
+        <div className="flex flex-col gap-2 p-5 sm:flex-row">
+          {onReplay && (
+            <Button
+              fullWidth
+              onClick={onReplay}
+              loading={replayLoading}
+              leftIcon={<RotateCcw className="h-4 w-4" />}
+            >
+              {isLose ? 'Попробовать снова' : 'Играть снова'}
+            </Button>
+          )}
           <Button
             fullWidth
-            onClick={onReplay}
-            loading={replayLoading}
-            leftIcon={<RotateCcw className="h-4 w-4" />}
+            variant="secondary"
+            onClick={() => navigate('/app/games')}
+            leftIcon={<Home className="h-4 w-4" />}
           >
-            {isLose ? 'Попробовать снова' : 'Играть снова'}
+            К списку игр
           </Button>
-        )}
-        <Button
-          fullWidth
-          variant="secondary"
-          onClick={() => navigate('/app/games')}
-          leftIcon={<Home className="h-4 w-4" />}
-        >
-          К списку игр
-        </Button>
-      </div>
+        </div>
+      )}
     </motion.div>
   );
 }

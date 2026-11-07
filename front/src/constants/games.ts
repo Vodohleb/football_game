@@ -68,13 +68,10 @@ export const GAME_META: Record<string, GameMeta> = {
     accentColor: PALETTE.red,
     accentSecondary: '#9c2f3c',
     cover: '/images/games/penalty.svg',
-    difficulty: 'Лёгкая',
+    difficulty: 'Сложная',
     route: '/app/games/penalty',
-    modes: [
-      { value: 'normal', label: 'Normal' },
-      { value: 'hard', label: 'Hard' },
-    ],
-    defaultMode: 'normal',
+    modes: [{ value: 'medium', label: '4 сложности' }],
+    defaultMode: 'medium',
   },
   tiki_taka_toe: {
     code: 'tiki_taka_toe',

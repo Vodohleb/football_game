@@ -400,13 +400,19 @@ export interface PenaltyShot {
   sector: number;
   keeper_sector: number;
   goal: boolean;
+  keeper_read?: boolean;
 }
 
 export interface PenaltyState {
   mode: string;
+  difficulty: string;
+  difficulty_label: string;
+  keeper_speed: number;
   shots: number;
   max_shots: number;
   goals: number;
+  saves: number;
+  accuracy: number;
   score: number;
   log: PenaltyShot[];
   finished: boolean;

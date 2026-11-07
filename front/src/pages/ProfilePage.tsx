@@ -34,6 +34,7 @@ import { Tabs } from '@/components/ui/Tabs';
 import { CoinBalance } from '@/components/economy/CoinBalance';
 import { RatingBadge } from '@/components/economy/RatingBadge';
 import { GAME_META } from '@/constants/games';
+import { penaltyDifficultyMeta } from '@/constants/penaltyDifficulty';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMe } from '@/hooks/useMe';
 import { achievementService } from '@/services/achievementService';
@@ -804,6 +805,18 @@ export default function ProfilePage() {
                           {entry.source === 'pvp' && (
                             <Badge variant="info">PvP</Badge>
                           )}
+                          {entry.game_code === 'penalty' && entry.mode ? (
+                            <span
+                              className="rounded-full border px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide"
+                              style={{
+                                borderColor: `${penaltyDifficultyMeta(entry.mode).color}55`,
+                                background: `${penaltyDifficultyMeta(entry.mode).soft}`,
+                                color: penaltyDifficultyMeta(entry.mode).color,
+                              }}
+                            >
+                              {penaltyDifficultyMeta(entry.mode).label}
+                            </span>
+                          ) : null}
                           {entry.result && (
                             <Badge
                               variant={
