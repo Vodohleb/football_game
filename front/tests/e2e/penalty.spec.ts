@@ -2,6 +2,17 @@ import { expect, test, type Page } from '@playwright/test';
 
 const API_BASE = 'http://localhost:8000/api/v1';
 
+async function dismissLevelUp(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Новый уровень!' });
+  try {
+    await dialog.waitFor({ state: 'visible', timeout: 2_500 });
+  } catch {
+    return;
+  }
+  await page.getByRole('button', { name: 'Продолжить' }).click();
+  await expect(dialog).toBeHidden();
+}
+
 async function playSeries(page: Page) {
   for (let shot = 1; shot <= 5; shot += 1) {
     await expect(page.getByText(`Удар ${shot} из 5`)).toBeVisible({
@@ -12,6 +23,7 @@ async function playSeries(page: Page) {
   await expect(
     page.getByRole('button', { name: 'Повторить матч' }),
   ).toBeVisible({ timeout: 15_000 });
+  await dismissLevelUp(page);
 }
 
 test('penalty difficulty selection, replay and change flow', async ({
