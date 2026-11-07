@@ -56,4 +56,21 @@ describe('PenaltySetup', () => {
     await user.click(screen.getByRole('button', { name: 'Начать матч' }));
     expect(onStart).toHaveBeenCalledTimes(1);
   });
+
+  it('renders an inline start error instead of a silent failure', () => {
+    render(
+      <MemoryRouter>
+        <PenaltySetup
+          difficulty="medium"
+          onDifficultyChange={vi.fn()}
+          onStart={vi.fn()}
+          error="Сервер недоступен. Попробуйте ещё раз."
+        />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Сервер недоступен',
+    );
+  });
 });

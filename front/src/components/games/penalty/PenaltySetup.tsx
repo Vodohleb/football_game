@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  AlertTriangle,
   ArrowLeft,
   CheckCircle2,
   Crown,
@@ -37,6 +38,7 @@ interface PenaltySetupProps {
   onDifficultyChange: (difficulty: PenaltyDifficulty) => void;
   onStart: () => void;
   starting?: boolean;
+  error?: string | null;
 }
 
 export function PenaltySetup({
@@ -44,6 +46,7 @@ export function PenaltySetup({
   onDifficultyChange,
   onStart,
   starting = false,
+  error = null,
 }: PenaltySetupProps) {
   const selected = penaltyDifficultyMeta(difficulty);
 
@@ -252,6 +255,15 @@ export function PenaltySetup({
           </AnimatePresence>
 
           <div className="mt-auto pt-4">
+            {error ? (
+              <div
+                role="alert"
+                className="mb-2.5 flex items-start gap-2 rounded-xl border border-red/30 bg-red/10 px-3 py-2.5 text-[11px] leading-relaxed text-red"
+              >
+                <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span>{error}</span>
+              </div>
+            ) : null}
             <Button
               size="lg"
               fullWidth

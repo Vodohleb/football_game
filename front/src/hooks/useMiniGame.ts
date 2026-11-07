@@ -26,6 +26,7 @@ export function useMiniGame(gameCode: string) {
   const setResult = useGameStore((state) => state.setResult);
   const clearSession = useGameStore((state) => state.clearSession);
   const [acting, setActing] = useState(false);
+  const [startError, setStartError] = useState<string | null>(null);
 
   const invalidate = () => {
     INVALIDATE_KEYS.forEach((key) => {
@@ -41,7 +42,11 @@ export function useMiniGame(gameCode: string) {
       mode?: string;
       formation?: string;
     }) => gameService.start(gameCode, mode, formation),
+    onMutate: () => {
+      setStartError(null);
+    },
     onSuccess: (data) => {
+      setStartError(null);
       useUserStore.getState().markGamePlayed(gameCode);
       setSession(gameCode, {
         sessionId: data.session_id,
@@ -55,7 +60,9 @@ export function useMiniGame(gameCode: string) {
       });
     },
     onError: (error) => {
-      notify.error('Не удалось начать игру', errorMessage(error));
+      const message = errorMessage(error);
+      setStartError(message);
+      notify.error('Не удалось начать игру', message);
     },
   });
 
@@ -122,6 +129,7 @@ export function useMiniGame(gameCode: string) {
 
   const reset = () => clearSession(gameCode);
 
+  const clearStartError = () => setStartError(null);
   const replay = (mode?: string, formation?: string) => {
     reset();
     start(mode ?? session?.mode ?? undefined, formation);
@@ -132,6 +140,8 @@ export function useMiniGame(gameCode: string) {
     state: session?.state ?? null,
     result: session?.result ?? null,
     starting: startMutation.isPending,
+    startError,
+    clearStartError,
     acting,
     start,
     act,

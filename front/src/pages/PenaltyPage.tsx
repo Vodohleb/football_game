@@ -60,6 +60,8 @@ export default function PenaltyPage() {
     state,
     result,
     starting,
+    startError,
+    clearStartError,
     acting,
     start,
     act,
@@ -103,6 +105,7 @@ export default function PenaltyPage() {
   const handleDifficultyChange = (value: PenaltyDifficulty) => {
     setDifficulty(value);
     storePenaltyDifficulty(value);
+    clearStartError();
   };
 
   const handleStart = () => {
@@ -127,6 +130,7 @@ export default function PenaltyPage() {
         onDifficultyChange={handleDifficultyChange}
         onStart={handleStart}
         starting={starting}
+        error={startError}
       />
     );
   }

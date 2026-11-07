@@ -308,7 +308,9 @@ export function GameResultPanel({
           className="flex items-center justify-center gap-2 border-b border-border bg-accent-primary/[0.04] px-4 py-2 text-[11px] font-semibold text-accent-primary"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-accent-primary" />
-          Награды зачислены на счёт
+          {result.replayed
+            ? 'Результат уже был засчитан ранее'
+            : 'Награды зачислены на счёт'}
         </motion.div>
       )}
 
