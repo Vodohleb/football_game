@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { newIdempotencyKey, packService } from '@/services/packService';
+import { playSfx } from '@/services/soundService';
 import { notify } from '@/stores/notificationStore';
 import { useWalletStore } from '@/stores/walletStore';
 import type { PackOpenResult } from '@/types/api';
@@ -42,12 +43,30 @@ export default function PackOpeningPage() {
   const [phase, setPhase] = useState<Phase>('idle');
   const timers = useRef<number[]>([]);
   const skipRequested = useRef(false);
+  const lastPhase = useRef<Phase>('idle');
 
   useEffect(() => {
     return () => {
       timers.current.forEach((timer) => window.clearTimeout(timer));
     };
   }, []);
+
+  useEffect(() => {
+    if (lastPhase.current === phase) {
+      return;
+    }
+    lastPhase.current = phase;
+    if (phase === 'opening') {
+      playSfx('packOpen');
+    } else if (phase === 'rarity') {
+      playSfx('packRise');
+    } else if (phase === 'reveal' && result) {
+      const rank = Math.max(
+        ...result.cards.map((card) => RARITY_ORDER.indexOf(card.card.rarity)),
+      );
+      playSfx(rank >= 3 ? 'rareReveal' : 'cardReveal');
+    }
+  }, [phase, result]);
 
   const schedule = (callback: () => void, delay: number) => {
     const timer = window.setTimeout(callback, delay);
@@ -224,6 +243,7 @@ export default function PackOpeningPage() {
                   <Button
                     size="lg"
                     className="relative mt-6"
+                    sound={false}
                     disabled={!enough}
                     loading={openMutation.isPending}
                     onClick={() => openMutation.mutate()}
@@ -433,6 +453,40 @@ export default function PackOpeningPage() {
                     className="pointer-events-none absolute inset-x-2 inset-y-0 rounded-full blur-3xl"
                     style={{ background: `${bestRarity.accent}55` }}
                   />
+                  {bestRarityRank >= 3 && (
+                    <div className="pointer-events-none absolute -inset-10 z-10">
+                      <div
+                        className="absolute inset-0 rounded-full border opacity-60 animate-breathe"
+                        style={{
+                          borderColor: `${bestRarity.accent}66`,
+                          boxShadow: `0 0 70px 14px ${bestRarity.accent}33`,
+                        }}
+                      />
+                      {Array.from({ length: 12 }).map((_, index) => (
+                        <span
+                          key={index}
+                          className="cover-spark absolute h-1.5 w-1.5 rounded-full"
+                          style={{
+                            left: `${8 + ((index * 29) % 84)}%`,
+                            top: `${6 + ((index * 41) % 88)}%`,
+                            background: bestRarity.accent,
+                            animationDelay: `${index * 0.18}s`,
+                          }}
+                        />
+                      ))}
+                      <span
+                        className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full border px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.22em]"
+                        style={{
+                          borderColor: `${bestRarity.accent}88`,
+                          color: bestRarity.accent,
+                          background: 'rgba(0,0,0,0.5)',
+                          boxShadow: `0 0 24px ${bestRarity.accent}44`,
+                        }}
+                      >
+                        {bestRarityRank >= 4 ? 'Top pull' : 'Rare pull'}
+                      </span>
+                    </div>
+                  )}
                   <motion.div
                     initial={{ opacity: 0, y: 40, rotateY: 80, scale: 0.85 }}
                     animate={{ opacity: 1, y: 0, rotateY: 0, scale: 1 }}
@@ -498,6 +552,7 @@ export default function PackOpeningPage() {
           <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
             <Button
               size="lg"
+              sound={false}
               disabled={!enough}
               loading={openMutation.isPending}
               onClick={openAgain}

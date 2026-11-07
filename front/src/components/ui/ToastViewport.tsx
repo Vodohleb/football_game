@@ -71,7 +71,11 @@ function ToastItem({ toast }: { toast: Toast }) {
 export function ToastViewport() {
   const toasts = useNotificationStore((state) => state.toasts);
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-3 z-[100] flex flex-col items-center gap-2 px-3 sm:inset-x-auto sm:right-4 sm:items-end">
+    <div
+      className="pointer-events-none fixed inset-x-0 top-3 z-[100] flex flex-col items-center gap-2 px-3 sm:inset-x-auto sm:right-4 sm:items-end"
+      aria-live="polite"
+      aria-atomic="false"
+    >
       <AnimatePresence initial={false}>
         {toasts.map((toast) => (
           <ToastItem key={toast.id} toast={toast} />

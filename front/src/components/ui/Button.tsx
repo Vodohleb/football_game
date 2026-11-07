@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { Loader2 } from 'lucide-react';
 
+import { playSfx } from '@/services/soundService';
 import { cn } from '@/utils/cn';
 
 export type ButtonVariant =
@@ -40,6 +41,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
   fullWidth?: boolean;
+  sound?: boolean;
 }
 
 export function Button({
@@ -49,10 +51,12 @@ export function Button({
   leftIcon,
   rightIcon,
   fullWidth = false,
+  sound = true,
   className,
   children,
   disabled,
   type = 'button',
+  onClick,
   ...rest
 }: ButtonProps) {
   return (
@@ -60,14 +64,21 @@ export function Button({
       type={type}
       className={cn(
         'inline-flex items-center rounded-xl font-semibold transition-all duration-200',
+        'transform-gpu active:scale-[0.97] active:duration-100',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-bg-primary',
-        'disabled:cursor-not-allowed disabled:opacity-50',
+        'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
         VARIANTS[variant],
         SIZES[size],
         fullWidth && 'w-full',
         className,
       )}
       disabled={disabled || loading}
+      onClick={(event) => {
+        if (sound && !disabled && !loading) {
+          playSfx('click');
+        }
+        onClick?.(event);
+      }}
       {...rest}
     >
       {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : leftIcon}

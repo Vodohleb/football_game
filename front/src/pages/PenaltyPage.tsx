@@ -1,17 +1,33 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { Crosshair, Goal, Shield, Target, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Badge } from '@/components/ui/Badge';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { GAME_META } from '@/constants/games';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMiniGame } from '@/hooks/useMiniGame';
+import { playSfx } from '@/services/soundService';
 import type { PenaltyState } from '@/types/api';
-import { formatNumber, formatPercent } from '@/utils/format';
+import { formatPercent } from '@/utils/format';
+
+function KeeperSilhouette() {
+  return (
+    <svg viewBox="0 0 60 100" className="h-full w-full drop-shadow-[0_6px_12px_rgba(0,0,0,0.7)]">
+      <circle cx="30" cy="22" r="12" fill="#9fc1ef" opacity="0.9" />
+      <path d="M12 100 Q12 50 30 46 Q48 50 48 100 Z" fill="#2b4f7a" opacity="0.95" />
+      <path d="M14 58 L2 34 L8 30 L22 52 Z" fill="#9fc1ef" opacity="0.85" />
+      <path d="M46 58 L58 34 L52 30 L38 52 Z" fill="#9fc1ef" opacity="0.85" />
+      <rect x="8" y="28" width="10" height="9" rx="3" fill="#e6eefc" />
+      <rect x="42" y="28" width="10" height="9" rx="3" fill="#e6eefc" />
+      <path d="M18 100 L24 72 L30 88 L36 72 L42 100 Z" fill="#17324f" opacity="0.9" />
+    </svg>
+  );
+}
 
 export default function PenaltyPage() {
   useDocumentTitle('Penalty Shootout');
@@ -28,6 +44,18 @@ export default function PenaltyPage() {
     replay,
     reset,
   } = useMiniGame('penalty');
+
+  const previewLog = ((state as unknown as PenaltyState | null)?.log ?? []);
+  const previewShot = previewLog[previewLog.length - 1];
+  const playedShotRef = useRef<number | null>(previewShot?.shot ?? null);
+
+  useEffect(() => {
+    if (!previewShot || playedShotRef.current === previewShot.shot) {
+      return;
+    }
+    playedShotRef.current = previewShot.shot;
+    playSfx(previewShot.goal ? 'goal' : 'save');
+  }, [previewShot]);
 
   if (!session) {
     return (
@@ -64,11 +92,23 @@ export default function PenaltyPage() {
         title={meta.title}
         subtitle="Серия завершена"
         backTo="/app/games"
-        expiresAt={session.expiresAt}
-        totalSeconds={session.timeLimitSeconds}
       >
         <GameResultPanel
           result={result}
+          outcome={
+            goals > shots - goals
+              ? 'win'
+              : goals === shots - goals
+                ? 'neutral'
+                : 'lose'
+          }
+          outcomeLabel={
+            goals > shots - goals
+              ? 'Победа по серии'
+              : goals === shots - goals
+                ? 'Равная серия'
+                : 'Серия проиграна'
+          }
           onReplay={() => replay(game?.mode ?? mode)}
           replayLoading={starting}
         >
@@ -116,7 +156,7 @@ export default function PenaltyPage() {
           <Badge variant="success">{game?.mode ?? mode}</Badge>
           <Badge variant="info">
             <Target className="h-3 w-3" />
-            {formatNumber(game?.score ?? 0)}
+            <AnimatedNumber value={game?.score ?? 0} duration={600} />
           </Badge>
         </div>
       }
@@ -139,7 +179,7 @@ export default function PenaltyPage() {
             <div className="mt-4 grid grid-cols-2 gap-2 text-center">
               <div className="rounded-xl border border-accent-primary/20 bg-accent-primary/5 py-2.5">
                 <p className="font-display text-2xl font-extrabold text-accent-primary">
-                  {goals}
+                  <AnimatedNumber value={goals} duration={500} />
                 </p>
                 <p className="text-[10px] uppercase tracking-wide text-text-muted">
                   Голы
@@ -147,7 +187,7 @@ export default function PenaltyPage() {
               </div>
               <div className="rounded-xl border border-red/20 bg-red/5 py-2.5">
                 <p className="font-display text-2xl font-extrabold text-red">
-                  {shots - goals}
+                  <AnimatedNumber value={shots - goals} duration={500} />
                 </p>
                 <p className="text-[10px] uppercase tracking-wide text-text-muted">
                   Сейвы
@@ -214,7 +254,7 @@ export default function PenaltyPage() {
                     type="button"
                     disabled={acting || Boolean(game?.finished)}
                     onClick={() => void act('shoot', { sector: index })}
-                    className={`group relative flex items-center justify-center rounded-lg border transition-all ${
+                    className={`group relative flex items-center justify-center rounded-lg border transition-all active:scale-95 ${
                       selected
                         ? goal
                           ? 'border-accent-primary bg-accent-primary/25'
@@ -271,11 +311,71 @@ export default function PenaltyPage() {
                     top: `${(Math.floor(lastShot.sector / 3) + 0.5) * (100 / 3)}%`,
                     scale: 1,
                     opacity: 1,
+                    rotate: 540,
                   }}
                   transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
                   className="pointer-events-none absolute z-10 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-white shadow-[0_0_18px_rgba(255,255,255,0.8)]"
                 />
               )}
+              {lastShot && (
+                <motion.div
+                  key={`keeper-${lastShot.shot}`}
+                  initial={{
+                    left: '50%',
+                    top: '62%',
+                    rotate: 0,
+                    scale: 0.72,
+                    opacity: 0.5,
+                  }}
+                  animate={{
+                    left: `${((lastShot.keeper_sector % 3) + 0.5) * (100 / 3)}%`,
+                    top: `${(Math.floor(lastShot.keeper_sector / 3) + 0.5) * (100 / 3)}%`,
+                    rotate: ((lastShot.keeper_sector % 3) - 1) * 34,
+                    scale: 1,
+                    opacity: 1,
+                  }}
+                  transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+                  className="pointer-events-none absolute z-[6] h-[26%] w-[13%] -translate-x-1/2 -translate-y-1/2"
+                >
+                  <KeeperSilhouette />
+                </motion.div>
+              )}
+              {lastShot?.goal && (
+                <motion.span
+                  key={`net-${lastShot.shot}`}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: [0, 0.85, 0] }}
+                  transition={{ duration: 0.8, times: [0, 0.25, 1] }}
+                  className="pointer-events-none absolute inset-0 z-0"
+                  style={{
+                    background: `radial-gradient(circle at ${
+                      ((lastShot.sector % 3) + 0.5) * (100 / 3)
+                    }% ${
+                      (Math.floor(lastShot.sector / 3) + 0.5) * (100 / 3)
+                    }%, rgba(72,213,151,0.45), transparent 38%)`,
+                  }}
+                />
+              )}
+              <AnimatePresence>
+                {lastShot && (
+                  <motion.div
+                    key={`outcome-${lastShot.shot}`}
+                    initial={{ opacity: 0, scale: 0.6 }}
+                    animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.08, 1, 1] }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 1.5, times: [0, 0.14, 0.62, 1] }}
+                    className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
+                  >
+                    <span
+                      className={`font-display text-3xl font-extrabold uppercase tracking-[0.1em] drop-shadow-[0_8px_24px_rgba(0,0,0,0.8)] sm:text-4xl ${
+                        lastShot.goal ? 'text-accent-primary' : 'text-red'
+                      }`}
+                    >
+                      {lastShot.goal ? 'Гол!' : 'Сейв'}
+                    </span>
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           </div>
           <div className="h-1 rounded-b bg-white/70" />

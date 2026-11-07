@@ -39,7 +39,7 @@ export function AchievementWatcher() {
       .slice(0, 3)
       .forEach((achievement, index) => {
         window.setTimeout(() => {
-          notify.success('Достижение открыто!', achievement.title);
+          notify.achievement('Достижение открыто!', achievement.title);
         }, index * 350);
       });
 

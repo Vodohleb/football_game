@@ -1,5 +1,6 @@
 import { Zap } from 'lucide-react';
 
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { cn } from '@/utils/cn';
 import { formatNumber } from '@/utils/format';
@@ -49,7 +50,7 @@ export function XPProgress({
           Уровень {level}
         </span>
         <span className="text-xs text-text-secondary">
-          {formatNumber(xp)} XP
+          <AnimatedNumber value={xp} /> XP
           {nextLevelXp ? ` / ${formatNumber(nextLevelXp)}` : ''}
         </span>
       </div>

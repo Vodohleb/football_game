@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import { cn } from '@/utils/cn';
@@ -38,10 +38,16 @@ export function Modal({
   hideClose = false,
   className,
 }: ModalProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (!open) {
       return;
     }
+    const previousActive =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const onKeyDown = (event: KeyboardEvent) => {
@@ -50,9 +56,14 @@ export function Modal({
       }
     };
     window.addEventListener('keydown', onKeyDown);
+    const frame = window.requestAnimationFrame(() => {
+      dialogRef.current?.focus();
+    });
     return () => {
+      window.cancelAnimationFrame(frame);
       document.body.style.overflow = previous;
       window.removeEventListener('keydown', onKeyDown);
+      previousActive?.focus();
     };
   }, [open, onClose]);
 
@@ -70,10 +81,13 @@ export function Modal({
             onClick={closeOnOverlay ? onClose : undefined}
           />
           <motion.div
+            ref={dialogRef}
             role="dialog"
             aria-modal="true"
+            aria-label={title ?? 'Диалог'}
+            tabIndex={-1}
             className={cn(
-              'relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-bg-secondary shadow-2xl sm:rounded-3xl',
+              'relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-bg-secondary shadow-2xl outline-none sm:rounded-3xl',
               SIZES[size],
               className,
             )}

@@ -41,6 +41,39 @@ const CATEGORY_LABEL: Record<GameCategory, string> = {
   squad: 'Состав',
 };
 
+const DIFFICULTY_LEVEL: Record<string, number> = {
+  'Лёгкая': 1,
+  'Средняя': 2,
+  'Сложная': 3,
+};
+
+function DifficultyMeter({ level }: { level: string }) {
+  const filled = DIFFICULTY_LEVEL[level] ?? 2;
+  return (
+    <span
+      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2 py-0.5 backdrop-blur"
+      title={`Сложность: ${level}`}
+    >
+      <span className="flex items-end gap-[2px]" aria-hidden>
+        {[1, 2, 3].map((bar) => (
+          <span
+            key={bar}
+            className="w-[3px] rounded-sm transition-colors"
+            style={{
+              height: 3 + bar * 2,
+              background:
+                bar <= filled ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.18)',
+            }}
+          />
+        ))}
+      </span>
+      <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/65">
+        {level}
+      </span>
+    </span>
+  );
+}
+
 export default function GamesPage() {
   useDocumentTitle('Мини-игры');
   const reduceMotion = useReducedMotion();
@@ -182,32 +215,38 @@ export default function GamesPage() {
             const meta = GAME_META[code];
             const rating = myRating?.games.find((game) => game.game_code === code);
             const best = userId ? bestScores[bestScoreKey(userId, code)] : undefined;
+            const isNew = !recentGameCodes.includes(code) && !rating?.matches_played;
             return (
               <motion.div
                 key={code}
                 variants={fadeUp}
                 className="group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-bg-card shadow-[0_34px_70px_-44px_rgba(0,0,0,1)] transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:border-white/25 hover:shadow-[0_48px_90px_-46px_rgba(0,0,0,1)]"
               >
-                <GameCover code={code} className="h-52 shrink-0 sm:h-56">
+                <GameCover code={code} className="h-60 shrink-0 sm:h-64">
                   <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-4">
                     <Badge className="border-white/20 bg-black/45 text-white backdrop-blur">
                       {CATEGORY_LABEL[meta.category]}
                     </Badge>
-                    <div className="flex flex-col items-end gap-1">
-                      {recentGameCodes.includes(code) && (
-                        <Badge variant="success" dot>
-                          Недавно
-                        </Badge>
-                      )}
-                      <span className="rounded-full border border-white/10 bg-black/45 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white/70 backdrop-blur">
-                        {meta.difficulty}
-                      </span>
-                    </div>
+                    <DifficultyMeter level={meta.difficulty} />
                   </div>
                   <div className="absolute inset-x-0 bottom-0 p-4">
                     <div className="flex items-end justify-between gap-2">
                       <div className="min-w-0">
-                        <h2 className="font-display text-2xl font-extrabold leading-tight text-white drop-shadow">
+                        {recentGameCodes.includes(code) || isNew ? (
+                          <div className="mb-2 flex flex-wrap gap-1.5">
+                            {recentGameCodes.includes(code) && (
+                              <Badge variant="success" dot>
+                                Недавно
+                              </Badge>
+                            )}
+                            {isNew && (
+                              <Badge variant="gold" dot>
+                                Новое
+                              </Badge>
+                            )}
+                          </div>
+                        ) : null}
+                        <h2 className="font-display text-2xl font-extrabold leading-tight text-white drop-shadow transition-transform duration-500 group-hover:-translate-y-0.5">
                           {meta.title}
                         </h2>
                         <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/65">
@@ -218,6 +257,7 @@ export default function GamesPage() {
                     </div>
                   </div>
                 </GameCover>
+                <span className="card-sheen pointer-events-none absolute inset-y-0 -left-1/3 z-30 w-2/3" />
 
                 <div className="flex flex-1 flex-col p-4">
                   <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/70 bg-bg-secondary/60 px-3 py-2.5">
@@ -260,7 +300,9 @@ export default function GamesPage() {
                     <Button
                       fullWidth
                       variant="secondary"
-                      rightIcon={<ArrowRight className="h-4 w-4" />}
+                      rightIcon={
+                        <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+                      }
                       className="group-hover:border-white/20 group-hover:bg-white/10"
                     >
                       Играть

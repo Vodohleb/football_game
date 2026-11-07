@@ -32,7 +32,7 @@ export function ProgressBar({
       <div className="h-2 overflow-hidden rounded-full bg-bg-hover">
         <div
           className={cn(
-            'h-full rounded-full bg-gradient-to-r from-accent-secondary to-accent-primary transition-[width] duration-500',
+            'h-full rounded-full bg-gradient-to-r from-accent-secondary to-accent-primary transition-[width] duration-700 ease-out',
             barClassName,
           )}
           style={{ width: `${percent}%` }}

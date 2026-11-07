@@ -5,6 +5,7 @@ import {
   ArrowRight,
   Coins,
   History,
+  Lock,
   PackageOpen,
   ShoppingBag,
   Sparkles,
@@ -182,13 +183,23 @@ export default function ShopPage() {
                   </div>
 
                   <div className="mt-auto flex items-center justify-between gap-2 border-t border-border pt-4">
-                    <span className="flex items-center gap-1.5 text-base font-bold text-gold">
-                      <Coins className="h-4 w-4" />
-                      {formatNumber(pack.price)}
+                    <span className="flex flex-col gap-0.5">
+                      <span className="flex items-center gap-1.5 text-base font-bold text-gold">
+                        <Coins className="h-4 w-4" />
+                        {formatNumber(pack.price)}
+                      </span>
+                      {!enough && (
+                        <span className="flex items-center gap-1 text-[10px] font-semibold text-text-muted">
+                          <Lock className="h-2.5 w-2.5" />
+                          Не хватает{' '}
+                          {formatNumber(Math.max(0, pack.price - balance))}
+                        </span>
+                      )}
                     </span>
                     <Button
                       size="sm"
                       disabled={!enough}
+                      sound={enough}
                       onClick={() => navigate(`/app/shop/opening/${pack.id}`)}
                       rightIcon={<ArrowRight className="h-3.5 w-3.5" />}
                     >

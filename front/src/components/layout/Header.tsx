@@ -7,6 +7,7 @@ import { Logo } from '@/components/layout/Logo';
 import { UserMenu } from '@/components/layout/UserMenu';
 import { CoinBalance } from '@/components/economy/CoinBalance';
 import { RatingBadge } from '@/components/economy/RatingBadge';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 import { Tooltip } from '@/components/ui/Tooltip';
 import { economyService } from '@/services/economyService';
 import { ratingService } from '@/services/ratingService';
@@ -71,6 +72,7 @@ export function Header() {
               compact
             />
           </Link>
+          <SoundToggle className="hidden sm:flex" />
           <Link to="/app/shop/packs">
             <CoinBalance size="sm" className="sm:h-9 sm:px-3" />
           </Link>

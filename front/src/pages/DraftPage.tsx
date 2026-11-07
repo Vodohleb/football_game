@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
-import { motion } from 'framer-motion';
+import { LayoutGroup, motion } from 'framer-motion';
 import {
   CheckCircle2,
   Layers3,
   Share2,
   Shield,
+  Sparkles,
   Trophy,
 } from 'lucide-react';
 import { useState } from 'react';
@@ -178,11 +179,15 @@ export default function DraftPage() {
         title={meta.title}
         subtitle="Результат драфта"
         backTo="/app/games"
-        expiresAt={session.expiresAt}
-        totalSeconds={session.timeLimitSeconds}
       >
         <GameResultPanel
           result={result}
+          outcome={resultPicks.length >= positionList.length ? 'win' : 'neutral'}
+          outcomeLabel={
+            resultPicks.length >= positionList.length
+              ? 'Состав собран'
+              : 'Драфт завершён'
+          }
           onReplay={() =>
             replay(
               draft?.mode ?? mode,
@@ -209,10 +214,54 @@ export default function DraftPage() {
                 </span>
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
-              {resultPicks.map((pick) => (
-                <PlayerCard key={pick.card_id} card={pick} size="xs" showStats={false} />
-              ))}
+            <div className="pitch-premium relative min-h-[380px] overflow-hidden rounded-2xl border border-white/10 p-4 sm:min-h-[440px]">
+              <div className="pointer-events-none absolute inset-3 rounded-2xl border border-white/15" />
+              <div className="pointer-events-none absolute left-1/2 top-3 h-16 w-36 -translate-x-1/2 rounded-b-2xl border border-white/15 sm:h-20 sm:w-48" />
+              <div className="pointer-events-none absolute bottom-3 left-1/2 h-16 w-36 -translate-x-1/2 rounded-t-2xl border border-white/15 sm:h-20 sm:w-48" />
+              <div className="pointer-events-none absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/15 sm:h-24 sm:w-24" />
+              {resultPicks.map((pick, index) => {
+                const coords =
+                  buildSlotLayout(resultPicks.map((item) => item.slot_position))[
+                    index
+                  ] ?? { top: `${20 + index * 6}%`, left: '50%' };
+                const isBest =
+                  pick.overall_rating ===
+                  Math.max(...resultPicks.map((item) => item.overall_rating));
+                return (
+                  <motion.div
+                    key={pick.card_id}
+                    initial={{ opacity: 0, scale: 0.6, y: 12 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{
+                      delay: 0.1 + index * 0.055,
+                      type: 'spring',
+                      stiffness: 260,
+                      damping: 22,
+                    }}
+                    className="absolute w-[26%] min-w-16 max-w-28 -translate-x-1/2 -translate-y-1/2 sm:w-24"
+                    style={coords}
+                  >
+                    <div
+                      className={
+                        isBest
+                          ? 'rounded-[1.1rem] ring-1 ring-gold/70 shadow-[0_0_28px_-8px_rgba(242,199,106,0.65)]'
+                          : ''
+                      }
+                    >
+                      <PlayerCard card={pick} size="xs" showStats={false} interactive={false} />
+                    </div>
+                    <p className="mt-1 text-center text-[9px] font-bold uppercase tracking-wider text-white/50">
+                      {pick.slot_position}
+                    </p>
+                    {isBest && (
+                      <span className="absolute -right-1 -top-1 flex items-center gap-0.5 rounded-full bg-gold px-1.5 py-0.5 text-[7px] font-extrabold uppercase tracking-wide text-[#2a1d00] shadow">
+                        <Sparkles className="h-2 w-2" />
+                        MVP
+                      </span>
+                    )}
+                  </motion.div>
+                );
+              })}
             </div>
             <div className="flex justify-end">
               <Button
@@ -316,6 +365,7 @@ export default function DraftPage() {
         </div>
       }
     >
+      <LayoutGroup id="draft-flow">
       <div className="space-y-4">
         <div className="pitch-premium relative min-h-[430px] overflow-hidden rounded-3xl border border-white/10 p-4 sm:min-h-[480px]">
           <div className="pointer-events-none absolute inset-3 rounded-2xl border border-white/15" />
@@ -340,9 +390,8 @@ export default function DraftPage() {
               >
                 {pick ? (
                   <motion.div
-                    initial={{ scale: 0.6, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+                    layoutId={`draft-card-${pick.card_id}`}
+                    transition={{ type: 'spring', stiffness: 300, damping: 28 }}
                   >
                     <PlayerCard card={pick} size="xs" showStats={false} />
                   </motion.div>
@@ -378,10 +427,28 @@ export default function DraftPage() {
             {(draft?.options ?? []).map((option, index) => (
               <motion.div
                 key={option.card_id}
+                layoutId={
+                  pendingCardId === option.card_id
+                    ? `draft-card-${option.card_id}`
+                    : undefined
+                }
                 initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
+                animate={{
+                  opacity:
+                    pendingCardId && pendingCardId !== option.card_id
+                      ? 0.45
+                      : 1,
+                  y: 0,
+                }}
                 transition={{ delay: index * 0.06 }}
+                className="relative"
               >
+                {pendingCardId === option.card_id && (
+                  <motion.span
+                    layoutId={`draft-glow-${option.card_id}`}
+                    className="pointer-events-none absolute -inset-1 rounded-[1.4rem] bg-accent-primary/15 blur-md"
+                  />
+                )}
                 <PlayerCard
                   card={option}
                   size="sm"
@@ -392,7 +459,7 @@ export default function DraftPage() {
                   onClick={async () => {
                     setPendingCardId(option.card_id);
                     await new Promise((resolve) =>
-                      window.setTimeout(resolve, 180),
+                      window.setTimeout(resolve, 220),
                     );
                     await act('pick', { card_id: option.card_id });
                     setPendingCardId(null);
@@ -409,6 +476,7 @@ export default function DraftPage() {
           </div>
         </div>
       </div>
+      </LayoutGroup>
     </GameShell>
   );
 }

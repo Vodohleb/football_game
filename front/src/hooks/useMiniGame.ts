@@ -5,7 +5,7 @@ import { gameService } from '@/services/gameService';
 import { useAuthStore } from '@/stores/authStore';
 import { useGameStore } from '@/stores/gameStore';
 import { notify } from '@/stores/notificationStore';
-import { useUserStore } from '@/stores/userStore';
+import { useUserStore, bestScoreKey } from '@/stores/userStore';
 import type { GameActionResponse } from '@/types/api';
 import { errorMessage, normalizeError } from '@/utils/errors';
 
@@ -79,7 +79,13 @@ export function useMiniGame(gameCode: string) {
       updateState(gameCode, response.state);
       if (response.finished && response.result) {
         const userId = useAuthStore.getState().user?.id;
+        let newRecord = false;
         if (userId) {
+          const previousBest =
+            useUserStore.getState().bestScores[
+              bestScoreKey(userId, gameCode)
+            ] ?? 0;
+          newRecord = response.result.score > previousBest;
           useUserStore
             .getState()
             .recordScore(userId, gameCode, response.result.score);
@@ -93,7 +99,7 @@ export function useMiniGame(gameCode: string) {
             mode: 'solo',
           });
         }
-        setResult(gameCode, response.result);
+        setResult(gameCode, response.result, newRecord);
         invalidate();
       }
       return response;

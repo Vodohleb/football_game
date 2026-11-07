@@ -12,6 +12,7 @@ export interface ActiveGameSession {
   expiresAt: string;
   timeLimitSeconds: number;
   result?: GameResult | null;
+  newRecord?: boolean;
 }
 
 interface GameState {
@@ -21,7 +22,7 @@ interface GameState {
     gameCode: string,
     state: Record<string, unknown> | null,
   ) => void;
-  setResult: (gameCode: string, result: GameResult) => void;
+  setResult: (gameCode: string, result: GameResult, newRecord?: boolean) => void;
   clearSession: (gameCode: string) => void;
   clearAll: () => void;
 }
@@ -47,7 +48,7 @@ export const useGameStore = create<GameState>()(
             },
           };
         }),
-      setResult: (gameCode, result) =>
+      setResult: (gameCode, result, newRecord = false) =>
         set((store) => {
           const existing = store.sessions[gameCode];
           if (!existing) {
@@ -56,7 +57,7 @@ export const useGameStore = create<GameState>()(
           return {
             sessions: {
               ...store.sessions,
-              [gameCode]: { ...existing, result },
+              [gameCode]: { ...existing, result, newRecord },
             },
           };
         }),

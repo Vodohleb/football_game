@@ -10,6 +10,7 @@ import {
 
 import { normalizeCard } from '@/components/cards/playerCardData';
 import { PlayerPortrait, initials } from '@/components/players/PlayerPortrait';
+import { playSfx } from '@/services/soundService';
 import { cn } from '@/utils/cn';
 import { rarityStyle } from '@/utils/rarity';
 import type { Card, CardSnapshot } from '@/types/api';
@@ -408,7 +409,10 @@ export function PlayerCard({
     return (
       <button
         type="button"
-        onClick={onClick}
+        onClick={() => {
+          playSfx('pick');
+          onClick();
+        }}
         disabled={disabled}
         style={{ transform }}
         className={classes}
@@ -438,7 +442,10 @@ export function CardPlaceholder({
   return (
     <button
       type="button"
-      onClick={onClick}
+      onClick={() => {
+        playSfx('pick');
+        onClick?.();
+      }}
       className={cn(
         'relative flex h-full min-h-24 w-full flex-col items-center justify-center gap-1.5 overflow-hidden rounded-2xl border border-dashed border-white/20 bg-black/25 text-white/40 transition-all hover:border-accent-primary/60 hover:bg-accent-primary/5 hover:text-accent-primary',
         className,

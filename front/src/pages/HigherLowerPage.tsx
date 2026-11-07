@@ -1,19 +1,20 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, CheckCircle2, XCircle } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
 import { PlayerCard } from '@/components/cards/PlayerCard';
+import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { GAME_META, STAT_LABELS } from '@/constants/games';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMiniGame } from '@/hooks/useMiniGame';
+import { playSfx } from '@/services/soundService';
 import type { HigherLowerState, GameActionResponse } from '@/types/api';
-import { formatNumber } from '@/utils/format';
 
 export default function HigherLowerPage() {
   useDocumentTitle('Higher or Lower');
@@ -33,6 +34,18 @@ export default function HigherLowerPage() {
     replay,
     reset,
   } = useMiniGame('higher_lower');
+
+  const previewGame = (state as unknown as HigherLowerState | null) ?? null;
+  const previewLogLength = previewGame?.log?.length ?? 0;
+  const previewLastEntry = previewGame?.log?.[previewLogLength - 1];
+  const playedRoundRef = useRef(0);
+  useEffect(() => {
+    if (!previewLastEntry || previewLogLength === playedRoundRef.current) {
+      return;
+    }
+    playedRoundRef.current = previewLogLength;
+    playSfx(previewLastEntry.correct ? 'correct' : 'wrong');
+  }, [previewLastEntry, previewLogLength]);
 
   if (!session) {
     return (
@@ -65,6 +78,14 @@ export default function HigherLowerPage() {
   const lastLog = lastResponse?.state
     ? ((lastResponse.state as unknown as HigherLowerState).log ?? []).slice(-1)[0]
     : undefined;
+  const log = game?.log ?? [];
+  let streak = 0;
+  for (let index = log.length - 1; index >= 0; index -= 1) {
+    if (!log[index]?.correct) {
+      break;
+    }
+    streak += 1;
+  }
 
   if (result) {
     return (
@@ -72,11 +93,19 @@ export default function HigherLowerPage() {
         title={meta.title}
         subtitle="Серия завершена"
         backTo="/app/games"
-        expiresAt={session.expiresAt}
-        totalSeconds={session.timeLimitSeconds}
       >
         <GameResultPanel
           result={result}
+          outcome={
+            (game?.mistakes ?? 0) >= (game?.max_mistakes ?? 1)
+              ? 'lose'
+              : 'win'
+          }
+          outcomeLabel={
+            (game?.mistakes ?? 0) >= (game?.max_mistakes ?? 1)
+              ? 'Серия прервана'
+              : 'Серия завершена'
+          }
           onReplay={() => {
             setLastResponse(null);
             replay(game?.mode ?? mode);
@@ -125,7 +154,7 @@ export default function HigherLowerPage() {
         <div className="flex items-center gap-2">
           <Badge variant="success">
             <CheckCircle2 className="h-3 w-3" />
-            {formatNumber(game?.score ?? 0)}
+            <AnimatedNumber value={game?.score ?? 0} duration={500} />
           </Badge>
           <Badge variant="danger">
             Ошибки {game?.mistakes ?? 0}/{game?.max_mistakes ?? 1}
@@ -158,6 +187,15 @@ export default function HigherLowerPage() {
             <p className="mt-3 text-xs text-text-secondary">
               Ошибок допустимо: {game?.max_mistakes ?? 1}
             </p>
+            <div className="mt-3 flex items-center justify-between rounded-xl border border-gold/20 bg-gold/[0.05] px-3 py-2">
+              <span className="flex items-center gap-1.5 text-xs font-semibold text-text-secondary">
+                Серия
+              </span>
+              <span className="flex items-baseline gap-1 font-score text-lg font-bold text-gold">
+                <AnimatedNumber value={streak} duration={400} />
+                <span className="text-[10px] font-medium text-gold/60">верно</span>
+              </span>
+            </div>
           </div>
           <div className="rounded-2xl border border-border bg-bg-card p-4">
             <p className="mb-2 text-sm font-semibold text-text-primary">
@@ -199,9 +237,28 @@ export default function HigherLowerPage() {
             <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-text-muted">
               Игрок A
             </p>
-            {game?.current ? (
-              <PlayerCard card={game.current} size="md" highlightStat={stat} />
-            ) : null}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {game?.current ? (
+                <motion.div
+                  key={game.current.card_id}
+                  initial={{ opacity: 0, x: 34, rotate: 1.5 }}
+                  animate={{ opacity: 1, x: 0, rotate: 0 }}
+                  exit={{ opacity: 0, x: -34, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                  className={
+                    lastLog
+                      ? `rounded-2xl ring-2 ${
+                          lastLog.correct
+                            ? 'ring-accent-primary/45'
+                            : 'ring-red/45'
+                        }`
+                      : ''
+                  }
+                >
+                  <PlayerCard card={game.current} size="md" highlightStat={stat} />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
 
           <div className="flex flex-col items-center justify-center gap-2 py-2">
@@ -211,7 +268,11 @@ export default function HigherLowerPage() {
               </p>
               <p className="text-sm font-bold text-accent-primary">{statLabel}</p>
               <p className="mt-1 font-display text-2xl font-extrabold text-text-primary">
-                {typeof currentValue === 'number' ? currentValue : '—'}
+                {typeof currentValue === 'number' ? (
+                  <AnimatedNumber value={currentValue} duration={450} />
+                ) : (
+                  '—'
+                )}
               </p>
             </div>
             <span className="text-[10px] font-bold uppercase tracking-wide text-text-muted">
@@ -223,9 +284,19 @@ export default function HigherLowerPage() {
             <p className="mb-2 text-center text-[10px] font-bold uppercase tracking-[0.2em] text-text-muted">
               Игрок B
             </p>
-            {game?.next ? (
-              <PlayerCard card={game.next} size="md" highlightStat={stat} />
-            ) : null}
+            <AnimatePresence mode="popLayout" initial={false}>
+              {game?.next ? (
+                <motion.div
+                  key={game.next.card_id}
+                  initial={{ opacity: 0, x: 34, scale: 0.97 }}
+                  animate={{ opacity: 1, x: 0, scale: 1 }}
+                  exit={{ opacity: 0, x: 34, scale: 0.96 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 30 }}
+                >
+                  <PlayerCard card={game.next} size="md" highlightStat={stat} />
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
           </div>
         </div>
 
@@ -271,9 +342,29 @@ export default function HigherLowerPage() {
                 )}
                 {lastLog.correct ? 'Верно!' : 'Неверно'}
               </span>
-              <span className="text-xs">
+              <span className="flex items-center gap-2 text-xs">
+                <motion.span
+                  key={`banner-arrow-${lastLog.round}`}
+                  initial={{
+                    y: lastLog.next_value > lastLog.current_value ? 5 : -5,
+                    opacity: 0,
+                  }}
+                  animate={{ y: 0, opacity: 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+                  className="inline-flex"
+                >
+                  {lastLog.next_value > lastLog.current_value ? (
+                    <ArrowUp className="h-3 w-3" />
+                  ) : (
+                    <ArrowDown className="h-3 w-3" />
+                  )}
+                </motion.span>
                 {lastLog.current_player}: {lastLog.current_value} ·{' '}
                 {lastLog.next_player}: {lastLog.next_value}
+                <span className="font-bold">
+                  {lastLog.next_value > lastLog.current_value ? '+' : ''}
+                  {lastLog.next_value - lastLog.current_value}
+                </span>
               </span>
             </motion.div>
           )}

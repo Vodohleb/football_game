@@ -250,7 +250,7 @@ export default function QuestsPage() {
       queryClient.invalidateQueries({ queryKey: ['users', 'me'] });
       queryClient.invalidateQueries({ queryKey: ['economy'] });
       queryClient.invalidateQueries({ queryKey: ['achievements'] });
-      notify.success(
+      notify.reward(
         'Награда получена!',
         `+${data.coins_earned} монет · +${data.xp_earned} XP`,
       );

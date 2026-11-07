@@ -1,5 +1,7 @@
 import { create } from 'zustand';
 
+import { playSfx } from '@/services/soundService';
+
 export type ToastKind = 'success' | 'error' | 'info' | 'warning';
 
 export interface Toast {
@@ -46,4 +48,16 @@ export const notify = {
     useNotificationStore.getState().push('info', title, message),
   warning: (title: string, message?: string) =>
     useNotificationStore.getState().push('warning', title, message),
+  reward: (title: string, message?: string) => {
+    playSfx('reward');
+    return useNotificationStore.getState().push('success', title, message);
+  },
+  achievement: (title: string, message?: string) => {
+    playSfx('achievement');
+    return useNotificationStore.getState().push('success', title, message);
+  },
+  record: (title: string, message?: string) => {
+    playSfx('record');
+    return useNotificationStore.getState().push('success', title, message);
+  },
 };

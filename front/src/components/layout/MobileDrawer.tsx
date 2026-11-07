@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 
 import { SidebarNav } from '@/components/layout/SidebarNav';
 import type { NavSection } from '@/components/layout/navItems';
+import { SoundToggle } from '@/components/ui/SoundToggle';
 import { useUiStore } from '@/stores/uiStore';
 
 interface MobileDrawerProps {
@@ -34,6 +35,7 @@ export function MobileDrawer({ sections, admin = false }: MobileDrawerProps) {
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 320 }}
           >
+            <SoundToggle className="absolute right-3 top-16 z-10" />
             <button
               type="button"
               onClick={() => setOpen(false)}

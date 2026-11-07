@@ -1,3 +1,6 @@
+import { motion } from 'framer-motion';
+import { useId } from 'react';
+
 import { cn } from '@/utils/cn';
 
 interface TabItem<T extends string> {
@@ -21,6 +24,7 @@ export function Tabs<T extends string>({
   className,
   scrollable = false,
 }: TabsProps<T>) {
+  const indicatorId = useId();
   return (
     <div
       role="tablist"
@@ -30,28 +34,39 @@ export function Tabs<T extends string>({
         className,
       )}
     >
-      {items.map((item) => (
-        <button
-          key={item.value}
-          type="button"
-          role="tab"
-          aria-selected={value === item.value}
-          onClick={() => onChange(item.value)}
-          className={cn(
-            'flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-            value === item.value
-              ? 'bg-accent-primary/15 text-accent-primary'
-              : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
-          )}
-        >
-          {item.label}
-          {item.count !== undefined && (
-            <span className="rounded-full bg-bg-hover px-1.5 text-[10px] font-semibold">
-              {item.count}
-            </span>
-          )}
-        </button>
-      ))}
+      {items.map((item) => {
+        const active = value === item.value;
+        return (
+          <motion.button
+            key={item.value}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(item.value)}
+            whileTap={{ scale: 0.97 }}
+            className={cn(
+              'relative flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+              active
+                ? 'text-accent-primary'
+                : 'text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+            )}
+          >
+            {active && (
+              <motion.span
+                layoutId={`tab-indicator-${indicatorId}`}
+                className="absolute inset-0 rounded-lg bg-accent-primary/15 ring-1 ring-inset ring-accent-primary/20"
+                transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              />
+            )}
+            <span className="relative">{item.label}</span>
+            {item.count !== undefined && (
+              <span className="relative rounded-full bg-bg-hover px-1.5 text-[10px] font-semibold">
+                {item.count}
+              </span>
+            )}
+          </motion.button>
+        );
+      })}
     </div>
   );
 }
