@@ -187,6 +187,18 @@ async def test_daily_attempt_limit(
     )
     assert first.status_code == 201
 
+    # A live match is reused instead of creating a parallel attempt.
+    reused = await client.post(
+        f"{GAMES_URL}/limited/start", headers=headers
+    )
+    assert reused.status_code == 201
+    assert reused.json()["data"]["session_id"] == first.json()["data"]["session_id"]
+
+    completed = await _complete(
+        client, headers, first.json()["data"]["session_id"], 10
+    )
+    assert completed.status_code == 200, completed.text
+
     second = await client.post(
         f"{GAMES_URL}/limited/start", headers=headers
     )
