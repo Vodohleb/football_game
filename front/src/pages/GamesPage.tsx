@@ -10,7 +10,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 
 import { GameCover } from '@/components/games/GameCover';
@@ -26,6 +26,7 @@ import {
   GAME_ORDER,
   type GameCategory,
 } from '@/constants/games';
+import { PALETTE } from '@/constants/palette';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { gameService } from '@/services/gameService';
 import { ratingService } from '@/services/ratingService';
@@ -41,33 +42,52 @@ const CATEGORY_LABEL: Record<GameCategory, string> = {
   squad: 'Состав',
 };
 
-const DIFFICULTY_LEVEL: Record<string, number> = {
-  'Лёгкая': 1,
-  'Средняя': 2,
-  'Сложная': 3,
+const DIFFICULTY_STYLE: Record<
+  string,
+  { filled: number; color: string }
+> = {
+  'Лёгкая': { filled: 1, color: PALETTE.emerald },
+  'Средняя': { filled: 2, color: PALETTE.blue },
+  'Сложная': { filled: 3, color: PALETTE.gold },
+  'Эксперт': { filled: 4, color: PALETTE.red },
 };
 
-function DifficultyMeter({ level }: { level: string }) {
-  const filled = DIFFICULTY_LEVEL[level] ?? 2;
+function DifficultyMeter({
+  level,
+  scale = 3,
+}: {
+  level: string;
+  scale?: number;
+}) {
+  const style = DIFFICULTY_STYLE[level] ?? DIFFICULTY_STYLE['Средняя'];
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/45 px-2 py-0.5 backdrop-blur"
+      className="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 backdrop-blur"
+      style={{
+        borderColor: `${style.color}55`,
+        background: `${style.color}1f`,
+      }}
       title={`Сложность: ${level}`}
     >
       <span className="flex items-end gap-[2px]" aria-hidden>
-        {[1, 2, 3].map((bar) => (
+        {Array.from({ length: scale }, (_, index) => index + 1).map((bar) => (
           <span
             key={bar}
             className="w-[3px] rounded-sm transition-colors"
             style={{
               height: 3 + bar * 2,
               background:
-                bar <= filled ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.18)',
+                bar <= style.filled
+                  ? style.color
+                  : 'rgba(255,255,255,0.2)',
             }}
           />
         ))}
       </span>
-      <span className="text-[8px] font-bold uppercase tracking-[0.14em] text-white/65">
+      <span
+        className="text-[8px] font-bold uppercase tracking-[0.14em]"
+        style={{ color: style.color }}
+      >
         {level}
       </span>
     </span>
@@ -123,30 +143,41 @@ export default function GamesPage() {
       />
 
       {/* Cinematic catalogue hero */}
-      <section className="premium-panel relative min-h-[360px] overflow-hidden rounded-[2rem]">
+      <section
+        className="premium-panel relative min-h-[400px] overflow-hidden rounded-[2rem]"
+        style={{ '--game-accent': heroMeta.accentColor } as CSSProperties}
+      >
         <GameCover code={heroCode} fill showGlyph={false} />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/98 via-bg-primary/72 to-bg-primary/20" />
-        <div className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-accent-primary/15 blur-3xl animate-spotlight" />
-        <div className="relative flex h-full min-h-[360px] flex-col justify-center gap-5 p-6 sm:p-9">
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/62 to-bg-primary/10" />
+        <span className="game-card__accent pointer-events-none absolute inset-x-0 top-0 z-20 h-[2px]" />
+        <div
+          className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full blur-3xl animate-spotlight"
+          style={{ background: `${heroMeta.accentColor}26` }}
+        />
+        <div className="relative flex h-full min-h-[400px] flex-col justify-center gap-5 p-6 sm:p-9 lg:p-12">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="success" dot>
               Каталог игр
             </Badge>
-            <span className="rounded-full border border-white/10 bg-black/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/60 backdrop-blur">
+            <span className="rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-white/70 backdrop-blur">
               Featured · {CATEGORY_LABEL[heroMeta.category]}
             </span>
           </div>
           <div className="max-w-2xl">
-            <h2 className="font-display text-4xl font-extrabold leading-[1.02] text-white text-shadow-hero sm:text-5xl">
+            <h2 className="font-display text-4xl font-extrabold leading-[1.02] text-white text-shadow-hero sm:text-5xl lg:text-6xl">
               {heroMeta.title}
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/65 sm:text-base">
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-white/75 sm:text-base">
               {heroMeta.description}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <Link to={heroMeta.route}>
-              <Button size="lg" leftIcon={<Play className="h-4 w-4 fill-current" />}>
+              <Button
+                size="lg"
+                leftIcon={<Play className="h-4 w-4 fill-current" />}
+                className="shadow-glow-emerald"
+              >
                 Запустить режим
               </Button>
             </Link>
@@ -154,7 +185,7 @@ export default function GamesPage() {
               {heroMeta.modes.map((mode) => (
                 <span
                   key={mode.value}
-                  className="rounded-full border border-white/10 bg-black/30 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/55 backdrop-blur"
+                  className="rounded-full border border-white/15 bg-black/35 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-white/70 backdrop-blur"
                 >
                   {mode.label}
                 </span>
@@ -175,10 +206,10 @@ export default function GamesPage() {
             ].map((stat) => (
               <div
                 key={stat.label}
-                className="rounded-2xl border border-white/10 bg-black/30 px-3 py-2 backdrop-blur"
+                className="rounded-2xl border border-white/15 bg-black/40 px-3 py-2 backdrop-blur"
               >
                 <p className="font-score text-lg font-bold text-white">{stat.value}</p>
-                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/40">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.16em] text-white/50">
                   {stat.label}
                 </p>
               </div>
@@ -216,21 +247,40 @@ export default function GamesPage() {
             const rating = myRating?.games.find((game) => game.game_code === code);
             const best = userId ? bestScores[bestScoreKey(userId, code)] : undefined;
             const isNew = !recentGameCodes.includes(code) && !rating?.matches_played;
+            const stats = [
+              {
+                label: 'Рейтинг',
+                value: rating?.rating ? formatNumber(rating.rating) : '—',
+                tone: 'text-text-primary',
+              },
+              {
+                label: 'Игр',
+                value: rating?.matches_played ?? 0,
+                tone: 'text-text-primary',
+              },
+              {
+                label: 'Рекорд',
+                value: best === undefined ? '—' : formatNumber(best),
+                tone: 'text-gold',
+              },
+            ];
             return (
               <motion.div
                 key={code}
                 variants={fadeUp}
-                className="group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-white/10 bg-bg-card shadow-[0_34px_70px_-44px_rgba(0,0,0,1)] transition-[border-color,transform,box-shadow] duration-300 hover:-translate-y-1.5 hover:border-white/25 hover:shadow-[0_48px_90px_-46px_rgba(0,0,0,1)]"
+                style={{ '--game-accent': meta.accentColor } as CSSProperties}
+                className="game-card group relative flex flex-col overflow-hidden rounded-[1.85rem] border border-white/10 hover:-translate-y-1.5"
               >
-                <GameCover code={code} className="h-60 shrink-0 sm:h-64">
+                <span className="game-card__accent pointer-events-none absolute inset-x-0 top-0 z-40 h-[2px]" />
+                <GameCover code={code} className="h-72 shrink-0 sm:h-80">
                   <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-4">
-                    <Badge className="border-white/20 bg-black/45 text-white backdrop-blur">
+                    <Badge className="border-white/25 bg-black/50 text-white backdrop-blur">
                       {CATEGORY_LABEL[meta.category]}
                     </Badge>
                     <DifficultyMeter level={meta.difficulty} />
                   </div>
-                  <div className="absolute inset-x-0 bottom-0 p-4">
-                    <div className="flex items-end justify-between gap-2">
+                  <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
+                    <div className="flex items-end justify-between gap-3">
                       <div className="min-w-0">
                         {recentGameCodes.includes(code) || isNew ? (
                           <div className="mb-2 flex flex-wrap gap-1.5">
@@ -246,10 +296,10 @@ export default function GamesPage() {
                             )}
                           </div>
                         ) : null}
-                        <h2 className="font-display text-2xl font-extrabold leading-tight text-white drop-shadow transition-transform duration-500 group-hover:-translate-y-0.5">
+                        <h2 className="font-display text-2xl font-extrabold leading-tight text-white drop-shadow-[0_2px_14px_rgba(0,0,0,0.65)] transition-transform duration-500 group-hover:-translate-y-0.5 sm:text-[1.7rem]">
                           {meta.title}
                         </h2>
-                        <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-white/65">
+                        <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-white/75">
                           {meta.description}
                         </p>
                       </div>
@@ -259,51 +309,44 @@ export default function GamesPage() {
                 </GameCover>
                 <span className="card-sheen pointer-events-none absolute inset-y-0 -left-1/3 z-30 w-2/3" />
 
-                <div className="flex flex-1 flex-col p-4">
-                  <div className="grid grid-cols-3 gap-2 rounded-xl border border-border/70 bg-bg-secondary/60 px-3 py-2.5">
-                    <div>
-                      <p className="text-[9px] uppercase tracking-wide text-text-muted">Рейтинг</p>
-                      <p className="font-score text-sm font-bold text-text-primary">
-                        {rating?.rating ? formatNumber(rating.rating) : '—'}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9px] uppercase tracking-wide text-text-muted">Игр</p>
-                      <p className="font-score text-sm font-bold text-text-primary">
-                        {rating?.matches_played ?? 0}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-[9px] uppercase tracking-wide text-text-muted">Рекорд</p>
-                      <p className="font-score text-sm font-bold text-gold">
-                        {best === undefined ? '—' : formatNumber(best)}
-                      </p>
-                    </div>
+                <div className="flex flex-1 flex-col p-4 sm:p-5">
+                  <div className="grid grid-cols-3 divide-x divide-border/70 overflow-hidden rounded-xl border border-border/80 bg-bg-secondary/70">
+                    {stats.map((stat) => (
+                      <div key={stat.label} className="px-2 py-2 text-center">
+                        <p className={`font-score text-sm font-bold ${stat.tone}`}>
+                          {stat.value}
+                        </p>
+                        <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-text-muted">
+                          {stat.label}
+                        </p>
+                      </div>
+                    ))}
                   </div>
 
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
                     {meta.modes.map((mode) => (
                       <span
                         key={mode.value}
-                        className="rounded-full border border-white/10 bg-white/[0.03] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-secondary"
+                        className="rounded-full border border-border-strong/80 bg-white/[0.035] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-secondary"
                       >
                         {mode.label}
                       </span>
                     ))}
-                    <span className="ml-auto flex items-center gap-1 text-[10px] text-text-muted">
+                    <span className="ml-auto flex items-center gap-1 text-[10px] font-semibold text-text-muted">
                       <Sparkles className="h-3 w-3" style={{ color: meta.accentColor }} />
                       Solo
                     </span>
                   </div>
 
-                  <Link to={meta.route} className="mt-4 block">
+                  <Link to={meta.route} className="mt-auto block pt-4">
                     <Button
                       fullWidth
-                      variant="secondary"
+                      size="lg"
+                      leftIcon={<Play className="h-4 w-4 fill-current" />}
                       rightIcon={
                         <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
                       }
-                      className="group-hover:border-white/20 group-hover:bg-white/10"
+                      className="group-hover:shadow-glow-emerald"
                     >
                       Играть
                     </Button>

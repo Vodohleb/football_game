@@ -157,7 +157,7 @@ export function GameCover({
           alt=""
           loading="lazy"
           decoding="async"
-          className="absolute inset-0 h-full w-full scale-[1.06] object-cover opacity-75 blur-[1.5px] saturate-[0.85] transition-[scale,opacity,filter] duration-[1100ms] ease-out group-hover/cover:scale-[1.11] group-hover/cover:opacity-90 group-hover/cover:blur-[0.6px]"
+          className="game-card__cover-zoom absolute inset-0 h-full w-full scale-[1.02] object-cover opacity-90 saturate-[0.95] blur-[0.5px] group-hover/cover:scale-[1.08] group-hover/cover:opacity-100 group-hover/cover:blur-0 group-hover/cover:saturate-100"
           style={parallax(-3)}
         />
       </div>
@@ -165,7 +165,7 @@ export function GameCover({
       <div
         className="pointer-events-none absolute inset-0 transition-opacity duration-500 group-hover/cover:opacity-100"
         style={{
-          background: `radial-gradient(110% 120% at 82% 4%, ${meta.accentColor}45, transparent 55%), linear-gradient(180deg, rgba(8,11,16,0.34) 0%, rgba(8,11,16,0.58) 54%, rgba(8,11,16,0.97) 100%)`,
+          background: `radial-gradient(110% 120% at 82% 4%, ${meta.accentColor}50, transparent 55%), linear-gradient(180deg, rgba(10,15,22,0.18) 0%, rgba(10,15,22,0.42) 54%, rgba(10,15,22,0.94) 100%)`,
           opacity: 1,
         }}
       />
@@ -173,7 +173,7 @@ export function GameCover({
 
       <div
         className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full blur-3xl transition-all duration-700 group-hover/cover:opacity-100"
-        style={{ background: meta.accentColor, opacity: 0.24 }}
+        style={{ background: meta.accentColor, opacity: 0.3 }}
       />
       <div
         className="pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-60"
@@ -198,7 +198,7 @@ export function GameCover({
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'linear-gradient(90deg, rgba(6,9,14,0.82) 0%, rgba(6,9,14,0.48) 34%, transparent 62%)',
+            'linear-gradient(90deg, rgba(8,12,18,0.72) 0%, rgba(8,12,18,0.34) 36%, transparent 64%)',
         }}
       />
 
