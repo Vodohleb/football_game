@@ -1,5 +1,5 @@
 import { buildQuery, deleteData, getData, postData } from '@/services/api';
-import type { PvpQuickMatch, PvpRoom } from '@/types/api';
+import type { PvpMatchResult, PvpMatchState, PvpQuickMatch, PvpRoom } from '@/types/api';
 
 export const pvpService = {
   quickMatch(gameCode: string) {
@@ -37,9 +37,9 @@ export const pvpService = {
     );
   },
   match(matchId: string) {
-    return getData<unknown>(`/pvp/matches/${matchId}`);
+    return getData<PvpMatchState>(`/pvp/matches/${matchId}`);
   },
   matchResult(matchId: string) {
-    return getData<unknown>(`/pvp/matches/${matchId}/result`);
+    return getData<PvpMatchResult>(`/pvp/matches/${matchId}/result`);
   },
 };

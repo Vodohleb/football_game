@@ -31,7 +31,7 @@ import { notify } from '@/stores/notificationStore';
 import { useAuthStore } from '@/stores/authStore';
 import { usePvpStore } from '@/stores/pvpStore';
 import { useUserStore } from '@/stores/userStore';
-import type { PvpMatchState, PvpRoom } from '@/types/api';
+import type { PvpMatchResult, PvpMatchState, PvpRoom } from '@/types/api';
 import { errorMessage } from '@/utils/errors';
 import { formatNumber } from '@/utils/format';
 
@@ -172,6 +172,45 @@ export default function RoomPage() {
       setLiveRoom(roomQuery.data);
     }
   }, [roomQuery.data]);
+
+  // A socket event can be missed on reconnect or a slow render. The result
+  // endpoint is the source of truth for ELO deltas after a finished match.
+  const finishedMatchId =
+    liveRoom?.status === 'FINISHED' || liveRoom?.match_state?.finished
+      ? (liveRoom.match_id ?? liveRoom.match_state?.match_id ?? null)
+      : null;
+  const resultQuery = useQuery({
+    queryKey: ['pvp', 'match-result', finishedMatchId],
+    queryFn: () => pvpService.matchResult(finishedMatchId as string),
+    enabled: Boolean(finishedMatchId),
+    staleTime: Infinity,
+    retry: 1,
+  });
+
+  useEffect(() => {
+    const result = resultQuery.data as PvpMatchResult | undefined;
+    if (!result?.players_detail?.length) {
+      return;
+    }
+    if (
+      !result.players_detail.some(
+        (player) => typeof player.rating_delta === 'number',
+      )
+    ) {
+      return;
+    }
+    setLastResult({
+      scores: result.scores ?? {},
+      winner: result.winner ?? null,
+      gameCode: result.game_code ?? liveRoom?.game_code ?? '',
+      players: result.players_detail.map((player) => ({
+        username: player.username,
+        rating_delta: player.rating_delta ?? 0,
+        score: player.score,
+        result: player.result ?? undefined,
+      })),
+    });
+  }, [resultQuery.data, liveRoom?.game_code, setLastResult]);
 
   useEffect(() => {
     if (liveRoom) {

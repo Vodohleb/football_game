@@ -692,6 +692,18 @@ export interface PvpMatchState {
   question?: { text: string; options: string[] };
 }
 
+export interface PvpMatchResult extends PvpMatchState {
+  players_detail: {
+    user_id: string;
+    username: string;
+    score: number;
+    result: string | null;
+    rating_before: number | null;
+    rating_after: number | null;
+    rating_delta: number | null;
+  }[];
+}
+
 export interface PvpRoom {
   id: string;
   code: string;
