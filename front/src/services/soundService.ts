@@ -20,7 +20,8 @@ export type SfxKind =
   | 'packOpen'
   | 'packRise'
   | 'cardReveal'
-  | 'rareReveal';
+  | 'rareReveal'
+  | 'legendaryReveal';
 
 type Tone = {
   frequency: number;
@@ -123,6 +124,16 @@ const TONES: Record<SfxKind, Tone[]> = {
     { frequency: 784, duration: 0.2, delay: 0.3, type: 'triangle', gain: 0.05 },
     { frequency: 1046, duration: 0.28, delay: 0.42, type: 'sine', gain: 0.05 },
     { frequency: 1318, duration: 0.4, delay: 0.56, type: 'sine', gain: 0.045 },
+  ],
+  legendaryReveal: [
+    { frequency: 130, duration: 0.6, type: 'sawtooth', gain: 0.025, slideTo: 520 },
+    { frequency: 392, duration: 0.18, delay: 0.14, type: 'triangle', gain: 0.05 },
+    { frequency: 523, duration: 0.18, delay: 0.26, type: 'triangle', gain: 0.05 },
+    { frequency: 659, duration: 0.18, delay: 0.38, type: 'triangle', gain: 0.05 },
+    { frequency: 784, duration: 0.22, delay: 0.5, type: 'triangle', gain: 0.055 },
+    { frequency: 1046, duration: 0.34, delay: 0.64, type: 'sine', gain: 0.055 },
+    { frequency: 1318, duration: 0.5, delay: 0.8, type: 'sine', gain: 0.05 },
+    { frequency: 1568, duration: 0.6, delay: 1, type: 'sine', gain: 0.04 },
   ],
 };
 

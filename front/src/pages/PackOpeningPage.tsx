@@ -64,7 +64,13 @@ export default function PackOpeningPage() {
       const rank = Math.max(
         ...result.cards.map((card) => RARITY_ORDER.indexOf(card.card.rarity)),
       );
-      playSfx(rank >= 3 ? 'rareReveal' : 'cardReveal');
+      playSfx(
+        rank >= 4
+          ? 'legendaryReveal'
+          : rank >= 3
+            ? 'rareReveal'
+            : 'cardReveal',
+      );
     }
   }, [phase, result]);
 
@@ -425,10 +431,34 @@ export default function PackOpeningPage() {
           className="space-y-5"
         >
           <div className="relative overflow-hidden rounded-[2rem] border border-white/10">
+            {bestRarityRank >= 4 && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0.85 }}
+                  animate={{ opacity: 0 }}
+                  transition={{ duration: 1.1, ease: 'easeOut' }}
+                  className="pointer-events-none fixed inset-0 z-30"
+                  style={{
+                    background: `radial-gradient(circle at 50% 42%, ${bestRarity.accent}66, rgba(5,8,12,0.9) 72%)`,
+                  }}
+                  aria-hidden
+                />
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: [0, 0.9, 0], scale: [0.9, 1.1, 1.45] }}
+                  transition={{ duration: 1.25, ease: 'easeOut' }}
+                  className="pointer-events-none absolute inset-0 rounded-[2rem]"
+                  style={{
+                    background: `radial-gradient(circle at 50% 45%, #ffffff 0%, ${bestRarity.accent}66 30%, transparent 62%)`,
+                  }}
+                  aria-hidden
+                />
+              </>
+            )}
             <div
               className="absolute inset-0"
               style={{
-                background: `radial-gradient(90% 120% at 50% 0%, ${bestRarity.accent}38, transparent 62%), linear-gradient(180deg, rgba(8,11,16,0.2), rgba(8,11,16,0.98))`,
+                background: `radial-gradient(90% 120% at 50% 0%, ${bestRarity.accent}38, transparent 62%), linear-gradient(180deg, rgba(10,15,22,0.2), rgba(10,15,22,0.98))`,
               }}
             />
             <div className="pointer-events-none absolute inset-0 pack-rays opacity-15" />
@@ -446,6 +476,24 @@ export default function PackOpeningPage() {
                 Потрачено {formatNumber(result.coins_spent)} монет · баланс{' '}
                 {formatNumber(result.balance)}
               </p>
+
+              {bestRarityRank >= 4 && (
+                <motion.div
+                  initial={{ opacity: 0, y: -10, scale: 0.94 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={{ delay: 0.2, type: 'spring', stiffness: 260, damping: 18 }}
+                  className="relative z-20 mt-5 inline-flex items-center gap-2 rounded-full border px-4 py-1.5 text-[10px] font-extrabold uppercase tracking-[0.28em]"
+                  style={{
+                    borderColor: `${bestRarity.accent}88`,
+                    color: bestRarity.accent,
+                    background: 'rgba(0,0,0,0.45)',
+                    boxShadow: `0 0 34px ${bestRarity.accent}55`,
+                  }}
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  Legendary pull
+                </motion.div>
+              )}
 
               {bestCard && (
                 <div className="relative mt-8">
@@ -483,7 +531,7 @@ export default function PackOpeningPage() {
                           boxShadow: `0 0 24px ${bestRarity.accent}44`,
                         }}
                       >
-                        {bestRarityRank >= 4 ? 'Top pull' : 'Rare pull'}
+                        {bestRarityRank >= 4 ? 'Legendary pull' : 'Rare pull'}
                       </span>
                     </div>
                   )}
