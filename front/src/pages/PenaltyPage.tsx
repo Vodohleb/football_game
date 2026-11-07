@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Crosshair,
   Goal,
@@ -29,7 +29,7 @@ import {
 } from '@/constants/penaltyDifficulty';
 import { useDocumentTitle } from '@/hooks/useDocumentTitle';
 import { useMiniGame } from '@/hooks/useMiniGame';
-import { playSfx } from '@/services/soundService';
+import { playSfx, startAmbience, stopAmbience } from '@/services/soundService';
 import type { PenaltyState } from '@/types/api';
 import { formatPercent } from '@/utils/format';
 
@@ -50,6 +50,7 @@ function KeeperSilhouette() {
 export default function PenaltyPage() {
   useDocumentTitle('Penalty Shootout');
   const navigate = useNavigate();
+  const reduceMotion = useReducedMotion();
   const meta = GAME_META.penalty;
   const [difficulty, setDifficulty] = useState<PenaltyDifficulty>(
     readStoredPenaltyDifficulty,
@@ -80,8 +81,24 @@ export default function PenaltyPage() {
       return;
     }
     playedShotRef.current = previewShot.shot;
-    playSfx(previewShot.goal ? 'goal' : 'save');
+    if (previewShot.goal) {
+      playSfx('net');
+      const timer = window.setTimeout(() => playSfx('goal'), 110);
+      return () => window.clearTimeout(timer);
+    }
+    playSfx('save');
   }, [previewShot]);
+
+  const isPlaying = Boolean(session) && !result;
+
+  useEffect(() => {
+    if (!isPlaying) {
+      stopAmbience();
+      return;
+    }
+    startAmbience();
+    return () => stopAmbience();
+  }, [isPlaying]);
 
   const handleDifficultyChange = (value: PenaltyDifficulty) => {
     setDifficulty(value);
@@ -398,7 +415,10 @@ export default function PenaltyPage() {
                     key={index}
                     type="button"
                     disabled={acting || Boolean(game?.finished)}
-                    onClick={() => void act('shoot', { sector: index })}
+                    onClick={() => {
+                      playSfx('kick');
+                      void act('shoot', { sector: index });
+                    }}
                     className={`group relative flex items-center justify-center rounded-lg border transition-all active:scale-95 ${
                       selected
                         ? goal
@@ -456,9 +476,12 @@ export default function PenaltyPage() {
                     top: `${(Math.floor(lastShot.sector / 3) + 0.5) * (100 / 3)}%`,
                     scale: 1,
                     opacity: 1,
-                    rotate: 540,
+                    rotate: reduceMotion ? 0 : 540,
                   }}
-                  transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{
+                    duration: reduceMotion ? 0.01 : 0.42,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
                   className="pointer-events-none absolute z-10 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/70 bg-white shadow-[0_0_18px_rgba(255,255,255,0.8)]"
                 />
               )}
@@ -479,7 +502,10 @@ export default function PenaltyPage() {
                     scale: 1,
                     opacity: 1,
                   }}
-                  transition={{ duration: keeperSpeed, ease: [0.16, 1, 0.3, 1] }}
+                  transition={{
+                    duration: reduceMotion ? 0.01 : keeperSpeed,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
                   className="pointer-events-none absolute z-[6] h-[26%] w-[13%] -translate-x-1/2 -translate-y-1/2"
                 >
                   <KeeperSilhouette />

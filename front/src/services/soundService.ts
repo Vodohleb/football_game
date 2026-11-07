@@ -8,6 +8,8 @@ export type SfxKind =
   | 'hint'
   | 'goal'
   | 'save'
+  | 'kick'
+  | 'net'
   | 'win'
   | 'lose'
   | 'start'
@@ -55,6 +57,14 @@ const TONES: Record<SfxKind, Tone[]> = {
   save: [
     { frequency: 320, duration: 0.14, type: 'square', gain: 0.025, slideTo: 210 },
     { frequency: 190, duration: 0.18, delay: 0.1, type: 'sine', gain: 0.03 },
+  ],
+  kick: [
+    { frequency: 128, duration: 0.09, type: 'sine', gain: 0.06, slideTo: 64 },
+    { frequency: 210, duration: 0.05, type: 'triangle', gain: 0.025 },
+  ],
+  net: [
+    { frequency: 1180, duration: 0.16, type: 'triangle', gain: 0.025, slideTo: 420 },
+    { frequency: 760, duration: 0.22, delay: 0.03, type: 'sawtooth', gain: 0.018, slideTo: 240 },
   ],
   win: [
     { frequency: 523, duration: 0.12, type: 'triangle', gain: 0.05 },
@@ -208,3 +218,93 @@ export function playSfx(kind: SfxKind) {
     // Autoplay restrictions or closed audio contexts must never break a game.
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* Stadium ambience: a quiet generated crowd rumble for live matches.  */
+/* ------------------------------------------------------------------ */
+
+let ambienceSource: AudioBufferSourceNode | null = null;
+let ambienceGain: GainNode | null = null;
+let ambienceWanted = false;
+
+function haltAmbience() {
+  if (ambienceSource) {
+    try {
+      ambienceSource.stop();
+    } catch {
+      // Source may already be stopped.
+    }
+    ambienceSource.disconnect();
+    ambienceSource = null;
+  }
+  if (ambienceGain) {
+    ambienceGain.disconnect();
+    ambienceGain = null;
+  }
+}
+
+function ensureAmbience() {
+  const { enabled, volume } = useSoundStore.getState();
+  if (!ambienceWanted || !enabled || volume <= 0 || ambienceSource) {
+    return;
+  }
+  const ctx = getContext();
+  if (!ctx || !masterGain) {
+    return;
+  }
+  try {
+    if (ctx.state === 'suspended') {
+      void ctx.resume();
+    }
+    const seconds = 2;
+    const buffer = ctx.createBuffer(
+      1,
+      Math.floor(ctx.sampleRate * seconds),
+      ctx.sampleRate,
+    );
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let index = 0; index < data.length; index += 1) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.02 * white) / 1.02;
+      data[index] = last * 0.4;
+    }
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 820;
+    const gain = ctx.createGain();
+    gain.gain.value = 0.05;
+    source.connect(filter).connect(gain).connect(masterGain);
+    source.start();
+    ambienceSource = source;
+    ambienceGain = gain;
+  } catch {
+    // Ambience is decorative; never break gameplay if audio fails.
+  }
+}
+
+/** Starts the stadium crowd layer after a user has already interacted. */
+export function startAmbience(): void {
+  ambienceWanted = true;
+  ensureAmbience();
+}
+
+export function stopAmbience(): void {
+  ambienceWanted = false;
+  haltAmbience();
+}
+
+// Keep the ambience in sync with the persisted sound settings.
+useSoundStore.subscribe((state) => {
+  if (masterGain) {
+    masterGain.gain.value = state.enabled ? state.volume : 0;
+  }
+  if (!state.enabled || state.volume <= 0) {
+    haltAmbience();
+  } else {
+    ensureAmbience();
+  }
+});
