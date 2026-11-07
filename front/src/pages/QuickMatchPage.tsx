@@ -32,8 +32,8 @@ import { leagueForRating } from '@/utils/league';
 type Phase = 'idle' | 'searching' | 'matched';
 
 const MODE_COPY: Record<string, { desc: string; accent: string }> = {
-  pvp_penalty: { desc: '5 раундов пенальти', accent: '#ef626b' },
-  pvp_quiz: { desc: '5 вопросов викторины', accent: '#4d9eff' },
+  pvp_penalty: { desc: '5 раундов пенальти', accent: '#ff6d79' },
+  pvp_quiz: { desc: '5 вопросов викторины', accent: '#5ba7ff' },
 };
 
 export default function QuickMatchPage() {

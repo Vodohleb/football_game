@@ -29,7 +29,7 @@ export function Tabs<T extends string>({
     <div
       role="tablist"
       className={cn(
-        'flex gap-1 rounded-xl border border-border bg-bg-card p-1',
+        'flex gap-1 rounded-xl border border-border-strong bg-bg-card/90 p-1 shadow-card',
         scrollable && 'no-scrollbar overflow-x-auto',
         className,
       )}

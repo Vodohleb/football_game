@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 
 import { GAME_META } from '@/constants/games';
+import { PALETTE } from '@/constants/palette';
 import { cn } from '@/utils/cn';
 
 const ICONS: Record<string, LucideIcon> = {
@@ -36,7 +37,7 @@ const SIZES = {
 
 export function GameIcon({ code, className, size = 'md' }: GameIconProps) {
   const Icon = ICONS[code] ?? Target;
-  const accent = GAME_META[code]?.accentColor ?? '#48d597';
+  const accent = GAME_META[code]?.accentColor ?? PALETTE.emerald;
   return (
     <span
       className={cn(

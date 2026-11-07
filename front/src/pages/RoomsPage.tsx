@@ -29,12 +29,12 @@ const GAME_COPY: Record<
   pvp_penalty: {
     desc: '5 раундов пенальти. Побеждает тот, кто забьёт больше.',
     bullets: ['9 секторов', 'Случайный вратарь', 'ELO'],
-    accent: '#ef626b',
+    accent: '#ff6d79',
   },
   pvp_quiz: {
     desc: '5 вопросов о клубах футболистов. Одинаковые вопросы для обоих.',
     bullets: ['5 вопросов', 'Клубы', 'ELO'],
-    accent: '#4d9eff',
+    accent: '#5ba7ff',
   },
 };
 

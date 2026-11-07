@@ -1,3 +1,5 @@
+import { PALETTE } from '@/constants/palette';
+
 export type GameCategory = 'all' | 'knowledge' | 'reaction' | 'squad';
 
 export interface GameMeta {
@@ -25,7 +27,7 @@ export const GAME_META: Record<string, GameMeta> = {
       'Соберите состав из предложенных карточек: позиция за позицией, выбор за выбором.',
     category: 'squad',
     accent: 'from-emerald-500/30 to-teal-900/10',
-    accentColor: '#48d597',
+    accentColor: PALETTE.emerald,
     accentSecondary: '#1f8f63',
     cover: '/images/games/draft.svg',
     difficulty: 'Средняя',
@@ -44,7 +46,7 @@ export const GAME_META: Record<string, GameMeta> = {
       'Угадайте футболиста по подсказкам. Чем меньше подсказок — тем больше очков.',
     category: 'knowledge',
     accent: 'from-blue-500/30 to-indigo-900/10',
-    accentColor: '#4d9eff',
+    accentColor: PALETTE.blue,
     accentSecondary: '#2658a8',
     cover: '/images/games/guess-player.svg',
     difficulty: 'Средняя',
@@ -63,7 +65,7 @@ export const GAME_META: Record<string, GameMeta> = {
       'Пять ударов, девять секторов и вратарь, который читает ваши мысли.',
     category: 'reaction',
     accent: 'from-rose-500/30 to-red-900/10',
-    accentColor: '#ef626b',
+    accentColor: PALETTE.red,
     accentSecondary: '#9c2f3c',
     cover: '/images/games/penalty.svg',
     difficulty: 'Лёгкая',
@@ -82,7 +84,7 @@ export const GAME_META: Record<string, GameMeta> = {
       'Заполните сетку 3×3 футболистами, подходящими под пересечение условий.',
     category: 'knowledge',
     accent: 'from-purple-500/30 to-fuchsia-900/10',
-    accentColor: '#a67af5',
+    accentColor: PALETTE.purple,
     accentSecondary: '#6034a8',
     cover: '/images/games/tiki-taka.svg',
     difficulty: 'Сложная',
@@ -101,7 +103,7 @@ export const GAME_META: Record<string, GameMeta> = {
       'Сравните двух футболистов по выбранной характеристике. Ошибка может стоить серии.',
     category: 'knowledge',
     accent: 'from-amber-500/30 to-orange-900/10',
-    accentColor: '#f2c76a',
+    accentColor: PALETTE.gold,
     accentSecondary: '#a87922',
     cover: '/images/games/higher-lower.svg',
     difficulty: 'Средняя',
@@ -121,7 +123,7 @@ export const GAME_META: Record<string, GameMeta> = {
       'Раскрывайте подсказки одну за другой и назовите загадочного футболиста.',
     category: 'knowledge',
     accent: 'from-cyan-500/30 to-sky-900/10',
-    accentColor: '#5be3c0',
+    accentColor: PALETTE.cyan,
     accentSecondary: '#1b8f78',
     cover: '/images/games/mystery-player.svg',
     difficulty: 'Сложная',

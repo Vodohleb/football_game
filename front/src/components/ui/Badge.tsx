@@ -12,13 +12,13 @@ type BadgeVariant =
   | 'gold';
 
 const VARIANTS: Record<BadgeVariant, string> = {
-  default: 'bg-bg-hover text-text-secondary border-border',
-  success: 'bg-accent-primary/10 text-accent-primary border-accent-primary/25',
-  warning: 'bg-gold/10 text-gold border-gold/25',
-  danger: 'bg-red/10 text-red border-red/25',
-  info: 'bg-blue/10 text-blue border-blue/25',
-  purple: 'bg-purple/10 text-purple border-purple/25',
-  gold: 'bg-gold/15 text-gold border-gold/30',
+  default: 'bg-bg-elevated text-text-secondary border-border-strong',
+  success: 'bg-accent-primary/15 text-accent-primary border-accent-primary/35',
+  warning: 'bg-gold/15 text-gold border-gold/35',
+  danger: 'bg-red/15 text-red border-red/35',
+  info: 'bg-blue/15 text-blue border-blue/35',
+  purple: 'bg-purple/15 text-purple border-purple/35',
+  gold: 'bg-gold/20 text-gold border-gold/40',
 };
 
 interface BadgeProps {

@@ -1,29 +1,65 @@
 @import 'tailwindcss';
 
 @theme {
-  /* Premium Football Gaming palette (tz_now.md, part III) */
-  --color-bg-primary: #080b10;
-  --color-bg-secondary: #101722;
-  --color-bg-card: #151e2a;
-  --color-bg-hover: #202d3b;
+  /*
+   * Bright Premium Football Gaming palette (tz_3.0, block 1).
+   * The base stays dark, but every surface is lifted, desaturated less and
+   * separated with a confident border so cards no longer merge with the page.
+   */
+  --color-bg-primary: #0a0f16;
+  --color-bg-secondary: #111a25;
+  --color-bg-card: #182330;
+  --color-bg-elevated: #1f2c3b;
+  --color-bg-hover: #283749;
+
   --color-text-primary: #ffffff;
-  --color-text-secondary: #a7b0bc;
-  --color-text-muted: #6e7a8a;
-  --color-accent-primary: #48d597;
-  --color-accent-secondary: #20a974;
-  --color-gold: #f2c76a;
-  --color-blue: #4d9eff;
-  --color-purple: #a67af5;
-  --color-red: #ef626b;
-  --color-border: #24303f;
+  --color-text-secondary: #c3ceda;
+  --color-text-muted: #8c9bad;
+  --color-text-inverse: #05120c;
+
+  --color-accent-primary: #35e3a0;
+  --color-accent-secondary: #16b982;
+  --color-accent-deep: #0b7a57;
+  --color-accent-soft: rgba(53, 227, 160, 0.14);
+
+  --color-gold: #ffd166;
+  --color-gold-deep: #c8922a;
+  --color-blue: #5ba7ff;
+  --color-purple: #b18cff;
+  --color-red: #ff6d79;
+  --color-cyan: #57edcb;
+  --color-rose: #ff8fbb;
+
+  --color-border: #2a3a4c;
+  --color-border-strong: #3f566e;
+  --color-border-soft: rgba(140, 165, 195, 0.16);
+
   --color-bronze: #cf9a63;
   --color-silver: #b7c4d3;
-  --color-emerald: #48d597;
-  --color-cyan: #5be3c0;
-  --color-rose: #ff7aa8;
+  --color-emerald: #35e3a0;
+
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
   --font-display: 'Manrope', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
   --font-score: 'Space Grotesk', 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+
+  /* Display type scale used by game screens. */
+  --text-hero: 4.5rem;
+  --text-hero--line-height: 0.95;
+  --text-hero--letter-spacing: -0.045em;
+  --text-display: 3.25rem;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: 2.25rem;
+  --text-title--line-height: 1.08;
+  --text-title--letter-spacing: -0.03em;
+
+  /* Elevation and glow tokens: shared by cards, panels and result screens. */
+  --shadow-card: 0 26px 64px -38px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-card-hover: 0 42px 96px -42px rgba(0, 0, 0, 1), inset 0 1px 0 rgba(255, 255, 255, 0.11);
+  --shadow-glow-emerald: 0 0 46px -12px rgba(53, 227, 160, 0.5);
+  --shadow-glow-gold: 0 0 48px -12px rgba(255, 209, 102, 0.5);
+  --shadow-glow-blue: 0 0 48px -12px rgba(91, 167, 255, 0.5);
+  --shadow-glow-red: 0 0 48px -12px rgba(255, 109, 121, 0.5);
 
   /* Motion tokens (see src/utils/motion.ts for the JS mirror). */
   --motion-fast: 160ms;
@@ -47,12 +83,15 @@
     margin: 0;
     min-height: 100vh;
     background:
-      radial-gradient(1200px 600px at 8% -10%, rgba(72, 213, 151, 0.1), transparent 62%),
-      radial-gradient(900px 520px at 96% -4%, rgba(77, 158, 255, 0.1), transparent 58%),
-      radial-gradient(900px 700px at 50% 120%, rgba(166, 122, 245, 0.06), transparent 60%),
+      radial-gradient(1200px 620px at 8% -10%, rgba(53, 227, 160, 0.13), transparent 62%),
+      radial-gradient(920px 540px at 96% -4%, rgba(91, 167, 255, 0.12), transparent 58%),
+      radial-gradient(900px 720px at 50% 120%, rgba(177, 140, 255, 0.08), transparent 60%),
       var(--color-bg-primary);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.55;
+    letter-spacing: -0.006em;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
@@ -67,11 +106,29 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.028em;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-weight: 800;
+    letter-spacing: -0.035em;
+  }
+
+  h2 {
+    font-weight: 800;
+  }
+
+  h3 {
+    font-weight: 700;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   ::selection {
-    background: rgba(72, 213, 151, 0.32);
+    background: rgba(53, 227, 160, 0.38);
     color: #ffffff;
   }
 
@@ -85,13 +142,13 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #2b3a4b;
+    background: #354960;
     border-radius: 999px;
     border: 2px solid var(--color-bg-primary);
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #3a4b5e;
+    background: #47607c;
   }
 
   input,
@@ -111,13 +168,15 @@
 
   .glass-panel {
     background:
-      linear-gradient(160deg, rgba(24, 35, 49, 0.82), rgba(13, 19, 28, 0.88));
-    border: 1px solid rgba(56, 74, 96, 0.7);
-    backdrop-filter: blur(18px) saturate(1.1);
+      linear-gradient(160deg, rgba(33, 47, 63, 0.88), rgba(16, 24, 34, 0.93));
+    border: 1px solid rgba(78, 101, 128, 0.78);
+    backdrop-filter: blur(20px) saturate(1.18);
   }
 
   .surface {
-    background: var(--color-bg-card);
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.035), transparent 46%),
+      var(--color-bg-card);
     border: 1px solid var(--color-border);
   }
 
@@ -125,24 +184,26 @@
     transition:
       border-color 0.2s ease,
       background-color 0.2s ease,
+      box-shadow 0.2s ease,
       transform 0.2s ease;
   }
 
   .surface-hover:hover {
-    background: var(--color-bg-hover);
-    border-color: #3a4b5e;
+    background: var(--color-bg-elevated);
+    border-color: var(--color-border-strong);
+    box-shadow: var(--shadow-card);
   }
 
   /* Layered "premium" panel with inner highlight and deep shadow. */
   .premium-panel {
     position: relative;
     background:
-      linear-gradient(165deg, rgba(28, 40, 55, 0.92), rgba(15, 22, 32, 0.96));
-    border: 1px solid rgba(56, 74, 96, 0.58);
+      linear-gradient(165deg, rgba(34, 50, 68, 0.94), rgba(16, 24, 34, 0.97));
+    border: 1px solid rgba(78, 102, 129, 0.62);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.055),
-      inset 0 -1px 0 rgba(0, 0, 0, 0.35),
-      0 30px 70px -40px rgba(0, 0, 0, 0.95);
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+      0 32px 76px -44px rgba(0, 0, 0, 0.98);
   }
 
   .premium-panel::before {
@@ -151,20 +212,155 @@
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    background: linear-gradient(120deg, rgba(255, 255, 255, 0.055), transparent 32%, transparent 70%, rgba(72, 213, 151, 0.045));
-    opacity: 0.9;
+    background: linear-gradient(120deg, rgba(255, 255, 255, 0.075), transparent 32%, transparent 70%, rgba(53, 227, 160, 0.07));
+    opacity: 0.95;
   }
 
   .app-ambient {
     background:
-      radial-gradient(900px 480px at 15% -10%, rgba(72, 213, 151, 0.09), transparent 60%),
-      radial-gradient(760px 420px at 92% 4%, rgba(77, 158, 255, 0.08), transparent 58%);
+      radial-gradient(900px 480px at 15% -10%, rgba(53, 227, 160, 0.11), transparent 60%),
+      radial-gradient(760px 420px at 92% 4%, rgba(91, 167, 255, 0.1), transparent 58%);
+  }
+
+  /*
+   * Section backdrops (tz_3.0, block 1.4).
+   * Each area of the product gets its own light composition so pages stop
+   * sharing one decorative background. Every modifier only sets colour
+   * variables; the base layers stay identical for cheap compositing.
+   */
+  .section-backdrop {
+    --section-glow-a: rgba(53, 227, 160, 0.14);
+    --section-glow-b: rgba(91, 167, 255, 0.11);
+    --section-glow-c: rgba(177, 140, 255, 0.08);
+    --section-grid: 0.05;
+    --section-beam: rgba(232, 246, 255, 0.1);
+    background:
+      radial-gradient(980px 540px at 12% -12%, var(--section-glow-a), transparent 62%),
+      radial-gradient(880px 500px at 92% -6%, var(--section-glow-b), transparent 60%),
+      radial-gradient(900px 680px at 50% 116%, var(--section-glow-c), transparent 64%),
+      linear-gradient(180deg, #0b1119 0%, var(--color-bg-primary) 46%, #080d13 100%);
+    overflow: hidden;
+  }
+
+  .section-backdrop__grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, var(--section-grid)) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, var(--section-grid)) 1px, transparent 1px);
+    background-size: 54px 54px;
+    mask-image: radial-gradient(120% 80% at 50% 0%, black 0%, transparent 78%);
+    -webkit-mask-image: radial-gradient(120% 80% at 50% 0%, black 0%, transparent 78%);
+  }
+
+  .section-backdrop__beam {
+    position: absolute;
+    top: -18%;
+    width: 32vw;
+    height: 72vh;
+    background: linear-gradient(
+      180deg,
+      var(--section-beam),
+      transparent 76%
+    );
+    filter: blur(42px);
+    opacity: 0.55;
+    transform-origin: top center;
+  }
+
+  .section-backdrop__beam--left {
+    left: 4%;
+    rotate: 16deg;
+  }
+
+  .section-backdrop__beam--right {
+    right: 2%;
+    rotate: -14deg;
+  }
+
+  .section-backdrop__texture {
+    position: absolute;
+    inset: 0;
+    opacity: 0.22;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.4'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  /* Каталог игр: ночной стадион, изумрудные прожекторы. */
+  .section-backdrop--games {
+    --section-glow-a: rgba(53, 227, 160, 0.19);
+    --section-glow-b: rgba(91, 167, 255, 0.12);
+    --section-glow-c: rgba(53, 227, 160, 0.1);
+    --section-beam: rgba(206, 255, 233, 0.16);
+    --section-grid: 0.06;
+  }
+
+  /* Главная: тёмная арена с тёплым золотым светом. */
+  .section-backdrop--dashboard {
+    --section-glow-a: rgba(53, 227, 160, 0.15);
+    --section-glow-b: rgba(255, 209, 102, 0.1);
+    --section-glow-c: rgba(91, 167, 255, 0.09);
+    --section-beam: rgba(255, 246, 220, 0.13);
+    --section-grid: 0.045;
+  }
+
+  /* Состязания: холодная арена, синие и фиолетовые лучи. */
+  .section-backdrop--competitions {
+    --section-glow-a: rgba(91, 167, 255, 0.18);
+    --section-glow-b: rgba(177, 140, 255, 0.14);
+    --section-glow-c: rgba(91, 167, 255, 0.1);
+    --section-beam: rgba(214, 232, 255, 0.14);
+    --section-grid: 0.055;
+  }
+
+  /* Клуб: футбольное поле и тактическая сетка. */
+  .section-backdrop--club {
+    --section-glow-a: rgba(53, 227, 160, 0.16);
+    --section-glow-b: rgba(22, 185, 130, 0.12);
+    --section-glow-c: rgba(87, 237, 203, 0.08);
+    --section-beam: rgba(196, 255, 231, 0.12);
+    --section-grid: 0.075;
+  }
+
+  /* Паки: туннель и золотой свет софитов. */
+  .section-backdrop--packs {
+    --section-glow-a: rgba(255, 209, 102, 0.14);
+    --section-glow-b: rgba(255, 143, 187, 0.08);
+    --section-glow-c: rgba(53, 227, 160, 0.08);
+    --section-beam: rgba(255, 240, 205, 0.16);
+    --section-grid: 0.04;
+  }
+
+  /* Рейтинги и достижения: золото и глубина. */
+  .section-backdrop--ranks {
+    --section-glow-a: rgba(255, 209, 102, 0.15);
+    --section-glow-b: rgba(91, 167, 255, 0.1);
+    --section-glow-c: rgba(177, 140, 255, 0.08);
+    --section-beam: rgba(255, 244, 214, 0.14);
+    --section-grid: 0.045;
+  }
+
+  /* Профиль и публичные страницы: спокойный графит. */
+  .section-backdrop--profile {
+    --section-glow-a: rgba(140, 165, 195, 0.12);
+    --section-glow-b: rgba(53, 227, 160, 0.08);
+    --section-glow-c: rgba(91, 167, 255, 0.07);
+    --section-beam: rgba(220, 235, 255, 0.09);
+    --section-grid: 0.04;
+  }
+
+  .section-backdrop--system {
+    --section-glow-a: rgba(53, 227, 160, 0.12);
+    --section-glow-b: rgba(91, 167, 255, 0.1);
+    --section-glow-c: rgba(177, 140, 255, 0.07);
+    --section-grid: 0.035;
   }
 
   .hero-stadium {
     background-image:
-      linear-gradient(180deg, rgba(8, 11, 16, 0.2) 0%, rgba(8, 11, 16, 0.55) 48%, rgba(8, 11, 16, 0.96) 100%),
-      linear-gradient(100deg, rgba(8, 11, 16, 0.94) 0%, rgba(8, 11, 16, 0.6) 48%, rgba(8, 11, 16, 0.2) 100%),
+      linear-gradient(180deg, rgba(10, 15, 22, 0.16) 0%, rgba(10, 15, 22, 0.5) 48%, rgba(10, 15, 22, 0.95) 100%),
+      linear-gradient(100deg, rgba(10, 15, 22, 0.92) 0%, rgba(10, 15, 22, 0.58) 48%, rgba(10, 15, 22, 0.16) 100%),
       url('/images/backgrounds/stadium-night.svg');
     background-size: cover;
     background-position: center;
@@ -172,7 +368,7 @@
 
   .pitch-banner {
     background-image:
-      linear-gradient(180deg, rgba(8, 11, 16, 0.32) 0%, rgba(8, 11, 16, 0.9) 100%),
+      linear-gradient(180deg, rgba(10, 15, 22, 0.26) 0%, rgba(10, 15, 22, 0.88) 100%),
       url('/images/backgrounds/pitch-top.svg');
     background-size: cover;
     background-position: center;
@@ -180,7 +376,7 @@
 
   .tunnel-banner {
     background-image:
-      linear-gradient(180deg, rgba(8, 11, 16, 0.35) 0%, rgba(8, 11, 16, 0.94) 100%),
+      linear-gradient(180deg, rgba(10, 15, 22, 0.3) 0%, rgba(10, 15, 22, 0.92) 100%),
       url('/images/backgrounds/tunnel.svg');
     background-size: cover;
     background-position: center;
@@ -197,14 +393,14 @@
   }
 
   .text-gradient {
-    background: linear-gradient(115deg, #ffffff 6%, #48d597 52%, #4d9eff 100%);
+    background: linear-gradient(115deg, #ffffff 6%, #35e3a0 52%, #5ba7ff 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
   }
 
   .text-gradient-gold {
-    background: linear-gradient(110deg, #fff6d9 0%, #f2c76a 46%, #c8912f 100%);
+    background: linear-gradient(110deg, #fff8e2 0%, #ffd166 46%, #d9a23a 100%);
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -212,8 +408,8 @@
 
   .grid-pattern {
     background-image:
-      linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+      linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
     background-size: 46px 46px;
   }
 
@@ -240,34 +436,34 @@
 
   .pitch {
     background:
-      radial-gradient(120% 80% at 50% 0%, rgba(72, 213, 151, 0.12), transparent 60%),
+      radial-gradient(120% 80% at 50% 0%, rgba(53, 227, 160, 0.16), transparent 60%),
       repeating-linear-gradient(
         0deg,
-        rgba(37, 189, 128, 0.13) 0,
-        rgba(37, 189, 128, 0.13) 46px,
-        rgba(16, 109, 73, 0.16) 46px,
-        rgba(16, 109, 73, 0.16) 92px
+        rgba(37, 189, 128, 0.15) 0,
+        rgba(37, 189, 128, 0.15) 46px,
+        rgba(16, 109, 73, 0.18) 46px,
+        rgba(16, 109, 73, 0.18) 92px
       ),
-      radial-gradient(130% 100% at 50% 0%, #123326 0%, #0a1a13 52%, #060d0a 100%);
+      radial-gradient(130% 100% at 50% 0%, #143a2a 0%, #0b1c14 52%, #070f0b 100%);
     box-shadow:
-      inset 0 0 90px rgba(0, 0, 0, 0.65),
-      inset 0 0 0 1px rgba(72, 213, 151, 0.09);
+      inset 0 0 90px rgba(0, 0, 0, 0.62),
+      inset 0 0 0 1px rgba(53, 227, 160, 0.12);
   }
 
   .pitch-premium {
     background:
-      radial-gradient(120% 70% at 50% -10%, rgba(112, 255, 196, 0.16), transparent 58%),
+      radial-gradient(120% 70% at 50% -10%, rgba(126, 255, 207, 0.2), transparent 58%),
       repeating-linear-gradient(
         0deg,
-        rgba(46, 209, 143, 0.15) 0,
-        rgba(46, 209, 143, 0.15) 44px,
-        rgba(14, 104, 69, 0.19) 44px,
-        rgba(14, 104, 69, 0.19) 88px
+        rgba(46, 209, 143, 0.17) 0,
+        rgba(46, 209, 143, 0.17) 44px,
+        rgba(14, 104, 69, 0.21) 44px,
+        rgba(14, 104, 69, 0.21) 88px
       ),
-      radial-gradient(140% 110% at 50% 0%, #143a2a 0%, #0a1d15 50%, #060e0a 100%);
+      radial-gradient(140% 110% at 50% 0%, #164130 0%, #0b2017 50%, #070f0b 100%);
     box-shadow:
-      inset 0 0 100px rgba(0, 0, 0, 0.7),
-      inset 0 0 0 1px rgba(72, 213, 151, 0.12),
+      inset 0 0 100px rgba(0, 0, 0, 0.68),
+      inset 0 0 0 1px rgba(53, 227, 160, 0.15),
       0 40px 80px -40px rgba(0, 0, 0, 0.9);
   }
 
@@ -328,13 +524,13 @@
   .metal-panel {
     position: relative;
     background:
-      linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 18%),
-      linear-gradient(155deg, #1b2634 0%, #10171f 46%, #080c11 100%);
-    border: 1px solid rgba(120, 145, 170, 0.22);
+      linear-gradient(180deg, rgba(255, 255, 255, 0.085), transparent 18%),
+      linear-gradient(155deg, #22303f 0%, #141d27 46%, #0b1118 100%);
+    border: 1px solid rgba(140, 168, 196, 0.3);
     box-shadow:
-      inset 0 1px 0 rgba(255, 255, 255, 0.09),
+      inset 0 1px 0 rgba(255, 255, 255, 0.11),
       inset 0 -1px 0 rgba(0, 0, 0, 0.5),
-      0 30px 70px -45px rgba(0, 0, 0, 1);
+      0 32px 76px -46px rgba(0, 0, 0, 1);
   }
 
   .metal-panel::after {
@@ -390,9 +586,9 @@
 
   .stadium-lights {
     background:
-      radial-gradient(60% 44% at 12% -4%, rgba(255, 252, 238, 0.22), transparent 60%),
-      radial-gradient(52% 40% at 88% -6%, rgba(210, 235, 255, 0.2), transparent 62%),
-      radial-gradient(80% 60% at 50% 108%, rgba(72, 213, 151, 0.12), transparent 65%);
+      radial-gradient(60% 44% at 12% -4%, rgba(255, 253, 242, 0.28), transparent 60%),
+      radial-gradient(52% 40% at 88% -6%, rgba(216, 238, 255, 0.26), transparent 62%),
+      radial-gradient(80% 60% at 50% 108%, rgba(53, 227, 160, 0.16), transparent 65%);
   }
 
   .light-beam {
@@ -408,18 +604,18 @@
 
   .pitch-3d {
     background:
-      radial-gradient(120% 80% at 50% 0%, rgba(112, 255, 196, 0.16), transparent 58%),
+      radial-gradient(120% 80% at 50% 0%, rgba(126, 255, 207, 0.18), transparent 58%),
       repeating-linear-gradient(
         0deg,
-        rgba(46, 209, 143, 0.17) 0,
-        rgba(46, 209, 143, 0.17) 44px,
-        rgba(14, 104, 69, 0.2) 44px,
-        rgba(14, 104, 69, 0.2) 88px
+        rgba(46, 209, 143, 0.18) 0,
+        rgba(46, 209, 143, 0.18) 44px,
+        rgba(14, 104, 69, 0.22) 44px,
+        rgba(14, 104, 69, 0.22) 88px
       ),
-      radial-gradient(140% 110% at 50% 0%, #143a2a 0%, #0a1d15 50%, #060e0a 100%);
+      radial-gradient(140% 110% at 50% 0%, #164130 0%, #0b2017 50%, #070f0b 100%);
     box-shadow:
-      inset 0 0 120px rgba(0, 0, 0, 0.75),
-      inset 0 0 0 1px rgba(72, 213, 151, 0.12);
+      inset 0 0 120px rgba(0, 0, 0, 0.72),
+      inset 0 0 0 1px rgba(53, 227, 160, 0.16);
   }
 
   .gold-leaf {
@@ -634,6 +830,19 @@
   .result-confetti {
     display: none;
   }
+
+  .section-backdrop__beam {
+    display: none;
+  }
+
+  .section-backdrop__texture {
+    opacity: 0.12;
+  }
+}
+
+[data-effects='low'] .section-backdrop__beam,
+[data-effects='low'] .section-backdrop__texture {
+  display: none;
 }
 
 [data-effects='low'] .cover-spark,
@@ -654,20 +863,20 @@
 
 @layer base {
   :focus-visible {
-    outline: 2px solid rgba(72, 213, 151, 0.65);
+    outline: 2px solid rgba(53, 227, 160, 0.75);
     outline-offset: 2px;
   }
 }
 
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(72, 213, 151, 0.5);
+    box-shadow: 0 0 0 0 rgba(53, 227, 160, 0.55);
   }
   70% {
-    box-shadow: 0 0 0 18px rgba(72, 213, 151, 0);
+    box-shadow: 0 0 0 18px rgba(53, 227, 160, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(72, 213, 151, 0);
+    box-shadow: 0 0 0 0 rgba(53, 227, 160, 0);
   }
 }
 

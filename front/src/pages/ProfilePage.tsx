@@ -301,10 +301,10 @@ export default function ProfilePage() {
 
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
-                { icon: Gamepad2, value: formatNumber(totalGames), label: 'Игр', color: '#48d597' },
-                { icon: Trophy, value: formatNumber(wins), label: 'Побед', color: '#f2c76a' },
-                { icon: Star, value: `${Math.round(winRate)}%`, label: 'Win rate', color: '#4d9eff' },
-                { icon: Layers, value: formatNumber(totalCards), label: 'Карточек', color: '#a67af5' },
+                { icon: Gamepad2, value: formatNumber(totalGames), label: 'Игр', color: '#35e3a0' },
+                { icon: Trophy, value: formatNumber(wins), label: 'Побед', color: '#ffd166' },
+                { icon: Star, value: `${Math.round(winRate)}%`, label: 'Win rate', color: '#5ba7ff' },
+                { icon: Layers, value: formatNumber(totalCards), label: 'Карточек', color: '#b18cff' },
               ].map((item) => (
                 <div
                   key={item.label}

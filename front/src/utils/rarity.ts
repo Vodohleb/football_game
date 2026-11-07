@@ -1,3 +1,4 @@
+import { PALETTE } from '@/constants/palette';
 import type { Rarity } from '@/types/api';
 
 export interface RarityStyle {
@@ -16,9 +17,9 @@ export interface RarityStyle {
 }
 
 const SILVER = '#a9b7c6';
-const GOLD = '#f2c76a';
-const PURPLE = '#a67af5';
-const MINT = '#5be3c0';
+const GOLD = PALETTE.gold;
+const PURPLE = PALETTE.purple;
+const MINT = PALETTE.cyan;
 const ROSE = '#ff7aa8';
 
 export const RARITY_STYLES: Record<Rarity, RarityStyle> = {

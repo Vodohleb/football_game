@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 
+import { PALETTE } from '@/constants/palette';
 import { cn } from '@/utils/cn';
 
 interface TopNavItem {
@@ -20,24 +21,24 @@ interface TopNavItem {
 }
 
 const ITEMS: TopNavItem[] = [
-  { to: '/app/games', label: 'Играть', short: 'Play', icon: Gamepad2, accent: '#48d597' },
-  { to: '/app/club/squad', label: 'My Club', short: 'Club', icon: Shield, accent: '#a67af5' },
+  { to: '/app/games', label: 'Играть', short: 'Play', icon: Gamepad2, accent: PALETTE.emerald },
+  { to: '/app/club/squad', label: 'My Club', short: 'Club', icon: Shield, accent: PALETTE.purple },
   {
     to: '/app/club/collection',
     label: 'Коллекция',
     short: 'Cards',
     icon: Sparkles,
-    accent: '#5be3c0',
+    accent: PALETTE.cyan,
   },
-  { to: '/app/shop/packs', label: 'Паки', short: 'Packs', icon: ShoppingBag, accent: '#f2c76a' },
+  { to: '/app/shop/packs', label: 'Паки', short: 'Packs', icon: ShoppingBag, accent: PALETTE.gold },
   {
     to: '/app/competitions',
     label: 'Competitions',
     short: 'PvP',
     icon: Swords,
-    accent: '#4d9eff',
+    accent: PALETTE.blue,
   },
-  { to: '/app/leaderboard', label: 'Рейтинг', short: 'Rank', icon: Trophy, accent: '#f2c76a' },
+  { to: '/app/leaderboard', label: 'Рейтинг', short: 'Rank', icon: Trophy, accent: PALETTE.gold },
 ];
 
 export function AppTopNav() {

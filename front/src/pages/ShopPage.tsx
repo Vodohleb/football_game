@@ -79,7 +79,7 @@ function ProbabilityRow({ probability }: { probability: PackProbability }) {
           className="h-full rounded-full"
           style={{
             width: `${Math.min(100, probability.probability)}%`,
-            background: 'linear-gradient(90deg, #20a974, #42d392)',
+            background: 'linear-gradient(90deg, #16b982, #42d392)',
           }}
         />
       </div>

@@ -25,15 +25,15 @@ const CARD_TONES: Record<
   { shell: string; surface: string; edge: string; ink: string; glow: string }
 > = {
   gold: {
-    shell: 'border-[#f2c76a]/80',
+    shell: 'border-[#ffd166]/80',
     surface:
-      'linear-gradient(155deg, #fff4d2 0%, #f2c76a 38%, #b47c1d 78%, #6d470c 100%)',
+      'linear-gradient(155deg, #fff4d2 0%, #ffd166 38%, #b47c1d 78%, #6d470c 100%)',
     edge: 'rgba(255,246,214,0.9)',
     ink: 'rgba(62,39,2,0.78)',
     glow: '0 18px 45px -18px rgba(242,199,106,0.9)',
   },
   emerald: {
-    shell: 'border-[#48d597]/55',
+    shell: 'border-[#35e3a0]/55',
     surface:
       'linear-gradient(155deg, #6df0b9 0%, #2fa378 38%, #13563f 78%, #061d15 100%)',
     edge: 'rgba(155,255,214,0.8)',
@@ -41,17 +41,17 @@ const CARD_TONES: Record<
     glow: '0 18px 40px -22px rgba(72,213,151,0.8)',
   },
   blue: {
-    shell: 'border-[#4d9eff]/55',
+    shell: 'border-[#5ba7ff]/55',
     surface:
-      'linear-gradient(155deg, #bcdcff 0%, #4d9eff 38%, #1d4f92 78%, #071b33 100%)',
+      'linear-gradient(155deg, #bcdcff 0%, #5ba7ff 38%, #1d4f92 78%, #071b33 100%)',
     edge: 'rgba(188,220,255,0.85)',
     ink: 'rgba(5,20,40,0.82)',
     glow: '0 18px 40px -22px rgba(77,158,255,0.85)',
   },
   cyan: {
-    shell: 'border-[#5be3c0]/55',
+    shell: 'border-[#57edcb]/55',
     surface:
-      'linear-gradient(155deg, #d9fff5 0%, #5be3c0 34%, #1c8c74 72%, #06231c 100%)',
+      'linear-gradient(155deg, #d9fff5 0%, #57edcb 34%, #1c8c74 72%, #06231c 100%)',
     edge: 'rgba(217,255,245,0.8)',
     ink: 'rgba(3,30,24,0.8)',
     glow: '0 18px 40px -22px rgba(91,227,192,0.8)',
@@ -314,7 +314,7 @@ function PenaltyScene({ accent }: { accent: string }) {
         <div className="absolute right-0 top-0 h-4 w-4 border-r-2 border-t-2 border-[#ffb3b3]/80" />
         <div className="absolute bottom-0 left-0 h-4 w-4 border-b-2 border-l-2 border-[#ffb3b3]/80" />
         <div className="absolute bottom-0 right-0 h-4 w-4 border-b-2 border-r-2 border-[#ffb3b3]/80" />
-        <div className="absolute inset-0 rounded-full bg-[#ef626b]/10 blur-md" />
+        <div className="absolute inset-0 rounded-full bg-[#ff6d79]/10 blur-md" />
         <span className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#ffd6d6] shadow-[0_0_16px_rgba(255,214,214,0.9)]" />
       </div>
       <div className="absolute inset-0" style={parallax(7)}>
@@ -430,7 +430,7 @@ function HigherLowerScene({ accent }: { accent: string }) {
             <path d="M12 19V5M6 11l6-6 6 6" />
           </svg>
         </div>
-        <div className="cover-arrow-down absolute right-[8%] top-[44%] text-[#ef626b]">
+        <div className="cover-arrow-down absolute right-[8%] top-[44%] text-[#ff6d79]">
           <svg viewBox="0 0 24 24" className="h-[4.2cqw] w-[4.2cqw]" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
             <path d="M12 5v14M6 13l6 6 6-6" />
           </svg>
@@ -438,7 +438,7 @@ function HigherLowerScene({ accent }: { accent: string }) {
         <div className="cover-reveal absolute right-[42%] top-[22%] rounded-full border border-[#7dffc8]/40 bg-black/45 px-[1.3%] py-[0.5%] text-[1.5cqw] font-bold uppercase tracking-[0.16em] text-[#7dffc8]/90 backdrop-blur">
           Higher
         </div>
-        <div className="cover-reveal absolute right-[5%] top-[46%] rounded-full border border-[#ef626b]/40 bg-black/45 px-[1.3%] py-[0.5%] text-[1.5cqw] font-bold uppercase tracking-[0.16em] text-[#ef626b]/90 backdrop-blur">
+        <div className="cover-reveal absolute right-[5%] top-[46%] rounded-full border border-[#ff6d79]/40 bg-black/45 px-[1.3%] py-[0.5%] text-[1.5cqw] font-bold uppercase tracking-[0.16em] text-[#ff6d79]/90 backdrop-blur">
           Lower
         </div>
       </div>
@@ -468,11 +468,11 @@ function MysteryScene({ accent }: { accent: string }) {
               <div className="cover-pixels absolute inset-0 opacity-70" />
               <div className="absolute inset-0 bg-[#03171a]/60" />
               <span
-                className="absolute inset-x-0 h-px bg-[#5be3c0]/80 shadow-[0_0_18px_rgba(91,227,192,0.9)]"
+                className="absolute inset-x-0 h-px bg-[#57edcb]/80 shadow-[0_0_18px_rgba(91,227,192,0.9)]"
                 style={{ top: '44%' }}
               />
               <div className="absolute inset-0 flex items-center justify-center">
-                <span className="select-none font-display text-[9cqw] font-extrabold leading-none text-[#5be3c0]/50">
+                <span className="select-none font-display text-[9cqw] font-extrabold leading-none text-[#57edcb]/50">
                   ?
                 </span>
               </div>
@@ -483,10 +483,10 @@ function MysteryScene({ accent }: { accent: string }) {
                 </svg>
               </div>
             </div>
-            <span className="absolute -left-[7%] -top-[3%] h-4 w-4 border-l-2 border-t-2 border-[#5be3c0]/70" />
-            <span className="absolute -right-[4%] -top-[3%] h-4 w-4 border-r-2 border-t-2 border-[#5be3c0]/70" />
-            <span className="absolute -bottom-[3%] -left-[7%] h-4 w-4 border-b-2 border-l-2 border-[#5be3c0]/70" />
-            <span className="absolute -bottom-[3%] -right-[4%] h-4 w-4 border-b-2 border-r-2 border-[#5be3c0]/70" />
+            <span className="absolute -left-[7%] -top-[3%] h-4 w-4 border-l-2 border-t-2 border-[#57edcb]/70" />
+            <span className="absolute -right-[4%] -top-[3%] h-4 w-4 border-r-2 border-t-2 border-[#57edcb]/70" />
+            <span className="absolute -bottom-[3%] -left-[7%] h-4 w-4 border-b-2 border-l-2 border-[#57edcb]/70" />
+            <span className="absolute -bottom-[3%] -right-[4%] h-4 w-4 border-b-2 border-r-2 border-[#57edcb]/70" />
           </div>
         </div>
       </div>

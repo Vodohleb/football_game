@@ -75,7 +75,7 @@ const QUICK_LINKS = [
     text: '6 режимов на знания и реакцию',
     kicker: 'PLAY',
     icon: Play,
-    accent: '#48d597',
+    accent: '#35e3a0',
     background: 'pitch-banner',
   },
   {
@@ -84,7 +84,7 @@ const QUICK_LINKS = [
     text: 'Состав, схема и общий рейтинг',
     kicker: 'CLUB',
     icon: Shield,
-    accent: '#a67af5',
+    accent: '#b18cff',
     background: 'tunnel-banner',
   },
   {
@@ -93,7 +93,7 @@ const QUICK_LINKS = [
     text: 'Все карточки клуба в одном месте',
     kicker: 'COLLECTION',
     icon: Sparkles,
-    accent: '#5be3c0',
+    accent: '#57edcb',
     background: 'hero-stadium',
   },
   {
@@ -102,7 +102,7 @@ const QUICK_LINKS = [
     text: 'Новые футболисты каждый день',
     kicker: 'PACKS',
     icon: ShoppingBag,
-    accent: '#f2c76a',
+    accent: '#ffd166',
     background: 'hero-stadium',
   },
   {
@@ -111,7 +111,7 @@ const QUICK_LINKS = [
     text: 'PvP-дуэли 1×1 в реальном времени',
     kicker: 'PVP',
     icon: Swords,
-    accent: '#4d9eff',
+    accent: '#5ba7ff',
     background: 'pitch-banner',
   },
 ];
@@ -247,10 +247,10 @@ export default function DashboardPage() {
 
             <motion.div variants={fadeUp} className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
-                { icon: Coins, value: formatNumber(me?.wallet?.balance), label: 'Монеты', color: '#f2c76a' },
-                { icon: Trophy, value: formatNumber(myRating?.global_rating), label: 'Рейтинг', color: '#4d9eff' },
-                { icon: Target, value: formatNumber(profile?.total_games), label: 'Игр', color: '#48d597' },
-                { icon: Sparkles, value: formatPercent(winRate * 100), label: 'Win rate', color: '#a67af5' },
+                { icon: Coins, value: formatNumber(me?.wallet?.balance), label: 'Монеты', color: '#ffd166' },
+                { icon: Trophy, value: formatNumber(myRating?.global_rating), label: 'Рейтинг', color: '#5ba7ff' },
+                { icon: Target, value: formatNumber(profile?.total_games), label: 'Игр', color: '#35e3a0' },
+                { icon: Sparkles, value: formatPercent(winRate * 100), label: 'Win rate', color: '#b18cff' },
               ].map((item) => (
                 <div
                   key={item.label}

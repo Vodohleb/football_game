@@ -15,6 +15,7 @@ import { useNavigate } from 'react-router-dom';
 
 import { AnimatedNumber } from '@/components/ui/AnimatedNumber';
 import { Button } from '@/components/ui/Button';
+import { PALETTE } from '@/constants/palette';
 import { playSfx } from '@/services/soundService';
 import { useAuthStore } from '@/stores/authStore';
 import { useGameStore } from '@/stores/gameStore';
@@ -34,7 +35,13 @@ interface GameResultPanelProps {
   children?: ReactNode;
 }
 
-const CONFETTI_COLORS = ['#48d597', '#f2c76a', '#4d9eff', '#a67af5', '#5be3c0'];
+const CONFETTI_COLORS = [
+  PALETTE.emerald,
+  PALETTE.gold,
+  PALETTE.blue,
+  PALETTE.purple,
+  PALETTE.cyan,
+];
 
 const CONFETTI = Array.from({ length: 18 }, (_, index) => ({
   left: `${4 + ((index * 37) % 92)}%`,

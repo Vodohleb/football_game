@@ -45,28 +45,28 @@ const CATEGORIES: Record<
     label: 'Игры',
     short: 'Сыграно игр',
     icon: Gamepad2,
-    accent: '#48d597',
+    accent: '#35e3a0',
     surface: 'linear-gradient(145deg, rgba(72,213,151,0.16), rgba(0,0,0,0.25))',
   },
   score: {
     label: 'Очки',
     short: 'Набрано очков',
     icon: Target,
-    accent: '#4d9eff',
+    accent: '#5ba7ff',
     surface: 'linear-gradient(145deg, rgba(77,158,255,0.16), rgba(0,0,0,0.25))',
   },
   packs: {
     label: 'Паки',
     short: 'Открыто паков',
     icon: PackageOpen,
-    accent: '#f2c76a',
+    accent: '#ffd166',
     surface: 'linear-gradient(145deg, rgba(242,199,106,0.16), rgba(0,0,0,0.25))',
   },
   pvp: {
     label: 'PvP',
     short: 'Победы в PvP',
     icon: Trophy,
-    accent: '#a67af5',
+    accent: '#b18cff',
     surface: 'linear-gradient(145deg, rgba(166,122,245,0.18), rgba(0,0,0,0.25))',
   },
 };
@@ -125,7 +125,7 @@ function AchievementCard({
         <span
           className="flex h-12 w-12 items-center justify-center rounded-2xl border"
           style={{
-            color: isUnlocked ? '#f2c76a' : config.accent,
+            color: isUnlocked ? '#ffd166' : config.accent,
             borderColor: isUnlocked ? 'rgba(242,199,106,0.35)' : `${config.accent}33`,
             background: isUnlocked
               ? 'linear-gradient(145deg, rgba(242,199,106,0.2), rgba(0,0,0,0.25))'
@@ -335,19 +335,19 @@ export default function AchievementsPage() {
                   icon: CheckCircle2,
                   value: `${unlocked.size} / ${achievements.length}`,
                   label: 'Открыто',
-                  color: '#48d597',
+                  color: '#35e3a0',
                 },
                 {
                   icon: Coins,
                   value: formatNumber(earnedCoins),
                   label: 'Монет',
-                  color: '#f2c76a',
+                  color: '#ffd166',
                 },
                 {
                   icon: Sparkles,
                   value: formatNumber(earnedXp),
                   label: 'XP',
-                  color: '#a67af5',
+                  color: '#b18cff',
                 },
               ].map((item) => (
                 <div
@@ -370,7 +370,7 @@ export default function AchievementsPage() {
             <div
               className="relative flex h-36 w-36 items-center justify-center rounded-full p-1.5"
               style={{
-                background: `conic-gradient(#f2c76a ${completion}%, rgba(255,255,255,0.08) 0)`,
+                background: `conic-gradient(#ffd166 ${completion}%, rgba(255,255,255,0.08) 0)`,
               }}
             >
               <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-white/10 bg-bg-primary/90 backdrop-blur">

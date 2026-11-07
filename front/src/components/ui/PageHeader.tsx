@@ -30,11 +30,11 @@ export function PageHeader({
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl font-extrabold text-text-primary sm:text-3xl">
+        <h1 className="text-3xl font-extrabold leading-tight text-text-primary sm:text-4xl">
           {title}
         </h1>
         {subtitle && (
-          <p className="mt-1.5 max-w-2xl text-sm text-text-secondary">
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-text-secondary sm:text-[15px]">
             {subtitle}
           </p>
         )}

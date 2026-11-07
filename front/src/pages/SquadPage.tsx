@@ -352,7 +352,7 @@ export default function SquadPage() {
             <div
               className="relative flex h-32 w-32 items-center justify-center rounded-full p-1.5"
               style={{
-                background: `conic-gradient(#48d597 ${filledPercent}%, rgba(255,255,255,0.08) 0)`,
+                background: `conic-gradient(#35e3a0 ${filledPercent}%, rgba(255,255,255,0.08) 0)`,
               }}
             >
               <div className="flex h-full w-full flex-col items-center justify-center rounded-full border border-white/10 bg-bg-primary/90 backdrop-blur">

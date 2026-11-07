@@ -7,6 +7,7 @@ import { useLocation, useOutlet } from 'react-router-dom';
 import { Header } from '@/components/layout/Header';
 import { MobileDrawer } from '@/components/layout/MobileDrawer';
 import { MobileNav } from '@/components/layout/MobileNav';
+import { SectionBackdrop } from '@/components/layout/SectionBackdrop';
 import { AchievementWatcher } from '@/components/feedback/AchievementWatcher';
 import { LoadingScreen } from '@/components/feedback/LoadingScreen';
 import { Button } from '@/components/ui/Button';
@@ -65,9 +66,8 @@ export function AppLayout() {
   }
 
   return (
-    <div className="app-ambient relative min-h-screen">
-      <div className="pointer-events-none fixed inset-0 -z-10 grid-pattern opacity-20" />
-      <div className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-[420px] stadium-lights opacity-40" />
+    <div className="relative min-h-screen">
+      <SectionBackdrop />
       <Header />
       <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-5 sm:px-5 lg:px-8 lg:pb-10">
         <AnimatePresence mode="wait" initial={false}>

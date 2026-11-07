@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { motion } from 'framer-motion';
 import {
   CalendarDays,
@@ -54,22 +54,22 @@ const EVENT_CONFIG: Record<
   PLAY_GAME: {
     label: 'Игры',
     icon: Gamepad2,
-    accent: '#48d597',
+    accent: '#35e3a0',
   },
   SCORE_POINTS: {
     label: 'Очки',
     icon: Target,
-    accent: '#4d9eff',
+    accent: '#5ba7ff',
   },
   OPEN_PACK: {
     label: 'Паки',
     icon: PackageOpen,
-    accent: '#f2c76a',
+    accent: '#ffd166',
   },
   WIN_GAME: {
     label: 'Победы',
     icon: Trophy,
-    accent: '#a67af5',
+    accent: '#b18cff',
   },
 };
 
@@ -78,7 +78,7 @@ function configFor(eventType: string) {
     EVENT_CONFIG[eventType] ?? {
       label: 'Прогресс',
       icon: Sparkles,
-      accent: '#48d597',
+      accent: '#35e3a0',
     }
   );
 }

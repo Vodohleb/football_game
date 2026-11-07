@@ -34,7 +34,7 @@ const MODES = [
     description:
       'Пять раундов пенальти против живого соперника. Каждый выбирает сектор, вратарь решает исход.',
     icon: 'pvp_penalty',
-    accent: '#ef626b',
+    accent: '#ff6d79',
     secondary: '#9c2f3c',
     surface:
       'radial-gradient(120% 90% at 50% 0%, rgba(239,98,107,0.3), transparent 62%), linear-gradient(155deg, #3b151d 0%, #1b0e13 48%, #0b090d 100%)',
@@ -47,7 +47,7 @@ const MODES = [
     description:
       'Пять вопросов о клубах футболистов. Отвечайте быстрее и точнее соперника.',
     icon: 'pvp_quiz',
-    accent: '#4d9eff',
+    accent: '#5ba7ff',
     secondary: '#2658a8',
     surface:
       'radial-gradient(120% 90% at 50% 0%, rgba(77,158,255,0.3), transparent 62%), linear-gradient(155deg, #101d38 0%, #0b1526 48%, #080b12 100%)',
@@ -57,7 +57,7 @@ const MODES = [
 ];
 
 const PODIUM = [
-  { label: 'Чемпион', color: '#f2c76a', icon: Trophy },
+  { label: 'Чемпион', color: '#ffd166', icon: Trophy },
   { label: 'Серебро', color: '#c0ccd8', icon: Target },
   { label: 'Бронза', color: '#cf9a63', icon: Zap },
 ];
@@ -131,25 +131,25 @@ export default function CompetitionsPage() {
                   icon: Trophy,
                   value: formatNumber(myRating?.global_rating),
                   label: 'Рейтинг',
-                  color: '#4d9eff',
+                  color: '#5ba7ff',
                 },
                 {
                   icon: Swords,
                   value: formatNumber(myRating?.matches_played),
                   label: 'Матчей',
-                  color: '#48d597',
+                  color: '#35e3a0',
                 },
                 {
                   icon: Target,
                   value: `${winRate}%`,
                   label: 'Win rate',
-                  color: '#f2c76a',
+                  color: '#ffd166',
                 },
                 {
                   icon: Zap,
                   value: `#${myRating?.global_rank ?? '—'}`,
                   label: 'Место',
-                  color: '#a67af5',
+                  color: '#b18cff',
                 },
               ].map((item) => (
                 <div
@@ -461,19 +461,19 @@ export default function CompetitionsPage() {
             icon: Users,
             title: 'Матчмейкинг',
             text: 'Поиск соперника по близкому рейтингу через очередь Redis.',
-            color: '#4d9eff',
+            color: '#5ba7ff',
           },
           {
             icon: Copy,
             title: 'Код комнаты',
             text: 'Уникальный код для приглашения друга: без поиска и ожидания.',
-            color: '#a67af5',
+            color: '#b18cff',
           },
           {
             icon: Trophy,
             title: 'ELO-рейтинг',
             text: `${formatNumber(myRating?.matches_played ?? 0)} сыгранных PvP-матчей.`,
-            color: '#f2c76a',
+            color: '#ffd166',
           },
         ].map((item) => (
           <div key={item.title} className="premium-panel rounded-2xl p-4">

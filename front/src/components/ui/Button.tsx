@@ -15,16 +15,16 @@ export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary:
-    'bg-accent-primary text-bg-primary hover:bg-[#5be3a5] active:bg-accent-secondary shadow-lg shadow-accent-primary/20',
+    'bg-accent-primary text-text-inverse hover:bg-[#5ff0b4] active:bg-accent-secondary shadow-lg shadow-accent-primary/25',
   secondary:
-    'bg-bg-hover text-text-primary border border-border hover:border-[#3a4b5e] hover:bg-[#263442]',
+    'bg-bg-elevated text-text-primary border border-border-strong hover:border-[#5a718c] hover:bg-bg-hover',
   ghost:
-    'bg-transparent text-text-secondary hover:bg-bg-hover hover:text-text-primary',
+    'bg-transparent text-text-secondary hover:bg-white/[0.06] hover:text-white',
   danger:
-    'bg-red text-white hover:bg-[#ff7a7a] shadow-lg shadow-red/20',
-  gold: 'bg-gold text-[#2a1d00] hover:bg-[#ffd77a] shadow-lg shadow-gold/20',
+    'bg-red text-[#2a0508] hover:bg-[#ff8b95] shadow-lg shadow-red/25',
+  gold: 'bg-gold text-[#241a00] hover:bg-[#ffdd8a] shadow-lg shadow-gold/25',
   outline:
-    'bg-transparent border border-accent-primary/50 text-accent-primary hover:bg-accent-primary/10',
+    'bg-transparent border border-accent-primary/60 text-accent-primary hover:bg-accent-primary/10 hover:border-accent-primary',
 };
 
 const SIZES: Record<ButtonSize, string> = {

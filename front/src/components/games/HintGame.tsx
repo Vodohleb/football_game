@@ -70,10 +70,10 @@ function MysterySilhouette({
         style={{ opacity: 0.65 - level * 0.35 }}
       />
       <span
-        className="pointer-events-none absolute inset-x-0 h-px bg-[#5be3c0]/80 shadow-[0_0_18px_rgba(91,227,192,0.9)]"
+        className="pointer-events-none absolute inset-x-0 h-px bg-[#57edcb]/80 shadow-[0_0_18px_rgba(91,227,192,0.9)]"
         style={{ top: `${18 + level * 54}%` }}
       />
-      <span className="relative mt-1 rounded-full border border-[#5be3c0]/30 bg-black/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#5be3c0]/80">
+      <span className="relative mt-1 rounded-full border border-[#57edcb]/30 bg-black/50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-[0.2em] text-[#57edcb]/80">
         {revealed} / {total} hints
       </span>
     </div>
@@ -396,7 +396,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
             className="relative overflow-hidden rounded-3xl border border-cyan-500/25 bg-gradient-to-br from-cyan-950/60 via-bg-card to-bg-secondary p-6 text-center"
           >
             <div className="pointer-events-none absolute inset-0 grid-pattern opacity-30" />
-            <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-40 -translate-x-1/2 rounded-full bg-[#5be3c0]/15 blur-3xl" />
+            <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-40 -translate-x-1/2 rounded-full bg-[#57edcb]/15 blur-3xl" />
             <div className="relative">
               <MysterySilhouette
                 revealed={game?.hints_revealed ?? 1}
@@ -414,7 +414,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
                 key={`${latestHint}-${game?.hints_revealed}`}
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="relative mx-auto mt-3 max-w-md rounded-xl border border-[#5be3c0]/20 bg-black/30 px-3 py-2 text-sm text-text-secondary"
+                className="relative mx-auto mt-3 max-w-md rounded-xl border border-[#57edcb]/20 bg-black/30 px-3 py-2 text-sm text-text-secondary"
               >
                 {latestHint}
               </motion.p>
@@ -476,7 +476,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
                     className="h-1 flex-1 origin-left rounded-full"
                     style={{
                       background: active
-                        ? 'linear-gradient(90deg, #4d9eff, #8fc4ff)'
+                        ? 'linear-gradient(90deg, #5ba7ff, #8fc4ff)'
                         : 'rgba(255,255,255,0.12)',
                     }}
                   />

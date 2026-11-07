@@ -42,7 +42,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             className={cn(
-              'h-11 w-full rounded-xl border border-border bg-bg-secondary px-3.5 text-sm text-text-primary placeholder:text-text-muted',
+              'h-11 w-full rounded-xl border border-border-strong bg-bg-secondary px-3.5 text-sm text-text-primary placeholder:text-text-muted',
               'transition-colors outline-none focus:border-accent-primary/70 focus:ring-2 focus:ring-accent-primary/15',
               'disabled:cursor-not-allowed disabled:opacity-60',
               Boolean(leftIcon) && 'pl-10',
@@ -88,7 +88,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
           id={selectId}
           ref={ref}
           className={cn(
-            'h-11 w-full appearance-none rounded-xl border border-border bg-bg-secondary px-3.5 text-sm text-text-primary',
+            'h-11 w-full appearance-none rounded-xl border border-border-strong bg-bg-secondary px-3.5 text-sm text-text-primary',
             'outline-none transition-colors focus:border-accent-primary/70 focus:ring-2 focus:ring-accent-primary/15',
             error && 'border-red/70',
             className,

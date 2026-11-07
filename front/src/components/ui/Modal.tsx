@@ -87,7 +87,7 @@ export function Modal({
             aria-label={title ?? 'Диалог'}
             tabIndex={-1}
             className={cn(
-              'relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border bg-bg-secondary shadow-2xl outline-none sm:rounded-3xl',
+              'relative z-10 max-h-[92vh] w-full overflow-y-auto rounded-t-3xl border border-border-strong bg-bg-secondary shadow-2xl outline-none sm:rounded-3xl',
               SIZES[size],
               className,
             )}
