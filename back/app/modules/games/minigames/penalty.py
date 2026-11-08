@@ -16,6 +16,11 @@ from app.modules.games.minigames.penalty_logic import (
 )
 from app.modules.games.models import GameSession
 
+KEEPER_ZONES = 3
+KEEPER_GUESS_BONUS = 40
+STREAK_STEP_BONUS = 25
+PERFECT_BONUS = 500
+
 
 def _random_unit() -> float:
     return secrets.randbelow(1000) / 1000
@@ -57,6 +62,10 @@ class PenaltyGame(BaseMiniGame):
             "max_shots": MAX_SHOTS,
             "goals": 0,
             "saves": 0,
+            "streak": 0,
+            "best_streak": 0,
+            "keeper_guesses": 0,
+            "keeper_guesses_correct": 0,
             "score": 0,
             "log": [],
             "finished": False,
@@ -86,6 +95,18 @@ class PenaltyGame(BaseMiniGame):
                 code="INVALID_SECTOR",
             )
 
+        keeper_guess = payload.get("keeper_guess")
+        if keeper_guess is not None and (
+            isinstance(keeper_guess, bool)
+            or not isinstance(keeper_guess, int)
+            or keeper_guess < 0
+            or keeper_guess >= KEEPER_ZONES
+        ):
+            raise BadRequestError(
+                "keeper_guess must be 0 (left), 1 (centre) or 2 (right)",
+                code="INVALID_KEEPER_GUESS",
+            )
+
         state = dict(session.state)
         if state.get("finished"):
             return ActionOutcome(state=state, finished=True)
@@ -109,17 +130,34 @@ class PenaltyGame(BaseMiniGame):
         )
 
         goal = sector != keeper_sector
+        keeper_zone = keeper_sector % KEEPER_ZONES
+        keeper_guess_correct = (
+            keeper_guess is not None and keeper_guess == keeper_zone
+        )
         shots = int(state["shots"]) + 1
         goals = int(state["goals"]) + (1 if goal else 0)
+        streak = int(state.get("streak", 0)) + 1 if goal else 0
+        best_streak = max(int(state.get("best_streak", 0)), streak)
         history.append(
             {
                 "shot": shots,
                 "sector": sector,
                 "keeper_sector": keeper_sector,
+                "keeper_zone": keeper_zone,
+                "keeper_guess": keeper_guess,
+                "keeper_guess_correct": keeper_guess_correct,
                 "goal": goal,
+                "streak": streak,
                 "keeper_read": keeper_read,
             }
         )
+
+        score = int(state.get("score", 0))
+        if goal:
+            goal_points = 100 + max(0, streak - 1) * STREAK_STEP_BONUS
+            score += goal_points
+        if keeper_guess_correct:
+            score += KEEPER_GUESS_BONUS
 
         state["difficulty"] = difficulty
         state["difficulty_label"] = profile.label
@@ -127,12 +165,22 @@ class PenaltyGame(BaseMiniGame):
         state["shots"] = shots
         state["goals"] = goals
         state["saves"] = shots - goals
+        state["streak"] = streak
+        state["best_streak"] = best_streak
+        if keeper_guess is not None:
+            state["keeper_guesses"] = int(
+                state.get("keeper_guesses", 0)
+            ) + 1
+        if keeper_guess_correct:
+            state["keeper_guesses_correct"] = int(
+                state.get("keeper_guesses_correct", 0)
+            ) + 1
         state["log"] = history
-        state["score"] = goals * 100
+        state["score"] = score
 
         if shots >= int(state["max_shots"]):
             if goals == MAX_SHOTS:
-                state["score"] = goals * 100 + 500
+                state["score"] = int(state["score"]) + PERFECT_BONUS
             state["finished"] = True
 
         return ActionOutcome(
@@ -148,6 +196,16 @@ class PenaltyGame(BaseMiniGame):
         public["saves"] = shots - goals
         public["accuracy"] = (
             round(goals / shots * 100, 1) if shots else 0.0
+        )
+        public["keeper_guess_accuracy"] = (
+            round(
+                int(public.get("keeper_guesses_correct", 0))
+                / int(public.get("keeper_guesses", 1))
+                * 100,
+                1,
+            )
+            if int(public.get("keeper_guesses", 0))
+            else 0.0
         )
         return public
 
@@ -173,5 +231,21 @@ class PenaltyGame(BaseMiniGame):
                 difficulty
             ].label,
             "keeper_speed": DIFFICULTY_PROFILES[difficulty].reaction,
+            "streak": state.get("streak", 0),
+            "best_streak": state.get("best_streak", 0),
+            "keeper_guesses": state.get("keeper_guesses", 0),
+            "keeper_guesses_correct": state.get(
+                "keeper_guesses_correct", 0
+            ),
+            "keeper_guess_accuracy": (
+                round(
+                    int(state.get("keeper_guesses_correct", 0))
+                    / int(state.get("keeper_guesses", 1))
+                    * 100,
+                    1,
+                )
+                if int(state.get("keeper_guesses", 0))
+                else 0.0
+            ),
             "log": state.get("log", []),
         }

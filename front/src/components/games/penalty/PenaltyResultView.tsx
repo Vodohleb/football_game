@@ -17,6 +17,9 @@ interface PenaltyResultViewProps {
   goals: number;
   saves: number;
   accuracy: number;
+  bestStreak: number;
+  keeperGuesses: number;
+  keeperGuessesCorrect: number;
   starting: boolean;
   onReplay: () => void;
   onChangeDifficulty: () => void;
@@ -29,6 +32,9 @@ export function PenaltyResultView({
   goals,
   saves,
   accuracy,
+  bestStreak,
+  keeperGuesses,
+  keeperGuessesCorrect,
   starting,
   onReplay,
   onChangeDifficulty,
@@ -132,6 +138,33 @@ export function PenaltyResultView({
               </p>
               <p className="text-[10px] uppercase tracking-wide text-text-muted">
                 Точность
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-3 gap-2 text-center">
+            <div className="rounded-xl border border-gold/25 bg-gold/10 py-2.5">
+              <p className="font-display text-2xl font-extrabold text-gold">
+                {bestStreak}
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Лучшая серия
+              </p>
+            </div>
+            <div className="rounded-xl border border-purple/25 bg-purple/10 py-2.5">
+              <p className="font-display text-2xl font-extrabold text-purple">
+                {keeperGuessesCorrect}/{keeperGuesses}
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Прогнозы вратаря
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-bg-secondary py-2.5">
+              <p className="font-display text-2xl font-extrabold text-text-primary">
+                {keeperGuesses ? Math.round((keeperGuessesCorrect / keeperGuesses) * 100) : 0}%
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Точность прогнозов
               </p>
             </div>
           </div>

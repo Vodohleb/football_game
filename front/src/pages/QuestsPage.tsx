@@ -54,12 +54,12 @@ const EVENT_CONFIG: Record<
   PLAY_GAME: {
     label: 'Игры',
     icon: Gamepad2,
-    accent: '#35e3a0',
+    accent: '#c8ff3d',
   },
   SCORE_POINTS: {
     label: 'Очки',
     icon: Target,
-    accent: '#5ba7ff',
+    accent: '#38d6ff',
   },
   OPEN_PACK: {
     label: 'Паки',
@@ -78,7 +78,7 @@ function configFor(eventType: string) {
     EVENT_CONFIG[eventType] ?? {
       label: 'Прогресс',
       icon: Sparkles,
-      accent: '#35e3a0',
+      accent: '#c8ff3d',
     }
   );
 }

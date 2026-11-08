@@ -10,6 +10,16 @@ from app.modules.games.models import GameSession
 MAX_MISTAKES = 3
 CELLS = 9
 POINTS_PER_CELL = 20
+LINES: tuple[tuple[int, int, int], ...] = (
+    (0, 1, 2),
+    (3, 4, 5),
+    (6, 7, 8),
+    (0, 3, 6),
+    (1, 4, 7),
+    (2, 5, 8),
+    (0, 4, 8),
+    (2, 4, 6),
+)
 
 
 class TikiTakaToeGame(BaseMiniGame):
@@ -47,6 +57,8 @@ class TikiTakaToeGame(BaseMiniGame):
             "score": 0,
             "mistakes": 0,
             "max_mistakes": MAX_MISTAKES,
+            "completed_lines": 0,
+            "lines": [],
             "finished": False,
         }
 
@@ -127,6 +139,13 @@ class TikiTakaToeGame(BaseMiniGame):
         state["filled"] = filled
         state["used_player_ids"] = sorted(used)
         state["score"] = int(state["score"]) + POINTS_PER_CELL
+        completed_lines = [
+            list(line)
+            for line in LINES
+            if all(str(index) in filled for index in line)
+        ]
+        state["lines"] = completed_lines
+        state["completed_lines"] = len(completed_lines)
         if len(filled) >= len(state["cells"]):
             state["finished"] = True
 
@@ -144,6 +163,8 @@ class TikiTakaToeGame(BaseMiniGame):
             "score": state.get("score", 0),
             "mistakes": state.get("mistakes", 0),
             "max_mistakes": state.get("max_mistakes", MAX_MISTAKES),
+            "completed_lines": state.get("completed_lines", 0),
+            "lines": state.get("lines", []),
             "finished": state.get("finished", False),
         }
 
@@ -152,4 +173,6 @@ class TikiTakaToeGame(BaseMiniGame):
             "score": self.final_score(state),
             "filled": state.get("filled", {}),
             "mistakes": state.get("mistakes", 0),
+            "completed_lines": state.get("completed_lines", 0),
+            "lines": state.get("lines", []),
         }

@@ -3,6 +3,7 @@ import {
   ClipboardList,
   Gamepad2,
   LayoutDashboard,
+  Layers3,
   Shield,
   ShoppingBag,
   Swords,
@@ -29,20 +30,23 @@ export const APP_NAV: NavSection[] = [
     title: 'Играть',
     items: [
       { to: '/app/dashboard', label: 'Главная', icon: LayoutDashboard },
-      { to: '/app/games', label: 'Мини-игры', icon: Gamepad2 },
-      { to: '/app/competitions', label: 'Соревнования', icon: Swords },
-      {
-        to: '/app/club/collection',
-        label: 'Мой клуб',
-        icon: Shield,
-      },
+      { to: '/app/games', label: 'Игры', icon: Gamepad2 },
+      { to: '/app/games/draft', label: 'Draft Challenge', icon: Layers3 },
+      { to: '/app/competitions', label: 'PvP', icon: Swords },
       { to: '/app/shop/packs', label: 'Магазин', icon: ShoppingBag },
+    ],
+  },
+  {
+    title: 'Клуб',
+    items: [
+      { to: '/app/club/squad', label: 'My Club', icon: Shield },
+      { to: '/app/club/collection', label: 'Коллекция', icon: Award },
     ],
   },
   {
     title: 'Прогресс',
     items: [
-      { to: '/app/leaderboard', label: 'Рейтинг', icon: Trophy },
+      { to: '/app/leaderboard', label: 'Рейтинги', icon: Trophy },
       { to: '/app/quests', label: 'Задания', icon: ClipboardList },
       { to: '/app/achievements', label: 'Достижения', icon: Award },
     ],

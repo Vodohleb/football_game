@@ -8,9 +8,11 @@ from app.core.exceptions import BadRequestError, NotFoundError
 from app.modules.cards import repository as repo
 from app.modules.cards.models import PlayerCard, UserCard
 from app.modules.cards.schemas import (
+    CardComparison,
     CardDetail,
     CardPlayer,
     CardRead,
+    CardStatComparison,
     CollectionSummary,
     DuplicateGroup,
     UserCardInstance,
@@ -57,15 +59,21 @@ def _validate_rating_range(min_rating: int | None, max_rating: int | None) -> No
 
 
 def build_card_read(card: PlayerCard, player: PlayerCatalog) -> CardRead:
+    """Build the public card contract.
+
+    Card rows keep a historical snapshot of club/league/nationality. Older
+    rows created before that snapshot existed fall back to the player catalog.
+    """
+
     return CardRead(
         id=card.id,
         player_id=card.player_id,
         player_name=player.short_name,
         player_full_name=player.full_name,
-        nationality=player.nationality,
+        nationality=card.nationality_name or player.nationality,
         position=card.position or player.primary_position,
-        club=player.current_club,
-        league=player.league,
+        club=card.club_name or player.current_club,
+        league=card.league_name or player.league,
         card_name=card.card_name,
         rarity=card.rarity,
         overall_rating=card.overall_rating,
@@ -79,7 +87,16 @@ def build_card_read(card: PlayerCard, player: PlayerCatalog) -> CardRead:
         season=card.season,
         is_active=card.is_active,
         created_at=card.created_at,
-        photo_url=player.photo_url,
+        photo_url=card.photo_url or player.photo_url,
+        special_name=card.special_name,
+        card_version=card.card_version,
+        release_date=card.release_date,
+        nationality_code=card.nationality_code,
+        flag_url=card.flag_url,
+        club_short_name=card.club_short_name,
+        league_short_name=card.league_short_name,
+        club_logo_url=card.club_logo_url,
+        league_logo_url=card.league_logo_url,
     )
 
 
@@ -133,6 +150,45 @@ async def get_card(db: AsyncSession, card_id: UUID) -> CardDetail:
         raise NotFoundError("Card not found")
     card, player = row
     return build_card_detail(card, player)
+
+
+STAT_COMPARISON_LABELS: tuple[tuple[str, str], ...] = (
+    ("pace", "PAC"),
+    ("shooting", "SHO"),
+    ("passing", "PAS"),
+    ("dribbling", "DRI"),
+    ("defending", "DEF"),
+    ("physical", "PHY"),
+    ("overall_rating", "OVR"),
+)
+
+
+async def compare_cards(
+    db: AsyncSession, card_a_id: UUID, card_b_id: UUID
+) -> CardComparison:
+    row_a = await repo.get_card_with_player(db, card_a_id)
+    row_b = await repo.get_card_with_player(db, card_b_id)
+    if row_a is None or row_b is None:
+        raise NotFoundError("Card not found")
+
+    card_a = build_card_read(*row_a)
+    card_b = build_card_read(*row_b)
+    deltas = [
+        CardStatComparison(
+            stat=stat,
+            label=label,
+            card_a=int(getattr(card_a, stat)),
+            card_b=int(getattr(card_b, stat)),
+            delta=int(getattr(card_a, stat)) - int(getattr(card_b, stat)),
+        )
+        for stat, label in STAT_COMPARISON_LABELS
+    ]
+    return CardComparison(
+        card_a=card_a,
+        card_b=card_b,
+        overall_delta=card_a.overall_rating - card_b.overall_rating,
+        stat_deltas=deltas,
+    )
 
 
 def build_user_card_read(

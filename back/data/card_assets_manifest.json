@@ -1,0 +1,38 @@
+﻿{
+    "generated_at":  "2026-11-08T21:03:41.954912+00:00",
+    "clubs":  {
+                  "total":  339,
+                  "downloaded":  339,
+                  "missing":  [
+
+                              ]
+              },
+    "flags":  {
+                  "total":  105,
+                  "downloaded":  105,
+                  "missing":  [
+
+                              ]
+              },
+    "leagues":  {
+                    "total":  52,
+                    "downloaded":  47,
+                    "fallback":  [
+                                     "Brack Super League",
+                                     "Liga Cyprus",
+                                     "Metropolitan Division",
+                                     "Norge Kvinner Liga",
+                                     "Schweizer Damen Liga"
+                                 ]
+                },
+    "database":  {
+                     "flags":  105,
+                     "clubs":  339,
+                     "leagues":  52,
+                     "cards":  3077,
+                     "cards_with_all":  3000
+                 },
+    "errors":  [
+
+               ]
+}

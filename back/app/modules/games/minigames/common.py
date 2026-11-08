@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError
 from app.modules.cards.models import PlayerCard
+from app.modules.catalog.countries import nationality_code
 from app.modules.players.models import (
     PlayerCareerEntry,
     PlayerCatalog,
@@ -75,19 +76,29 @@ def card_position(
 def card_snapshot(
     card: PlayerCard, player: PlayerCatalog
 ) -> dict[str, Any]:
+    nationality = card.nationality_name or player.nationality
     return {
         "card_id": str(card.id),
         "card_name": card.card_name,
+        "special_name": card.special_name,
         "player_id": str(player.id),
         "player_name": player.short_name,
         "player_full_name": player.full_name,
-        "nationality": player.nationality,
+        "nationality": nationality,
+        "nationality_code": card.nationality_code or nationality_code(nationality),
+        "flag_url": card.flag_url,
         "position": card_position(card, player),
-        "club": player.current_club,
-        "league": player.league,
+        "club": card.club_name or player.current_club,
+        "club_short_name": card.club_short_name,
+        "club_logo_url": card.club_logo_url,
+        "league": card.league_name or player.league,
+        "league_short_name": card.league_short_name,
+        "league_logo_url": card.league_logo_url,
         "rarity": card.rarity,
         "overall_rating": card.overall_rating,
-        "photo_url": player.photo_url,
+        "photo_url": card.photo_url or player.photo_url,
+        "card_version": card.card_version,
+        "release_date": card.release_date.isoformat() if card.release_date else None,
         "stats": {
             "pace": card.pace,
             "shooting": card.shooting,

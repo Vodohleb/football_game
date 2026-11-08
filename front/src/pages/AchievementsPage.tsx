@@ -45,14 +45,14 @@ const CATEGORIES: Record<
     label: 'Игры',
     short: 'Сыграно игр',
     icon: Gamepad2,
-    accent: '#35e3a0',
+    accent: '#c8ff3d',
     surface: 'linear-gradient(145deg, rgba(72,213,151,0.16), rgba(0,0,0,0.25))',
   },
   score: {
     label: 'Очки',
     short: 'Набрано очков',
     icon: Target,
-    accent: '#5ba7ff',
+    accent: '#38d6ff',
     surface: 'linear-gradient(145deg, rgba(77,158,255,0.16), rgba(0,0,0,0.25))',
   },
   packs: {
@@ -335,7 +335,7 @@ export default function AchievementsPage() {
                   icon: CheckCircle2,
                   value: `${unlocked.size} / ${achievements.length}`,
                   label: 'Открыто',
-                  color: '#35e3a0',
+                  color: '#c8ff3d',
                 },
                 {
                   icon: Coins,

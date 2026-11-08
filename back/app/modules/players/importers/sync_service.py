@@ -174,9 +174,9 @@ async def sync_players(
 
     players = list((await db.execute(select(PlayerCatalog))).scalars().all())
     by_external: dict[tuple[str, str], PlayerCatalog] = {}
-    for player in players:
-        for provider, external_id in (player.external_ids or {}).items():
-            by_external[(provider, external_id)] = player
+    for catalog_player in players:
+        for provider, external_id in (catalog_player.external_ids or {}).items():
+            by_external[(provider, external_id)] = catalog_player
 
     try:
         for page in range(1, pages + 1):

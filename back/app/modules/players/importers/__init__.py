@@ -5,6 +5,8 @@ Usage:
         report = await sync_players(db, importer, pages=1)
 """
 
+from typing import Any
+
 from app.modules.players.importers.api_football_importer import (
     ApiFootballImporter,
 )
@@ -24,7 +26,7 @@ IMPORTERS: dict[str, type[BasePlayerImporter]] = {
 }
 
 
-def get_importer(provider: str, **kwargs: object) -> BasePlayerImporter:
+def get_importer(provider: str, **kwargs: Any) -> BasePlayerImporter:
     try:
         importer_class = IMPORTERS[provider]
     except KeyError as exc:

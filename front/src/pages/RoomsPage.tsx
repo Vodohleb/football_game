@@ -34,7 +34,7 @@ const GAME_COPY: Record<
   pvp_quiz: {
     desc: '5 вопросов о клубах футболистов. Одинаковые вопросы для обоих.',
     bullets: ['5 вопросов', 'Клубы', 'ELO'],
-    accent: '#5ba7ff',
+    accent: '#38d6ff',
   },
 };
 

@@ -100,6 +100,40 @@ FORMATIONS: dict[str, Formation] = {
             FormationSlot("ST2", "ST"),
         ),
     ),
+    "3-4-3": Formation(
+        code="3-4-3",
+        name="3-4-3",
+        slots=(
+            FormationSlot("GK", "GK"),
+            FormationSlot("CB1", "CB"),
+            FormationSlot("CB2", "CB"),
+            FormationSlot("CB3", "CB"),
+            FormationSlot("LM", "LM"),
+            FormationSlot("CM1", "CM"),
+            FormationSlot("CM2", "CM"),
+            FormationSlot("RM", "RM"),
+            FormationSlot("LW", "LW"),
+            FormationSlot("ST", "ST"),
+            FormationSlot("RW", "RW"),
+        ),
+    ),
+    "5-3-2": Formation(
+        code="5-3-2",
+        name="5-3-2",
+        slots=(
+            FormationSlot("GK", "GK"),
+            FormationSlot("LWB", "LWB"),
+            FormationSlot("CB1", "CB"),
+            FormationSlot("CB2", "CB"),
+            FormationSlot("CB3", "CB"),
+            FormationSlot("RWB", "RWB"),
+            FormationSlot("CM1", "CM"),
+            FormationSlot("CM2", "CM"),
+            FormationSlot("CM3", "CM"),
+            FormationSlot("ST1", "ST"),
+            FormationSlot("ST2", "ST"),
+        ),
+    ),
 }
 
 FORMATION_CODES: tuple[str, ...] = tuple(FORMATIONS.keys())

@@ -94,6 +94,12 @@ async def _make_pack(
     probabilities: list[tuple[str, str, bool]],
     is_active: bool = True,
     available_to: datetime | None = None,
+    category: str = "standard",
+    min_rarity: str | None = None,
+    purchase_limit_per_user: int | None = None,
+    purchase_limit_period: str | None = None,
+    walkout_min_rarity: str | None = None,
+    walkout_min_overall: int | None = None,
 ) -> Pack:
     pack = await create_pack(
         db,
@@ -103,6 +109,12 @@ async def _make_pack(
         cards_count=cards_count,
         is_active=is_active,
         available_to=available_to,
+        category=category,
+        min_rarity=min_rarity,
+        purchase_limit_per_user=purchase_limit_per_user,
+        purchase_limit_period=purchase_limit_period,
+        walkout_min_rarity=walkout_min_rarity,
+        walkout_min_overall=walkout_min_overall,
     )
     for rarity, probability, guaranteed in probabilities:
         await create_probability(
@@ -635,3 +647,128 @@ async def test_seed_packs_is_idempotent(db_session: AsyncSession) -> None:
             (item.probability for item in probabilities), Decimal("0")
         )
         assert total == Decimal("100.00")
+
+async def test_min_rarity_floor_is_enforced(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch,
+) -> None:
+    setup = await _setup_packs(client, db_session)
+    await _make_pack(
+        db_session,
+        code="floored",
+        price=100,
+        cards_count=2,
+        probabilities=[("common", "100.00", False)],
+        min_rarity="rare",
+    )
+    await db_session.commit()
+    pack = await db_session.scalar(select(Pack).where(Pack.code == "floored"))
+    assert pack is not None
+    monkeypatch.setattr(pack_service.secrets, "randbelow", lambda _: 0)
+
+    response = await client.post(
+        f"{PACKS_URL}/{pack.id}/open",
+        headers=_open_headers(setup.headers, "floored-pack"),
+    )
+
+    assert response.status_code == 200
+    rarities = [card["card"]["rarity"] for card in response.json()["data"]["cards"]]
+    assert rarities == ["rare", "rare"]
+
+
+async def test_purchase_limit_is_enforced(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup_packs(client, db_session)
+    pack = await _make_pack(
+        db_session,
+        code="limited",
+        price=100,
+        cards_count=1,
+        probabilities=[("common", "100.00", False)],
+        purchase_limit_per_user=1,
+        purchase_limit_period="daily",
+    )
+    await db_session.commit()
+
+    first = await client.post(
+        f"{PACKS_URL}/{pack.id}/open",
+        headers=_open_headers(setup.headers, "limited-1"),
+    )
+    second = await client.post(
+        f"{PACKS_URL}/{pack.id}/open",
+        headers=_open_headers(setup.headers, "limited-2"),
+    )
+
+    assert first.status_code == 200
+    assert second.status_code == 409
+    assert second.json()["error"]["code"] == "PACK_PURCHASE_LIMIT"
+    assert second.json()["error"]["details"]["limit"] == 1
+
+
+async def test_walkout_is_decided_by_server(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup_packs(client, db_session)
+    pack = await _make_pack(
+        db_session,
+        code="walkout",
+        price=100,
+        cards_count=1,
+        probabilities=[("world_class", "100.00", False)],
+        category="epic",
+        walkout_min_rarity="world_class",
+        walkout_min_overall=95,
+    )
+    await db_session.commit()
+
+    response = await client.post(
+        f"{PACKS_URL}/{pack.id}/open",
+        headers=_open_headers(setup.headers, "walkout-pack"),
+    )
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["walkout"] is True
+    assert data["walkout_reason"] == "rarity"
+    assert data["top_rarity"] == "world_class"
+    assert data["walkout_card_id"] == data["cards"][0]["id"]
+    assert data["pack_category"] == "epic"
+    assert data["min_rarity"] is None
+
+    history = await client.get(HISTORY_URL, headers=setup.headers)
+    assert history.status_code == 200
+    item = history.json()["data"][0]
+    assert item["walkout"] is True
+    assert item["top_rarity"] == "world_class"
+
+
+async def test_pack_read_exposes_category_and_limits(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    await _setup_packs(client, db_session)
+    pack = await _make_pack(
+        db_session,
+        code="configured",
+        price=500,
+        cards_count=5,
+        probabilities=[("rare", "100.00", False)],
+        category="gold",
+        min_rarity="rare",
+        purchase_limit_per_user=3,
+        purchase_limit_period="weekly",
+        walkout_min_rarity="icon",
+        walkout_min_overall=90,
+    )
+    await db_session.commit()
+
+    response = await client.get(f"{PACKS_URL}/{pack.id}")
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["category"] == "gold"
+    assert data["min_rarity"] == "rare"
+    assert data["purchase_limit_per_user"] == 3
+    assert data["purchase_limit_period"] == "weekly"
+    assert data["walkout_min_rarity"] == "icon"
+    assert data["walkout_min_overall"] == 90

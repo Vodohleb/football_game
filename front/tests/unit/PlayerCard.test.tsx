@@ -15,6 +15,9 @@ const CARD: CardSnapshot = {
   club: 'Arena FC',
   league: 'Arena League',
   rarity: 'world_class',
+  flag_url: '/media/flags/br.png',
+  club_logo_url: '/media/clubs/arena.webp',
+  league_logo_url: '/media/leagues/arena.webp',
   overall_rating: 94,
   stats: {
     pace: 95,
@@ -34,7 +37,15 @@ describe('PlayerCard', () => {
     expect(screen.getByText('A. Striker')).toBeInTheDocument();
     expect(screen.getAllByText('94').length).toBeGreaterThan(0);
     expect(screen.getByText('ST')).toBeInTheDocument();
-    expect(screen.getByText('World Class')).toBeInTheDocument();
+    expect(screen.getByText('Epic')).toBeInTheDocument();
+  });
+
+  it('renders country, club and league as images', () => {
+    render(<PlayerCard card={CARD} />);
+
+    expect(screen.getByAltText('Brazil')).toBeInTheDocument();
+    expect(screen.getByAltText('Arena FC')).toBeInTheDocument();
+    expect(screen.getByAltText('Arena League')).toBeInTheDocument();
   });
 
   it('renders all six stats', () => {

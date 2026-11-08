@@ -46,6 +46,36 @@ async def match_history(
     )
 
 
+@router.get("/draft/config")
+async def draft_config():
+    return success(service.draft_public_config())
+
+
+@router.get("/draft/challenges")
+async def draft_challenges():
+    return success(
+        [
+            challenge.model_dump(mode="json")
+            for challenge in service.list_draft_challenges()
+        ]
+    )
+
+
+@router.get("/draft/history")
+async def draft_history(
+    page: PageParams = Depends(pagination_params),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    items, total = await history.list_draft_history(
+        db, user_id=current_user.id, page=page
+    )
+    return success(
+        [item.model_dump(mode="json") for item in items],
+        build_meta(page.page, page.limit, total),
+    )
+
+
 @router.post("/{game_code}/start", status_code=status.HTTP_201_CREATED)
 async def start_game(
     game_code: str,
@@ -59,6 +89,8 @@ async def start_game(
         game_code,
         payload.mode if payload else None,
         payload.formation if payload else None,
+        payload.difficulty if payload else None,
+        payload.challenge if payload else None,
     )
     return success(session.model_dump(mode="json"))
 

@@ -73,6 +73,12 @@ export function PlayerPortrait({
   if (photoUrl && !failed) {
     return (
       <div className={cn('relative h-full w-full overflow-hidden', className)}>
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background: `radial-gradient(62% 50% at 50% 76%, ${light}, transparent 70%)`,
+          }}
+        />
         <img
           src={photoUrl}
           alt={name}

@@ -15,6 +15,8 @@ import { Link, useParams } from 'react-router-dom';
 
 import { PlayerCard } from '@/components/cards/PlayerCard';
 import { CoinBalance } from '@/components/economy/CoinBalance';
+import { PackCardReveal } from '@/components/packs/PackCardReveal';
+import { PackWalkoutReveal } from '@/components/packs/PackWalkoutReveal';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { LoadingScreen } from '@/components/feedback/LoadingScreen';
 import { Badge } from '@/components/ui/Badge';
@@ -29,7 +31,7 @@ import { errorMessage } from '@/utils/errors';
 import { formatNumber } from '@/utils/format';
 import { RARITY_ORDER, rarityStyle } from '@/utils/rarity';
 
-type Phase = 'idle' | 'opening' | 'rarity' | 'reveal';
+type Phase = 'idle' | 'opening' | 'rarity' | 'sequence' | 'reveal';
 
 export default function PackOpeningPage() {
   const { packId = '' } = useParams();
@@ -41,6 +43,7 @@ export default function PackOpeningPage() {
   const [idempotencyKey, setIdempotencyKey] = useState(() => newIdempotencyKey());
   const [result, setResult] = useState<PackOpenResult | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
+  const [sequenceIndex, setSequenceIndex] = useState(0);
   const timers = useRef<number[]>([]);
   const skipRequested = useRef(false);
   const lastPhase = useRef<Phase>('idle');
@@ -110,17 +113,31 @@ export default function PackOpeningPage() {
       const best = [...data.cards].sort(
         (a, b) => b.card.overall_rating - a.card.overall_rating,
       )[0];
-      notify.success(
-        'Пак открыт!',
-        best
-          ? `Лучшая карточка: ${best.card.player_full_name} (${best.card.overall_rating})`
-          : undefined,
-      );
+      const walkoutCard = data.walkout
+        ? data.cards.find((card) => card.id === data.walkout_card_id)
+        : null;
+      if (walkoutCard) {
+        notify.success(
+          'Walkout!',
+          `${walkoutCard.card.player_full_name} · ${walkoutCard.card.overall_rating} OVR`,
+        );
+      } else {
+        notify.success(
+          'Пак открыт!',
+          best
+            ? `Лучшая карточка: ${best.card.player_full_name} (${best.card.overall_rating})`
+            : undefined,
+        );
+      }
+      setSequenceIndex(0);
       if (skipRequested.current) {
         setPhase('reveal');
       } else {
         schedule(() => setPhase('rarity'), 1450);
-        schedule(() => setPhase('reveal'), 3050);
+        schedule(() => {
+          setSequenceIndex(0);
+          setPhase('sequence');
+        }, 3050);
       }
     },
     onError: (error) => {
@@ -148,9 +165,15 @@ export default function PackOpeningPage() {
   const accent = topRarity ? rarityStyle(topRarity) : rarityStyle('common');
 
   const bestCard = result
-    ? [...result.cards].sort(
-        (a, b) => b.card.overall_rating - a.card.overall_rating,
-      )[0]
+    ? [...result.cards].sort((a, b) => {
+        const rarityDelta =
+          RARITY_ORDER.indexOf(b.card.rarity) -
+          RARITY_ORDER.indexOf(a.card.rarity);
+        return (
+          rarityDelta ||
+          b.card.overall_rating - a.card.overall_rating
+        );
+      })[0]
     : null;
   const bestRarity = bestCard ? rarityStyle(bestCard.card.rarity) : accent;
   const bestRarityRank = bestCard
@@ -168,11 +191,32 @@ export default function PackOpeningPage() {
     }
   };
 
+  const startSequence = () => {
+    clearTimers();
+    setSequenceIndex(0);
+    setPhase('sequence');
+  };
+
+  const advanceSequence = () => {
+    if (!result) {
+      return;
+    }
+    if (sequenceIndex >= result.cards.length - 1) {
+      setPhase('reveal');
+      return;
+    }
+    setSequenceIndex((index) => index + 1);
+  };
+
   const openAgain = () => {
     setResult(null);
     setPhase('idle');
+    setSequenceIndex(0);
     openMutation.mutate();
   };
+
+  const currentSequenceCard =
+    result?.cards[Math.min(sequenceIndex, result.cards.length - 1)] ?? null;
 
   return (
     <div className="space-y-5">
@@ -188,7 +232,13 @@ export default function PackOpeningPage() {
       </div>
 
       {phase !== 'reveal' || !result ? (
-        <div className="grid gap-5 lg:grid-cols-[1.35fr_0.65fr]">
+        <div
+          className={
+            phase === 'sequence'
+              ? 'grid gap-5'
+              : 'grid gap-5 lg:grid-cols-[1.35fr_0.65fr]'
+          }
+        >
           {/* Immersive pack stage */}
           <div className="tunnel-banner noise-overlay relative flex min-h-[560px] flex-col items-center justify-center overflow-hidden rounded-[2rem] border border-white/10 p-6 text-center">
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-bg-primary/20 via-bg-primary/55 to-bg-primary/95" />
@@ -246,6 +296,33 @@ export default function PackOpeningPage() {
                   <p className="relative mt-2 max-w-md text-sm text-text-secondary">
                     {pack.description ?? 'Внутри — карточки футболистов разной редкости.'}
                   </p>
+                  <div className="relative mt-4 flex flex-wrap justify-center gap-1.5">
+                    <Badge className="border-white/20 bg-black/35 text-white/80">
+                      {pack.category}
+                    </Badge>
+                    {pack.min_rarity && (
+                      <Badge
+                        className={rarityStyle(pack.min_rarity).chip}
+                      >
+                        Мин. {rarityStyle(pack.min_rarity).label}
+                      </Badge>
+                    )}
+                    {pack.purchase_limit_per_user && (
+                      <Badge className="border-gold/30 bg-gold/10 text-gold">
+                        Лимит {pack.purchase_limit_per_user}{' '}
+                        {pack.purchase_limit_period === 'daily'
+                          ? 'в день'
+                          : pack.purchase_limit_period === 'weekly'
+                            ? 'в неделю'
+                            : 'всего'}
+                      </Badge>
+                    )}
+                    {pack.walkout_min_rarity && (
+                      <Badge className="border-white/20 bg-black/35 text-white/70">
+                        Walkout: {rarityStyle(pack.walkout_min_rarity).label}
+                      </Badge>
+                    )}
+                  </div>
                   <Button
                     size="lg"
                     className="relative mt-6"
@@ -305,7 +382,7 @@ export default function PackOpeningPage() {
                     Пропустить анимацию
                   </button>
                 </motion.div>
-              ) : (
+              ) : phase === 'rarity' ? (
                 <motion.div
                   key="rarity"
                   initial={{ opacity: 0, scale: 0.9 }}
@@ -348,20 +425,49 @@ export default function PackOpeningPage() {
                   <Button
                     size="lg"
                     className="relative mt-7"
-                    onClick={() => {
-                      clearTimers();
-                      setPhase('reveal');
-                    }}
+                    onClick={startSequence}
                     leftIcon={<Sparkles className="h-4 w-4" />}
                   >
                     Показать карточки
                   </Button>
                 </motion.div>
-              )}
+              ) : phase === 'sequence' && result && currentSequenceCard ? (
+                <motion.div
+                  key="sequence"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="relative flex w-full flex-col items-center"
+                >
+                  {currentSequenceCard.id === result.walkout_card_id ? (
+                    <PackWalkoutReveal
+                      card={currentSequenceCard}
+                      reason={result.walkout_reason}
+                      onDone={advanceSequence}
+                    />
+                  ) : (
+                    <PackCardReveal
+                      card={currentSequenceCard}
+                      onNext={advanceSequence}
+                      isLast={sequenceIndex >= result.cards.length - 1}
+                      index={sequenceIndex}
+                      total={result.cards.length}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setPhase('reveal')}
+                    className="relative mt-4 inline-flex items-center gap-1.5 text-[11px] font-semibold text-white/45 hover:text-white"
+                  >
+                    Показать все карточки
+                  </button>
+                </motion.div>
+              ) : null}
             </AnimatePresence>
           </div>
 
           {/* Details */}
+          {phase !== 'sequence' && (
           <div className="space-y-4 rounded-3xl border border-border bg-bg-card p-5">
             <div>
               <p className="text-[10px] uppercase tracking-[0.18em] text-text-muted">
@@ -417,12 +523,58 @@ export default function PackOpeningPage() {
                 );
               })}
             </div>
+            <div className="space-y-2 border-t border-border pt-4 text-[11px]">
+              <div className="flex items-center justify-between">
+                <span className="text-text-muted">Категория</span>
+                <span className="font-semibold text-text-primary">
+                  {pack.category}
+                </span>
+              </div>
+              {pack.min_rarity && (
+                <div className="flex items-center justify-between">
+                  <span className="text-text-muted">Минимальная редкость</span>
+                  <span className="font-semibold text-text-primary">
+                    {rarityStyle(pack.min_rarity).label}
+                  </span>
+                </div>
+              )}
+              {pack.walkout_min_rarity && (
+                <div className="flex items-center justify-between">
+                  <span className="text-text-muted">Walkout с редкости</span>
+                  <span className="font-semibold text-text-primary">
+                    {rarityStyle(pack.walkout_min_rarity).label}
+                  </span>
+                </div>
+              )}
+              {pack.purchase_limit_per_user && (
+                <div className="flex items-center justify-between">
+                  <span className="text-text-muted">Лимит покупки</span>
+                  <span className="font-semibold text-text-primary">
+                    {pack.purchase_limit_per_user}{' '}
+                    {pack.purchase_limit_period === 'daily'
+                      ? 'в день'
+                      : pack.purchase_limit_period === 'weekly'
+                        ? 'в неделю'
+                        : 'всего'}
+                  </span>
+                </div>
+              )}
+              {pack.special_names.length > 0 && (
+                <div>
+                  <p className="text-text-muted">Возможные спецверсии</p>
+                  <p className="mt-1 font-semibold text-text-primary">
+                    {pack.special_names.join(', ')}
+                  </p>
+                </div>
+              )}
+            </div>
             <div className="flex items-start gap-2 rounded-xl border border-accent-primary/20 bg-accent-primary/5 px-3 py-2.5 text-[11px] text-accent-primary">
               <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0" />
               Результат и редкость определяются на сервере. Клиент только
               отображает полученные карточки.
             </div>
           </div>
+          )}
         </div>
       ) : (
         <motion.div
@@ -476,6 +628,27 @@ export default function PackOpeningPage() {
                 Потрачено {formatNumber(result.coins_spent)} монет · баланс{' '}
                 {formatNumber(result.balance)}
               </p>
+              <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+                <Badge className="border-white/20 bg-black/35 text-white/80">
+                  {result.pack_category}
+                </Badge>
+                {result.min_rarity && (
+                  <Badge className={rarityStyle(result.min_rarity).chip}>
+                    Мин. {rarityStyle(result.min_rarity).label}
+                  </Badge>
+                )}
+                {result.walkout && (
+                  <Badge variant="gold">
+                    <Sparkles className="h-3 w-3" />
+                    Walkout
+                  </Badge>
+                )}
+                {result.top_rarity && (
+                  <Badge className={rarityStyle(result.top_rarity).chip}>
+                    Топ: {rarityStyle(result.top_rarity).label}
+                  </Badge>
+                )}
+              </div>
 
               {bestRarityRank >= 4 && (
                 <motion.div
@@ -621,6 +794,11 @@ export default function PackOpeningPage() {
                 rightIcon={<ArrowRight className="h-4 w-4" />}
               >
                 В коллекцию
+              </Button>
+            </Link>
+            <Link to="/app/club/squad">
+              <Button size="lg" variant="secondary" fullWidth>
+                Использовать в составе
               </Button>
             </Link>
           </div>

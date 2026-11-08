@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState } from 'react';
 
 import { PlayerCard } from '@/components/cards/PlayerCard';
+import { GameHistoryPanel } from '@/components/games/GameHistoryPanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
@@ -84,6 +85,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
   const meta = GAME_META[gameCode];
   useDocumentTitle(meta.title);
   const [mode, setMode] = useState(meta.defaultMode);
+  const [difficulty, setDifficulty] = useState('medium');
   const [answer, setAnswer] = useState('');
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [wrongFeedback, setWrongFeedback] = useState<number | null>(null);
@@ -131,33 +133,77 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
 
   if (!session) {
     return (
-      <GameStartCard
-        meta={meta}
-        mode={mode}
-        onModeChange={setMode}
-        onStart={() => start(mode)}
-        loading={starting}
-        rules={[
-          'Игра загадывает одного футболиста и открывает первую подсказку.',
-          'Каждая новая подсказка снижает возможные очки.',
-          'На ответ даётся три попытки. Регистр и кириллица/латиница не важны.',
-        ]}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="info">Classic</Badge>
-          <Badge variant="success">Daily</Badge>
-          <Badge variant="gold">До 100 очков</Badge>
-        </div>
-      </GameStartCard>
+      <div className="space-y-5">
+        <GameStartCard
+          meta={meta}
+          mode={mode}
+          onModeChange={setMode}
+          onStart={() => start(mode, undefined, difficulty)}
+          loading={starting}
+          rules={[
+            'Игра загадывает одного футболиста и открывает первую подсказку.',
+            'Каждая новая подсказка снижает возможные очки.',
+            'Сложность меняет базовые очки и количество попыток.',
+            'Регистр и кириллица/латиница не важны.',
+          ]}
+        >
+          <div className="space-y-2">
+            {[
+              {
+                key: 'easy',
+                label: 'Лёгкая',
+                description: '4 попытки, базовые очки 90, мягкий штраф.',
+              },
+              {
+                key: 'medium',
+                label: 'Средняя',
+                description: '3 попытки, базовые очки 100.',
+              },
+              {
+                key: 'hard',
+                label: 'Сложная',
+                description: '2 попытки, базовые очки 130, жёсткий штраф.',
+              },
+            ].map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => setDifficulty(item.key)}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                  difficulty === item.key
+                    ? 'border-accent-primary/50 bg-accent-primary/10'
+                    : 'border-border bg-bg-secondary hover:border-accent-primary/30'
+                }`}
+              >
+                <span>
+                  <span className="block text-sm font-bold text-text-primary">
+                    {item.label}
+                  </span>
+                  <span className="block text-[10px] text-text-muted">
+                    {item.description}
+                  </span>
+                </span>
+                {difficulty === item.key && (
+                  <Badge variant="success">Выбрано</Badge>
+                )}
+              </button>
+            ))}
+          </div>
+        </GameStartCard>
+        <GameHistoryPanel gameCode={gameCode} />
+      </div>
     );
   }
 
   const game = (state as unknown as HintGameState) ?? null;
-  const hintPenalty = variant === 'mystery' ? 15 : 20;
-  const potentialScore = Math.max(
-    10,
-    100 - hintPenalty * ((game?.hints_revealed ?? 1) - 1),
-  );
+  const hintPenalty =
+    game?.hint_penalty ?? (variant === 'mystery' ? 15 : 20);
+  const potentialScore =
+    game?.potential_score ??
+    Math.max(
+      10,
+      100 - hintPenalty * ((game?.hints_revealed ?? 1) - 1),
+    );
   const attemptsLeft = (game?.max_attempts ?? 3) - (game?.attempts ?? 0);
   const hintScores = Array.from({ length: 5 }, (_, index) =>
     Math.max(10, 100 - hintPenalty * index),
@@ -181,7 +227,11 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
           onReplay={() => {
             setAnswer('');
             setShowSuggestions(false);
-            replay(game?.mode ?? mode);
+            replay(
+              game?.mode ?? mode,
+              undefined,
+              game?.difficulty ?? difficulty,
+            );
           }}
           replayLoading={starting}
         >
@@ -190,7 +240,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
               <div
                 className={`w-40 shrink-0 [perspective:900px] ${
                   solved
-                    ? 'rounded-2xl ring-1 ring-accent-primary/40 shadow-[0_0_34px_-10px_rgba(72,213,151,0.6)]'
+                    ? 'rounded-2xl ring-1 ring-accent-primary/40 shadow-[0_0_34px_-10px_rgba(200,255,61,0.6)]'
                     : 'rounded-2xl ring-1 ring-red/25'
                 }`}
               >
@@ -294,6 +344,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
       onExpire={reset}
       headerRight={
         <div className="flex items-center gap-2">
+          <Badge variant="default">{game?.difficulty_label ?? 'Средняя'}</Badge>
           <Badge variant="info">
             <Sparkles className="h-3 w-3" />
             {formatNumber(potentialScore)}
@@ -428,19 +479,11 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
             </div>
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-32 w-32 -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-blue/25" />
             <div className="pointer-events-none absolute left-1/2 top-1/2 h-20 w-20 -translate-x-1/2 -translate-y-1/2 rounded-full border border-blue/20" />
-            <div className="pointer-events-none absolute right-5 top-1/2 hidden h-24 w-24 -translate-y-1/2 sm:block" aria-hidden>
-              <div className="absolute inset-0 rounded-2xl border border-blue/20 bg-[#071426]/75" />
-              <svg
-                viewBox="0 0 100 100"
-                className="relative h-full w-full p-3 opacity-40 blur-[1px]"
-              >
-                <circle cx="50" cy="34" r="19" fill="#8fc4ff" />
-                <path d="M20 100 Q22 58 50 54 Q78 58 80 100 Z" fill="#8fc4ff" />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center font-display text-2xl font-extrabold text-blue/50">
-                ?
-              </span>
-              <span className="absolute inset-x-0 h-px bg-blue/50 shadow-[0_0_12px_rgba(77,158,255,0.8)] animate-pulse" />
+            <div className="pointer-events-none absolute right-6 top-1/2 hidden w-40 -translate-y-1/2 opacity-80 sm:block">
+              <MysterySilhouette
+                revealed={game?.hints_revealed ?? 1}
+                total={game?.hints_total ?? 5}
+              />
             </div>
             <div className="relative flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue/15 text-blue">
@@ -454,6 +497,12 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
                   Подсказка {game?.hints_revealed ?? 1} из {game?.hints_total ?? 5}
                 </p>
               </div>
+            </div>
+            <div className="relative mx-auto mt-4 w-32 sm:hidden">
+              <MysterySilhouette
+                revealed={game?.hints_revealed ?? 1}
+                total={game?.hints_total ?? 5}
+              />
             </div>
             <motion.p
               key={`${latestHint}-${game?.hints_revealed}`}
@@ -476,7 +525,7 @@ export function HintGame({ gameCode, variant }: HintGameProps) {
                     className="h-1 flex-1 origin-left rounded-full"
                     style={{
                       background: active
-                        ? 'linear-gradient(90deg, #5ba7ff, #8fc4ff)'
+                        ? 'linear-gradient(90deg, #38d6ff, #8fc4ff)'
                         : 'rgba(255,255,255,0.12)',
                     }}
                   />

@@ -3,10 +3,14 @@ import { ArrowUpRight, Shield, Sparkles, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 
+import { CardIdentityRow } from '@/components/cards/CardIdentityRow';
 import { PlayerCard } from '@/components/cards/PlayerCard';
 import { normalizeCard } from '@/components/cards/playerCardData';
+import { CountryFlag } from '@/components/players/CountryFlag';
 import { Button } from '@/components/ui/Button';
+import { RarityBadge } from '@/components/ui/RarityBadge';
 import type { Card, CardSnapshot } from '@/types/api';
+import { formatDate } from '@/utils/format';
 import { rarityStyle } from '@/utils/rarity';
 
 const STATS = [
@@ -121,26 +125,28 @@ export function CardPreview({
                 </motion.div>
                 <div className="relative mt-4 flex items-center gap-2 rounded-full border border-white/10 bg-black/35 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/60 backdrop-blur">
                   <Sparkles className="h-3 w-3" style={{ color: style.accent }} />
-                  {style.tier} · {style.label}
+                  {style.tier}
                 </div>
               </div>
 
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em]"
-                    style={{
-                      borderColor: `${style.accent}55`,
-                      background: `${style.accent}14`,
-                      color: style.accent,
-                    }}
-                  >
-                    <Sparkles className="h-3 w-3" />
-                    {style.label}
-                  </span>
+                  <RarityBadge rarity={data.rarity} />
                   {data.cardName && (
                     <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white/55">
                       {data.cardName}
+                    </span>
+                  )}
+                  {data.specialName && (
+                    <span
+                      className="rounded-full border px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide"
+                      style={{
+                        borderColor: `${style.accent}55`,
+                        color: style.accent,
+                        background: `${style.accent}14`,
+                      }}
+                    >
+                      {data.specialName}
                     </span>
                   )}
                 </div>
@@ -148,9 +154,24 @@ export function CardPreview({
                 <h2 className="mt-4 font-display text-3xl font-extrabold leading-[1.02] text-white sm:text-4xl">
                   {data.fullName}
                 </h2>
-                <p className="mt-2 text-sm text-white/55">
-                  {data.position} · {data.club} · {data.league}
-                </p>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-white/55">
+                  <span
+                    className="rounded-md border px-2 py-0.5 text-xs font-bold"
+                    style={{
+                      borderColor: `${style.accent}55`,
+                      background: `${style.accent}14`,
+                      color: style.accent,
+                    }}
+                  >
+                    {data.position}
+                  </span>
+                  <CardIdentityRow
+                    data={data}
+                    size="sm"
+                    showNames
+                    className="text-xs"
+                  />
+                </div>
 
                 <div className="mt-5 grid grid-cols-3 gap-2">
                   <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
@@ -176,9 +197,17 @@ export function CardPreview({
                     <p className="text-[9px] font-bold uppercase tracking-[0.16em] text-white/40">
                       Страна
                     </p>
-                    <p className="mt-1 truncate text-sm font-bold leading-tight text-white">
-                      {data.nationality}
-                    </p>
+                    <div className="mt-1 flex items-center gap-1.5">
+                      <CountryFlag
+                        nationality={data.nationality}
+                        code={data.nationalityCode}
+                        flagUrl={data.flagUrl}
+                        size="sm"
+                      />
+                      <p className="truncate text-sm font-bold leading-tight text-white">
+                        {data.nationality}
+                      </p>
+                    </div>
                   </div>
                 </div>
 
@@ -212,20 +241,28 @@ export function CardPreview({
                   })}
                 </div>
 
-                {(acquiredFrom || acquiredAt) && (
-                  <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-white/45">
-                    {acquiredFrom && (
-                      <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
-                        Источник: {acquiredFrom}
-                      </span>
-                    )}
-                    {acquiredAt && (
-                      <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
-                        Получена: {acquiredAt}
-                      </span>
-                    )}
-                  </div>
-                )}
+                <div className="mt-5 flex flex-wrap gap-2 text-[11px] text-white/45">
+                  {data.cardVersion !== undefined && (
+                    <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
+                      Версия карточки: v{data.cardVersion}
+                    </span>
+                  )}
+                  {data.releaseDate && (
+                    <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
+                      Выпущена: {formatDate(data.releaseDate)}
+                    </span>
+                  )}
+                  {acquiredFrom && (
+                    <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
+                      Источник: {acquiredFrom}
+                    </span>
+                  )}
+                  {acquiredAt && (
+                    <span className="rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-1.5">
+                      Получена: {acquiredAt}
+                    </span>
+                  )}
+                </div>
 
                 <div className="mt-6 flex flex-col gap-2 sm:flex-row">
                   {onOpenDetail && (

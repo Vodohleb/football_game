@@ -63,6 +63,12 @@ async def create_card(
     card_design: str | None = None,
     season: str = "2025/26",
     is_active: bool = True,
+    club_name: str | None = None,
+    league_name: str | None = None,
+    nationality_name: str | None = None,
+    nationality_code: str | None = None,
+    card_version: int = 1,
+    release_date: date | None = None,
 ) -> PlayerCard:
     card = PlayerCard(
         player_id=player.id,
@@ -79,6 +85,12 @@ async def create_card(
         card_design=card_design or rarity,
         season=season,
         is_active=is_active,
+        club_name=club_name,
+        league_name=league_name,
+        nationality_name=nationality_name,
+        nationality_code=nationality_code,
+        card_version=card_version,
+        release_date=release_date,
     )
     db.add(card)
     await db.flush()
@@ -171,6 +183,13 @@ async def create_pack(
     is_active: bool = True,
     available_from: datetime | None = None,
     available_to: datetime | None = None,
+    category: str = "standard",
+    min_rarity: str | None = None,
+    special_names: list[str] | None = None,
+    purchase_limit_per_user: int | None = None,
+    purchase_limit_period: str | None = None,
+    walkout_min_rarity: str | None = None,
+    walkout_min_overall: int | None = None,
 ) -> Pack:
     pack = Pack(
         code=code,
@@ -182,6 +201,13 @@ async def create_pack(
         is_active=is_active,
         available_from=available_from,
         available_to=available_to,
+        category=category,
+        min_rarity=min_rarity,
+        special_names=special_names,
+        purchase_limit_per_user=purchase_limit_per_user,
+        purchase_limit_period=purchase_limit_period,
+        walkout_min_rarity=walkout_min_rarity,
+        walkout_min_overall=walkout_min_overall,
     )
     db.add(pack)
     await db.flush()

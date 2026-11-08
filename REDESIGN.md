@@ -1,5 +1,9 @@
 # Football Arena — redesign execution plan
 
+> Актуальный план для нового ТЗ (`tz.md` 2.0): [`docs/TZ_2_0_ANALYSIS.md`](docs/TZ_2_0_ANALYSIS.md)
+> и отчёт по Блоку 1: [`docs/BLOCK_1_REPORT.md`](docs/BLOCK_1_REPORT.md).
+> Ниже сохранён исторический план по `tz_front.md`.
+
 Документ фиксирует аудит и порядок работ по `tz_front.md`.
 Статусы: `[x]` сделано, `[~]` в работе/базовая версия, `[ ]` не начато.
 

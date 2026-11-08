@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import uuid4
 
 from httpx import AsyncClient
@@ -135,6 +136,74 @@ async def test_card_detail_contains_player(
     assert data["overall_rating"] == 82
     assert data["player"]["full_name"] == "Alpha Player"
     assert data["player"]["primary_position"] == "ST"
+
+
+async def test_card_keeps_historical_identity_snapshot(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    player = await create_player(
+        db_session,
+        external_id="snapshot-player",
+        nationality="Argentina",
+        current_club="Club A",
+        league="League One",
+    )
+    card = await create_card(
+        db_session,
+        player,
+        card_name="Snapshot Card",
+        club_name="Historical Club",
+        league_name="Historical League",
+        nationality_name="Argentina",
+        nationality_code="AR",
+        release_date=date(2026, 9, 25),
+    )
+    await db_session.commit()
+
+    player.current_club = "Transfer United"
+    player.league = "New League"
+    await db_session.commit()
+
+    response = await client.get(f"{CARDS_URL}/{card.id}")
+    data = response.json()["data"]
+
+    assert data["club"] == "Historical Club"
+    assert data["league"] == "Historical League"
+    assert data["nationality"] == "Argentina"
+    assert data["nationality_code"] == "AR"
+    assert data["release_date"] == "2026-09-25"
+
+
+async def test_cards_compare_endpoint(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _, _, _, alpha_card, beta_card, _ = await _setup_cards(db_session)
+
+    response = await client.get(
+        f"{CARDS_URL}/compare",
+        params={"card_a": str(alpha_card.id), "card_b": str(beta_card.id)},
+    )
+
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["card_a"]["id"] == str(alpha_card.id)
+    assert data["card_b"]["id"] == str(beta_card.id)
+    assert data["overall_delta"] == 82 - 88
+    labels = {entry["label"] for entry in data["stat_deltas"]}
+    assert labels == {"PAC", "SHO", "PAS", "DRI", "DEF", "PHY", "OVR"}
+
+
+async def test_cards_compare_not_found(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    _, _, _, alpha_card, _, _ = await _setup_cards(db_session)
+
+    response = await client.get(
+        f"{CARDS_URL}/compare",
+        params={"card_a": str(alpha_card.id), "card_b": str(uuid4())},
+    )
+
+    assert response.status_code == 404
 
 
 async def test_card_detail_not_found(client: AsyncClient) -> None:

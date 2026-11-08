@@ -70,6 +70,10 @@ class HigherLowerGame(BaseMiniGame):
             "score": 0,
             "mistakes": 0,
             "max_mistakes": 3 if mode == "endless" else 1,
+            "streak": 0,
+            "best_streak": 0,
+            "correct_answers": 0,
+            "multiplier": 1,
             "stat": stat,
             "current": current,
             "next": next_card,
@@ -114,9 +118,23 @@ class HigherLowerGame(BaseMiniGame):
         )
 
         if correct:
-            state["score"] = int(state["score"]) + POINTS_PER_CORRECT
+            streak = int(state.get("streak", 0)) + 1
+            multiplier = min(5, streak)
+            points = POINTS_PER_CORRECT * multiplier
+            state["score"] = int(state["score"]) + points
+            state["streak"] = streak
+            state["best_streak"] = max(
+                int(state.get("best_streak", 0)), streak
+            )
+            state["correct_answers"] = int(
+                state.get("correct_answers", 0)
+            ) + 1
+            state["multiplier"] = multiplier
         else:
             state["mistakes"] = int(state["mistakes"]) + 1
+            state["streak"] = 0
+            state["multiplier"] = 1
+            points = 0
 
         log = list(state.get("log", []))
         log.append(
@@ -129,6 +147,9 @@ class HigherLowerGame(BaseMiniGame):
                 "next_value": next_value,
                 "choice": choice,
                 "correct": correct,
+                "points": points,
+                "multiplier": state.get("multiplier", 1),
+                "streak": state.get("streak", 0),
             }
         )
         state["log"] = log
@@ -176,6 +197,10 @@ class HigherLowerGame(BaseMiniGame):
             "score": state.get("score", 0),
             "mistakes": state.get("mistakes", 0),
             "max_mistakes": state.get("max_mistakes", 1),
+            "streak": state.get("streak", 0),
+            "best_streak": state.get("best_streak", 0),
+            "correct_answers": state.get("correct_answers", 0),
+            "multiplier": state.get("multiplier", 1),
             "stat": stat,
             "current": copy.deepcopy(state.get("current")),
             "next": next_card,
@@ -184,8 +209,16 @@ class HigherLowerGame(BaseMiniGame):
         }
 
     def result_data(self, state: dict[str, Any]) -> dict[str, Any]:
+        rounds = len(state.get("log", []))
+        correct = int(state.get("correct_answers", 0))
         return {
             "score": self.final_score(state),
-            "rounds_played": len(state.get("log", [])),
+            "rounds_played": rounds,
+            "correct_answers": correct,
+            "mistakes": state.get("mistakes", 0),
+            "best_streak": state.get("best_streak", 0),
+            "accuracy": (
+                round(correct / rounds * 100, 1) if rounds else 0.0
+            ),
             "log": state.get("log", []),
         }

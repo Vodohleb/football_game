@@ -1,5 +1,6 @@
 import secrets
 import uuid
+from datetime import datetime, timedelta
 from decimal import Decimal
 from uuid import UUID
 
@@ -37,6 +38,15 @@ logger = get_logger(__name__)
 CardPool = list[tuple[PlayerCard, PlayerCatalog]]
 RarityWeights = list[tuple[str, int]]
 
+RARITY_RANK = {
+    "common": 1,
+    "rare": 2,
+    "special": 3,
+    "world_class": 4,
+    "icon": 5,
+    "legend": 6,
+}
+
 
 def build_pack_read(pack: Pack) -> PackRead:
     return PackRead(
@@ -47,6 +57,13 @@ def build_pack_read(pack: Pack) -> PackRead:
         price=pack.price,
         cards_count=pack.cards_count,
         image_url=pack.image_url,
+        category=pack.category,
+        min_rarity=pack.min_rarity,
+        special_names=list(pack.special_names or []),
+        purchase_limit_per_user=pack.purchase_limit_per_user,
+        purchase_limit_period=pack.purchase_limit_period,
+        walkout_min_rarity=pack.walkout_min_rarity,
+        walkout_min_overall=pack.walkout_min_overall,
         is_active=pack.is_active,
         available_from=pack.available_from,
         available_to=pack.available_to,
@@ -123,7 +140,9 @@ def _validate_probabilities(
 
 
 async def _load_pools(
-    db: AsyncSession, probabilities: list[PackRarityProbability]
+    db: AsyncSession,
+    probabilities: list[PackRarityProbability],
+    pack: Pack,
 ) -> dict[str, CardPool]:
     pools: dict[str, CardPool] = {}
 
@@ -145,6 +164,10 @@ async def _load_pools(
             stmt = stmt.where(
                 PlayerCard.overall_rating <= probability.max_rating
             )
+        if probability.rarity == "special" and pack.special_names:
+            stmt = stmt.where(
+                PlayerCard.special_name.in_(pack.special_names)
+            )
 
         rows = (await db.execute(stmt)).all()
         if not rows:
@@ -156,6 +179,29 @@ async def _load_pools(
             (card, player) for card, player in rows
         ]
 
+    if pack.min_rarity and pack.min_rarity not in pools:
+        rows = (
+            await db.execute(
+                select(PlayerCard, PlayerCatalog)
+                .join(
+                    PlayerCatalog, PlayerCard.player_id == PlayerCatalog.id
+                )
+                .where(
+                    PlayerCard.rarity == pack.min_rarity,
+                    PlayerCard.is_active.is_(True),
+                    PlayerCatalog.is_active.is_(True),
+                )
+            )
+        ).all()
+        if not rows:
+            raise ConflictError(
+                f"No available cards for minimum rarity {pack.min_rarity}",
+                code="PACK_UNAVAILABLE",
+            )
+        pools[pack.min_rarity] = [
+            (card, player) for card, player in rows
+        ]
+
     return pools
 
 
@@ -163,9 +209,12 @@ def _draw_cards(
     probabilities: list[PackRarityProbability],
     pools: dict[str, CardPool],
     cards_count: int,
+    min_rarity: str | None,
 ) -> CardPool:
     weights = build_weights(probabilities)
     total_weight = sum(weight for _, weight in weights)
+    min_rank = RARITY_RANK.get(min_rarity or "", 0)
+    floor_pool = pools.get(min_rarity) if min_rarity else None
 
     selected: CardPool = []
     used_ids: set[UUID] = set()
@@ -173,6 +222,12 @@ def _draw_cards(
     for _ in range(cards_count):
         roll = secrets.randbelow(total_weight)
         rarity = choose_rarity(weights, roll)
+        if (
+            min_rank
+            and RARITY_RANK.get(rarity, 0) < min_rank
+            and floor_pool
+        ):
+            rarity = min_rarity or rarity
         pool = pools[rarity]
         candidates = [entry for entry in pool if entry[0].id not in used_ids]
         if not candidates:
@@ -188,7 +243,14 @@ def _draw_cards(
     if guaranteed is not None and not any(
         card.rarity == guaranteed.rarity for card, _ in selected
     ):
-        pool = pools[guaranteed.rarity]
+        guaranteed_rarity = guaranteed.rarity
+        if (
+            min_rank
+            and RARITY_RANK.get(guaranteed_rarity, 0) < min_rank
+            and floor_pool
+        ):
+            guaranteed_rarity = min_rarity or guaranteed_rarity
+        pool = pools[guaranteed_rarity]
         used_except_last = {card.id for card, _ in selected[:-1]}
         candidates = [entry for entry in pool if entry[0].id not in used_except_last]
         if not candidates:
@@ -196,6 +258,56 @@ def _draw_cards(
         selected[-1] = candidates[secrets.randbelow(len(candidates))]
 
     return selected
+
+
+def _purchase_period_start(
+    period: str | None, now: datetime
+) -> datetime | None:
+    if period == "daily":
+        return now.replace(hour=0, minute=0, second=0, microsecond=0)
+    if period == "weekly":
+        start = now - timedelta(days=now.weekday())
+        return start.replace(hour=0, minute=0, second=0, microsecond=0)
+    return None
+
+
+def _compute_result_meta(
+    pack: Pack,
+    selected: CardPool,
+    user_cards: list[UserCard],
+) -> dict:
+    ranked = sorted(
+        zip(user_cards, selected, strict=True),
+        key=lambda item: (
+            RARITY_RANK.get(item[1][0].rarity, 0),
+            item[1][0].overall_rating,
+        ),
+        reverse=True,
+    )
+    top_user_card, (top_card, _) = ranked[0]
+    threshold_rarity = pack.walkout_min_rarity or "icon"
+    walkout = (
+        RARITY_RANK.get(top_card.rarity, 0)
+        >= RARITY_RANK.get(threshold_rarity, 5)
+    )
+    reason = "rarity" if walkout else None
+    if (
+        not walkout
+        and pack.walkout_min_overall is not None
+        and top_card.overall_rating >= pack.walkout_min_overall
+    ):
+        walkout = True
+        reason = "overall"
+
+    return {
+        "walkout": walkout,
+        "walkout_card_id": str(top_user_card.id) if walkout else None,
+        "walkout_reason": reason,
+        "top_rarity": top_card.rarity,
+        "top_overall": top_card.overall_rating,
+        "min_rarity": pack.min_rarity,
+        "category": pack.category,
+    }
 
 
 async def list_packs(
@@ -222,6 +334,37 @@ async def _load_opened_cards(
     }
 
 
+def _result_meta_from_cards(
+    pack: Pack, cards: list
+) -> dict:
+    if not cards:
+        return {}
+    best = max(
+        cards,
+        key=lambda card: (
+            RARITY_RANK.get(card.card.rarity, 0),
+            card.card.overall_rating,
+        ),
+    )
+    threshold = pack.walkout_min_rarity or "icon"
+    walkout = (
+        RARITY_RANK.get(best.card.rarity, 0)
+        >= RARITY_RANK.get(threshold, 5)
+    ) or (
+        pack.walkout_min_overall is not None
+        and best.card.overall_rating >= pack.walkout_min_overall
+    )
+    return {
+        "walkout": walkout,
+        "walkout_card_id": str(best.id) if walkout else None,
+        "walkout_reason": "rarity" if walkout else None,
+        "top_rarity": best.card.rarity,
+        "top_overall": best.card.overall_rating,
+        "min_rarity": pack.min_rarity,
+        "category": pack.category,
+    }
+
+
 async def _build_open_data(
     db: AsyncSession, opening: PackOpening, pack: Pack
 ) -> PackOpenData:
@@ -234,13 +377,22 @@ async def _build_open_data(
         if entry is not None:
             cards.append(build_user_card_read(*entry))
 
+    meta = opening.result_meta or _result_meta_from_cards(pack, cards)
+
     return PackOpenData(
         opening_id=opening.id,
         pack_id=opening.pack_id,
+        pack_code=pack.code,
         pack_name=pack.name,
+        pack_category=pack.category,
+        min_rarity=pack.min_rarity,
         coins_spent=opening.coins_spent,
         balance=opening.balance_after,
         cards=cards,
+        walkout=bool(meta.get("walkout", False)),
+        walkout_card_id=meta.get("walkout_card_id"),
+        walkout_reason=meta.get("walkout_reason"),
+        top_rarity=meta.get("top_rarity"),
     )
 
 
@@ -267,10 +419,11 @@ async def open_pack(
             )
         return await _build_open_data(db, opening, existing_pack)
 
+    now = utcnow()
     pack = await repo.get_pack(db, pack_id)
     if pack is None:
         raise NotFoundError("Pack not found")
-    if not is_available(pack, utcnow()):
+    if not is_available(pack, now):
         raise ConflictError("Pack is not available", code="PACK_UNAVAILABLE")
 
     probabilities = list(pack.probabilities)
@@ -289,13 +442,34 @@ async def open_pack(
             )
         return await _build_open_data(db, opening, existing_pack)
 
+    if pack.purchase_limit_per_user is not None:
+        since = _purchase_period_start(pack.purchase_limit_period, now)
+        used = await repo.count_openings_since(
+            db,
+            user_id=user_id,
+            pack_id=pack.id,
+            since=since,
+        )
+        if used >= pack.purchase_limit_per_user:
+            raise ConflictError(
+                "Pack purchase limit reached",
+                code="PACK_PURCHASE_LIMIT",
+                details={
+                    "limit": pack.purchase_limit_per_user,
+                    "period": pack.purchase_limit_period,
+                    "used": used,
+                },
+            )
+
     if pack.price > wallet.balance:
         raise InsufficientBalanceError(
             details={"balance": wallet.balance, "required": pack.price}
         )
 
-    pools = await _load_pools(db, probabilities)
-    selected = _draw_cards(probabilities, pools, pack.cards_count)
+    pools = await _load_pools(db, probabilities, pack)
+    selected = _draw_cards(
+        probabilities, pools, pack.cards_count, pack.min_rarity
+    )
 
     opening_id = uuid.uuid4()
     if pack.price > 0:
@@ -323,6 +497,7 @@ async def open_pack(
         user_cards.append(user_card)
     await db.flush()
 
+    result_meta = _compute_result_meta(pack, selected, user_cards)
     opening = await _create_opening(
         db,
         id=opening_id,
@@ -331,6 +506,7 @@ async def open_pack(
         coins_spent=pack.price,
         balance_after=balance_after,
         cards_received=[str(user_card.id) for user_card in user_cards],
+        result_meta=result_meta,
         idempotency_key=idempotency_key,
     )
     await quest_service.add_progress(
@@ -358,10 +534,17 @@ async def open_pack(
     return PackOpenData(
         opening_id=opening.id,
         pack_id=pack.id,
+        pack_code=pack.code,
         pack_name=pack.name,
+        pack_category=pack.category,
+        min_rarity=pack.min_rarity,
         coins_spent=pack.price,
         balance=balance_after,
         cards=cards,
+        walkout=bool(result_meta.get("walkout", False)),
+        walkout_card_id=result_meta.get("walkout_card_id"),
+        walkout_reason=result_meta.get("walkout_reason"),
+        top_rarity=result_meta.get("top_rarity"),
     )
 
 
@@ -385,6 +568,7 @@ async def list_history(
             for card_id in ordered_ids
             if card_id in loaded
         ]
+        meta = opening.result_meta or _result_meta_from_cards(pack, cards)
         items.append(
             PackOpeningRead(
                 id=opening.id,
@@ -393,6 +577,8 @@ async def list_history(
                 coins_spent=opening.coins_spent,
                 balance_after=opening.balance_after,
                 cards=cards,
+                walkout=bool(meta.get("walkout", False)),
+                top_rarity=meta.get("top_rarity"),
                 created_at=opening.created_at,
             )
         )

@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { GameHistoryPanel } from '@/components/games/GameHistoryPanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
@@ -83,24 +84,29 @@ export default function TikiTakaPage() {
 
   if (!session) {
     return (
-      <GameStartCard
-        meta={meta}
-        mode={mode}
-        onModeChange={setMode}
-        onStart={() => start(mode)}
-        loading={starting}
-        rules={[
-          'Каждая ячейка — пересечение позиции и национальности.',
-          'Введите футболиста, подходящего под оба условия.',
-          'Одного игрока нельзя использовать дважды. Три ошибки завершают игру.',
-        ]}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="purple">Classic</Badge>
-          <Badge variant="info">Daily</Badge>
-          <Badge variant="success">9 ячеек</Badge>
-        </div>
-      </GameStartCard>
+      <div className="space-y-5">
+        <GameStartCard
+          meta={meta}
+          mode={mode}
+          onModeChange={setMode}
+          onStart={() => start(mode)}
+          loading={starting}
+          rules={[
+            'Каждая ячейка — пересечение позиции и национальности.',
+            'Введите футболиста, подходящего под оба условия.',
+            'Одного игрока нельзя использовать дважды. Три ошибки завершают игру.',
+            'Заполненные линии сетки подсвечиваются и считаются в статистике.',
+          ]}
+        >
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="purple">Classic</Badge>
+            <Badge variant="info">Daily</Badge>
+            <Badge variant="success">9 ячеек</Badge>
+            <Badge variant="gold">Линии сетки</Badge>
+          </div>
+        </GameStartCard>
+        <GameHistoryPanel gameCode="tiki_taka_toe" />
+      </div>
     );
   }
 
@@ -177,20 +183,31 @@ export default function TikiTakaPage() {
                 );
               })}
             </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-              <span className="text-text-secondary">
-                Правильных ответов:{' '}
-                <span className="font-bold text-accent-primary">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl border border-accent-primary/25 bg-accent-primary/10 py-2.5">
+                <p className="font-score text-xl font-bold text-accent-primary">
                   {Object.keys(filled).length}
-                </span>{' '}
-                из {cells.length}
-              </span>
-              <span className="text-text-secondary">
-                Ошибок:{' '}
-                <span className="font-bold text-red">
+                </p>
+                <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                  Верных ячеек
+                </p>
+              </div>
+              <div className="rounded-xl border border-red/25 bg-red/10 py-2.5">
+                <p className="font-score text-xl font-bold text-red">
                   {game?.mistakes ?? 0}
-                </span>
-              </span>
+                </p>
+                <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                  Ошибок
+                </p>
+              </div>
+              <div className="rounded-xl border border-gold/25 bg-gold/10 py-2.5">
+                <p className="font-score text-xl font-bold text-gold">
+                  {game?.completed_lines ?? completedLineCount}
+                </p>
+                <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                  Линий сетки
+                </p>
+              </div>
             </div>
           </div>
         </GameResultPanel>
@@ -243,6 +260,9 @@ export default function TikiTakaPage() {
           <Badge variant="success">
             <Sparkles className="h-3 w-3" />
             <AnimatedNumber value={game?.score ?? 0} duration={500} />
+          </Badge>
+          <Badge variant="gold">
+            Линии {game?.completed_lines ?? 0}
           </Badge>
           <Badge variant="danger">
             Ошибки {game?.mistakes ?? 0}/{game?.max_mistakes ?? 3}

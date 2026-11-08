@@ -33,7 +33,7 @@ const CARD_TONES: Record<
     glow: '0 18px 45px -18px rgba(242,199,106,0.9)',
   },
   emerald: {
-    shell: 'border-[#35e3a0]/55',
+    shell: 'border-[#c8ff3d]/55',
     surface:
       'linear-gradient(155deg, #6df0b9 0%, #2fa378 38%, #13563f 78%, #061d15 100%)',
     edge: 'rgba(155,255,214,0.8)',
@@ -41,9 +41,9 @@ const CARD_TONES: Record<
     glow: '0 18px 40px -22px rgba(72,213,151,0.8)',
   },
   blue: {
-    shell: 'border-[#5ba7ff]/55',
+    shell: 'border-[#38d6ff]/55',
     surface:
-      'linear-gradient(155deg, #bcdcff 0%, #5ba7ff 38%, #1d4f92 78%, #071b33 100%)',
+      'linear-gradient(155deg, #bcdcff 0%, #38d6ff 38%, #1d4f92 78%, #071b33 100%)',
     edge: 'rgba(188,220,255,0.85)',
     ink: 'rgba(5,20,40,0.82)',
     glow: '0 18px 40px -22px rgba(77,158,255,0.85)',

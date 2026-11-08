@@ -218,6 +218,9 @@ class AdminCardCreate(BaseModel):
     physical: int = Field(ge=0, le=99)
     card_design: str | None = Field(default=None, max_length=32)
     season: str | None = Field(default=None, max_length=16)
+    special_name: str | None = Field(default=None, max_length=128)
+    card_version: int = Field(default=1, ge=1)
+    release_date: date | None = None
     is_active: bool = True
 
 
@@ -239,6 +242,9 @@ class AdminCardUpdate(BaseModel):
     physical: int | None = Field(default=None, ge=0, le=99)
     card_design: str | None = Field(default=None, max_length=32)
     season: str | None = Field(default=None, max_length=16)
+    special_name: str | None = Field(default=None, max_length=128)
+    card_version: int | None = Field(default=None, ge=1)
+    release_date: date | None = None
     is_active: bool | None = None
 
 
@@ -258,6 +264,12 @@ class AdminCardRead(BaseModel):
     physical: int
     card_design: str | None
     season: str | None
+    special_name: str | None = None
+    card_version: int = 1
+    release_date: date | None = None
+    club_name: str | None = None
+    league_name: str | None = None
+    nationality_name: str | None = None
     is_active: bool
     created_at: datetime
 
@@ -281,6 +293,17 @@ class AdminPackCreate(BaseModel):
     price: int = Field(ge=0)
     cards_count: int = Field(gt=0)
     image_url: str | None = None
+    category: str = Field(default="standard", max_length=32)
+    min_rarity: Literal[
+        "common", "rare", "special", "world_class", "icon", "legend"
+    ] | None = None
+    special_names: list[str] | None = None
+    purchase_limit_per_user: int | None = Field(default=None, ge=1)
+    purchase_limit_period: Literal["daily", "weekly", "lifetime"] | None = None
+    walkout_min_rarity: Literal[
+        "common", "rare", "special", "world_class", "icon", "legend"
+    ] | None = None
+    walkout_min_overall: int | None = Field(default=None, ge=0, le=99)
     is_active: bool = True
     available_from: datetime | None = None
     available_to: datetime | None = None
@@ -294,6 +317,17 @@ class AdminPackUpdate(BaseModel):
     price: int | None = Field(default=None, ge=0)
     cards_count: int | None = Field(default=None, gt=0)
     image_url: str | None = None
+    category: str | None = Field(default=None, max_length=32)
+    min_rarity: Literal[
+        "common", "rare", "special", "world_class", "icon", "legend"
+    ] | None = None
+    special_names: list[str] | None = None
+    purchase_limit_per_user: int | None = Field(default=None, ge=1)
+    purchase_limit_period: Literal["daily", "weekly", "lifetime"] | None = None
+    walkout_min_rarity: Literal[
+        "common", "rare", "special", "world_class", "icon", "legend"
+    ] | None = None
+    walkout_min_overall: int | None = Field(default=None, ge=0, le=99)
     is_active: bool | None = None
     available_from: datetime | None = None
     available_to: datetime | None = None
@@ -315,6 +349,13 @@ class AdminPackRead(BaseModel):
     price: int
     cards_count: int
     image_url: str | None
+    category: str = "standard"
+    min_rarity: str | None = None
+    special_names: list[str] = []
+    purchase_limit_per_user: int | None = None
+    purchase_limit_period: str | None = None
+    walkout_min_rarity: str | None = None
+    walkout_min_overall: int | None = None
     is_active: bool
     available_from: datetime | None
     available_to: datetime | None

@@ -8,7 +8,7 @@ from app.modules.games.models import (
     GameSession,
     GameType,
 )
-from app.modules.games.schemas import MatchHistoryItem
+from app.modules.games.schemas import DraftHistoryItem, MatchHistoryItem
 from app.modules.pvp.models import PvpMatch, PvpMatchPlayer
 from app.modules.users.models import User
 from app.utils.pagination import PageParams
@@ -171,3 +171,56 @@ async def list_match_history(
     items.sort(key=lambda item: item.played_at, reverse=True)
     start = 0 if source is not None else page.offset
     return items[start : start + page.limit], total
+
+
+async def list_draft_history(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    page: PageParams,
+) -> tuple[list[DraftHistoryItem], int]:
+    conditions = [
+        GameResult.user_id == user_id,
+        GameType.code == "draft",
+    ]
+    total = int(
+        await db.scalar(
+            select(func.count())
+            .select_from(GameResult)
+            .join(GameSession, GameResult.session_id == GameSession.id)
+            .join(GameType, GameResult.game_type_id == GameType.id)
+            .where(*conditions)
+        )
+        or 0
+    )
+    rows = (
+        await db.execute(
+            select(GameResult, GameSession)
+            .join(GameSession, GameResult.session_id == GameSession.id)
+            .join(GameType, GameResult.game_type_id == GameType.id)
+            .where(*conditions)
+            .order_by(
+                func.coalesce(
+                    GameSession.completed_at, GameResult.created_at
+                ).desc(),
+                GameResult.id,
+            )
+            .offset(page.offset)
+            .limit(page.limit)
+        )
+    ).all()
+    return (
+        [
+            DraftHistoryItem(
+                session_id=result.session_id,
+                mode=session.mode,
+                score=result.score,
+                coins_earned=result.coins_earned,
+                xp_earned=result.xp_earned,
+                completed_at=session.completed_at or result.created_at,
+                result_data=result.result_data,
+            )
+            for result, session in rows
+        ],
+        total,
+    )

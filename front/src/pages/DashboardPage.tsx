@@ -23,6 +23,7 @@ import { Link } from 'react-router-dom';
 
 import { PlayerCard } from '@/components/cards/PlayerCard';
 import { GameCover } from '@/components/games/GameCover';
+import { ProfileCard } from '@/components/profile/ProfileCard';
 import { Avatar } from '@/components/ui/Avatar';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -75,7 +76,7 @@ const QUICK_LINKS = [
     text: '6 режимов на знания и реакцию',
     kicker: 'PLAY',
     icon: Play,
-    accent: '#35e3a0',
+    accent: '#c8ff3d',
     background: 'pitch-banner',
   },
   {
@@ -111,7 +112,7 @@ const QUICK_LINKS = [
     text: 'PvP-дуэли 1×1 в реальном времени',
     kicker: 'PVP',
     icon: Swords,
-    accent: '#5ba7ff',
+    accent: '#38d6ff',
     background: 'pitch-banner',
   },
 ];
@@ -248,8 +249,8 @@ export default function DashboardPage() {
             <motion.div variants={fadeUp} className="mt-8 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
                 { icon: Coins, value: formatNumber(me?.wallet?.balance), label: 'Монеты', color: '#ffd166' },
-                { icon: Trophy, value: formatNumber(myRating?.global_rating), label: 'Рейтинг', color: '#5ba7ff' },
-                { icon: Target, value: formatNumber(profile?.total_games), label: 'Игр', color: '#35e3a0' },
+                { icon: Trophy, value: formatNumber(myRating?.global_rating), label: 'Рейтинг', color: '#38d6ff' },
+                { icon: Target, value: formatNumber(profile?.total_games), label: 'Игр', color: '#c8ff3d' },
                 { icon: Sparkles, value: formatPercent(winRate * 100), label: 'Win rate', color: '#b18cff' },
               ].map((item) => (
                 <div
@@ -447,65 +448,50 @@ export default function DashboardPage() {
       </div>
 
       {/* Profile strip */}
-      <section className="metal-panel relative overflow-hidden rounded-3xl p-5">
-        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex min-w-0 items-center gap-4">
-            <div className="relative">
-              <Avatar name={username} src={profile?.avatar_url} size="xl" />
-              <span className="absolute -bottom-1 -right-1 flex h-6 w-6 items-center justify-center rounded-full border-2 border-bg-card bg-accent-primary text-[10px] font-extrabold text-bg-primary">
-                {level}
-              </span>
-            </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="truncate text-xl font-extrabold text-text-primary">
-                  {username}
-                </h2>
-                <Badge className={league.className}>{league.name}</Badge>
-                {me?.user.role !== 'user' && <Badge variant="gold">{me?.user.role}</Badge>}
-              </div>
-              <p className="mt-1 text-xs text-text-muted">
-                @{me?.user.username} · в игре с {formatDate(me?.user.created_at)}
-              </p>
-              <div className="mt-3 w-full max-w-sm">
-                <div className="mb-1 flex justify-between text-[10px] font-semibold uppercase tracking-wide text-text-secondary">
-                  <span>До следующего уровня</span>
-                  <span className="font-score">
-                    {formatNumber(xp)} / {formatNumber(nextLevelXp)} XP
-                  </span>
-                </div>
-                <ProgressBar value={xp} max={nextLevelXp} />
-              </div>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3 lg:justify-end">
-            <div className="rounded-2xl border border-blue/20 bg-blue/5 px-4 py-3">
-              <p className="text-[9px] uppercase tracking-wide text-text-muted">Место</p>
-              <p className="mt-1 font-score text-lg font-bold text-blue">
-                {myRating?.global_rank ? `#${myRating.global_rank}` : '—'}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-accent-primary/20 bg-accent-primary/5 px-4 py-3">
-              <p className="text-[9px] uppercase tracking-wide text-text-muted">Побед</p>
-              <p className="mt-1 font-score text-lg font-bold text-accent-primary">
-                {formatNumber(statistics?.overall?.wins ?? profile?.wins)}
-              </p>
-            </div>
-            <div className="rounded-2xl border border-purple/20 bg-purple/5 px-4 py-3">
-              <p className="text-[9px] uppercase tracking-wide text-text-muted">Достижений</p>
-              <p className="mt-1 font-score text-lg font-bold text-purple">
-                {formatNumber(achievements?.length ?? 0)}
-              </p>
-            </div>
-            <Link to="/app/profile">
-              <Button variant="secondary" rightIcon={<ArrowRight className="h-4 w-4" />}>
-                Профиль
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </section>
+      <ProfileCard
+        username={me?.user.username ?? 'player'}
+        displayName={username}
+        avatarUrl={profile?.avatar_url}
+        level={level}
+        xp={xp}
+        nextLevelXp={nextLevelXp}
+        league={league}
+        role={me?.user.role}
+        joinedAt={formatDate(me?.user.created_at)}
+        stats={[
+          {
+            label: 'Место',
+            value: myRating?.global_rank ? `#${myRating.global_rank}` : '—',
+            icon: 'trophy',
+            tone: 'blue',
+          },
+          {
+            label: 'Побед',
+            value: formatNumber(statistics?.overall?.wins ?? profile?.wins ?? 0),
+            icon: 'zap',
+            tone: 'lime',
+          },
+          {
+            label: 'Достижений',
+            value: formatNumber(achievements?.length ?? 0),
+            icon: 'trophy',
+            tone: 'purple',
+          },
+          {
+            label: 'Монеты',
+            value: formatNumber(me?.wallet?.balance ?? 0),
+            icon: 'coins',
+            tone: 'gold',
+          },
+        ]}
+        actions={
+          <Link to="/app/profile">
+            <Button variant="secondary" rightIcon={<ArrowRight className="h-4 w-4" />}>
+              Профиль
+            </Button>
+          </Link>
+        }
+      />
 
       {/* Featured players */}
       <section className="premium-panel relative overflow-hidden rounded-3xl p-5">

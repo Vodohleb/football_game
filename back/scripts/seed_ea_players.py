@@ -25,6 +25,8 @@ import app.models  # noqa: F401  (registers all ORM mappers)
 from app.core.config import settings
 from app.core.database import SessionFactory
 from app.modules.cards.models import PlayerCard
+from app.modules.catalog.countries import nationality_code
+from app.modules.catalog.models import Club, Country, League
 from app.modules.packs.models import Pack, PackRarityProbability
 from app.modules.players.models import PlayerAttribute, PlayerCatalog
 from app.modules.players.rating_engine import rarity_for
@@ -34,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_FILE = ROOT / "data" / "ea_fc27_players.json"
 PROVIDER = "ea_fc27"
 SEASON = "2026/27"
+SEASON_RELEASE_DATE = date(2026, 9, 25)
 
 # Rarities available in the imported EA top-3000 catalog.
 PACK_SPECS: dict[str, list[tuple[str, str, bool]]] = {
@@ -140,10 +143,20 @@ def _attribute_values(
     }
 
 
-def _card_values(record: dict[str, Any], player_id: Any) -> dict[str, Any]:
+def _card_values(
+    record: dict[str, Any],
+    player_id: Any,
+    catalog: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
     stats = record.get("stats") or {}
     overall = _int(record.get("overall"))
     rarity = rarity_for(overall)
+    nationality = record.get("nationality") or "Unknown"
+    club_name = record.get("club") or "Free agent"
+    league_name = record.get("league") or "Unknown league"
+    country = catalog["countries"].get(nationality)
+    club = catalog["clubs"].get(club_name)
+    league = catalog["leagues"].get(league_name)
     return {
         "player_id": player_id,
         "card_name": f"{record['full_name']} FC 27",
@@ -158,8 +171,96 @@ def _card_values(record: dict[str, Any], player_id: Any) -> dict[str, Any]:
         "physical": _int(stats.get("physical")),
         "card_design": PROVIDER,
         "season": SEASON,
+        "card_version": 1,
+        "release_date": SEASON_RELEASE_DATE,
+        "club_id": club.id if club else None,
+        "league_id": league.id if league else None,
+        "nationality_id": country.id if country else None,
+        "club_name": club_name,
+        "club_short_name": (club.short_name if club else None) or club_name,
+        "league_name": league_name,
+        "league_short_name": (league.short_name if league else None) or league_name,
+        "nationality_name": nationality,
+        "nationality_code": nationality_code(nationality),
         "is_active": True,
     }
+
+
+CARD_SNAPSHOT_FIELDS = {
+    "club_id",
+    "league_id",
+    "nationality_id",
+    "club_name",
+    "club_short_name",
+    "club_logo_url",
+    "league_name",
+    "league_short_name",
+    "league_logo_url",
+    "nationality_name",
+    "nationality_code",
+    "flag_url",
+    "release_date",
+    "card_version",
+    "special_name",
+}
+
+
+def _assign_card_snapshot(
+    card: PlayerCard, values: dict[str, Any]
+) -> None:
+    """Update ratings, but never rewrite an identity that was already issued."""
+
+    for field, value in values.items():
+        if field in CARD_SNAPSHOT_FIELDS and getattr(card, field):
+            continue
+        setattr(card, field, value)
+
+
+async def _sync_reference_catalog(
+    db: AsyncSession, records: list[dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    """Create countries/clubs/leagues used by the EA catalog."""
+
+    nationality_names = {
+        record.get("nationality") or "Unknown" for record in records
+    }
+    club_names = {record.get("club") or "Free agent" for record in records}
+    league_names = {record.get("league") or "Unknown league" for record in records}
+
+    countries = {
+        country.name: country
+        for country in (await db.execute(select(Country))).scalars().all()
+    }
+    for name in sorted(nationality_names):
+        if name not in countries:
+            country = Country(name=name, code=nationality_code(name))
+            db.add(country)
+            countries[name] = country
+    await db.flush()
+
+    clubs = {
+        club.name: club
+        for club in (await db.execute(select(Club))).scalars().all()
+    }
+    for name in sorted(club_names):
+        if name not in clubs:
+            club = Club(name=name, short_name=name)
+            db.add(club)
+            clubs[name] = club
+    await db.flush()
+
+    leagues = {
+        league.name: league
+        for league in (await db.execute(select(League))).scalars().all()
+    }
+    for name in sorted(league_names):
+        if name not in leagues:
+            league = League(name=name, short_name=name)
+            db.add(league)
+            leagues[name] = league
+    await db.flush()
+
+    return {"countries": countries, "clubs": clubs, "leagues": leagues}
 
 
 async def _deactivate_legacy(db: AsyncSession) -> tuple[int, int]:
@@ -209,6 +310,7 @@ async def seed_ea_players(
 ) -> dict[str, int]:
     payload = json.loads(data_file.read_text(encoding="utf-8"))
     records: list[dict[str, Any]] = payload["players"]
+    catalog = await _sync_reference_catalog(db, records)
 
     existing_players = {
         player.external_id: player
@@ -270,14 +372,13 @@ async def seed_ea_players(
             for field, value in attribute_values.items():
                 setattr(attribute, field, value)
 
-        card_values = _card_values(record, player.id)
+        card_values = _card_values(record, player.id, catalog)
         card_key = (player.id, card_values["card_name"], SEASON)
         card = existing_cards.get(card_key)
         if card is None:
             db.add(PlayerCard(**card_values))
         else:
-            for field, value in card_values.items():
-                setattr(card, field, value)
+            _assign_card_snapshot(card, card_values)
 
         if index % 250 == 0:
             await db.commit()

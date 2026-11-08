@@ -1,4 +1,4 @@
-﻿import { Check, Shield, Sparkles, Star } from 'lucide-react';
+﻿import { Check, Shield } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import {
   useCallback,
@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from 'react';
 
+import { CardIdentityRow } from '@/components/cards/CardIdentityRow';
 import { normalizeCard } from '@/components/cards/playerCardData';
 import { PlayerPortrait, initials } from '@/components/players/PlayerPortrait';
+import { RarityBadge } from '@/components/ui/RarityBadge';
 import { playSfx } from '@/services/soundService';
 import { cn } from '@/utils/cn';
 import { rarityStyle } from '@/utils/rarity';
@@ -17,7 +19,7 @@ import type { Card, CardSnapshot } from '@/types/api';
 
 export type PlayerCardSize = 'xs' | 'sm' | 'md' | 'lg';
 
-interface PlayerCardProps {
+export interface PlayerCardProps {
   card: Card | CardSnapshot;
   size?: PlayerCardSize;
   selected?: boolean;
@@ -260,22 +262,7 @@ export function PlayerCard({
         <div className="flex min-w-0 flex-col items-end gap-1">
           {badge}
           {showRarity && (
-            <span
-              className={cn(
-                'inline-flex items-center gap-1 rounded-full border font-bold uppercase tracking-wider backdrop-blur',
-                sizing.chip,
-                style.chip,
-              )}
-            >
-              {isTopTier ? (
-                data.rarity === 'legend' ? (
-                  <Star className="h-2.5 w-2.5" />
-                ) : (
-                  <Sparkles className="h-2.5 w-2.5" />
-                )
-              ) : null}
-              {style.label}
-            </span>
+            <RarityBadge rarity={data.rarity} compact={size === 'xs' || size === 'sm'} />
           )}
         </div>
       </div>
@@ -283,15 +270,24 @@ export function PlayerCard({
       {sizing.showPortrait ? (
         <div className="relative z-0 -mx-1 mt-1.5 min-h-0 flex-1 overflow-hidden rounded-xl [mask-image:linear-gradient(180deg,black_78%,transparent_100%)]">
           <div className="absolute inset-0 bg-black/10" />
-          <div className={cn('absolute inset-0', sizing.portrait)}>
-            <PlayerPortrait
-              name={data.name}
-              photoUrl={data.photoUrl}
-              club={data.club}
-              accent={style.accent}
-              accentSoft={style.accentSoft}
-              className="transition-transform duration-500"
+          <div className="absolute inset-0 flex items-end justify-center px-[9%] pb-[1%]">
+            <div
+              className="pointer-events-none absolute inset-x-[10%] bottom-[6%] h-[66%] rounded-full blur-2xl"
+              style={{
+                background: `radial-gradient(circle, ${style.accentSoft}, transparent 72%)`,
+              }}
             />
+            <div className="relative h-[90%] w-full">
+              <PlayerPortrait
+                name={data.name}
+                photoUrl={data.photoUrl}
+                club={data.club}
+                accent={style.accent}
+                accentSoft={style.accentSoft}
+                className="transition-transform duration-500"
+                imageClassName="object-contain object-bottom"
+              />
+            </div>
           </div>
           <div
             className="pointer-events-none absolute inset-x-0 top-0 h-16"
@@ -322,9 +318,12 @@ export function PlayerCard({
             <div className={cn('truncate font-display font-bold text-white', sizing.name)}>
               {data.name}
             </div>
-            <div className={cn('truncate text-white/50', sizing.meta)}>
-              {data.nationality} · {data.club}
-            </div>
+            <CardIdentityRow
+              data={data}
+              size="xs"
+              showLeague
+              className="mt-0.5"
+            />
           </div>
         </div>
       )}
@@ -339,11 +338,23 @@ export function PlayerCard({
           >
             {data.name}
           </div>
-          <div className={cn('mt-0.5 flex items-center gap-1 truncate text-white/50', sizing.meta)}>
-            <span className="truncate">{data.club}</span>
-            <span className="opacity-40">·</span>
-            <span className="shrink-0">{data.nationality}</span>
-          </div>
+          {data.specialName && (
+            <div
+              className="truncate text-[9px] font-bold uppercase tracking-wide"
+              style={{ color: style.accent }}
+            >
+              {data.specialName}
+            </div>
+          )}
+          <CardIdentityRow
+            data={data}
+            size={
+              size === 'lg' ? 'lg' : size === 'md' ? 'md' : 'sm'
+            }
+            compact={size !== 'lg'}
+            showLeague={size !== 'xs'}
+            className="mt-1"
+          />
         </div>
       )}
 

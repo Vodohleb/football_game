@@ -30,6 +30,11 @@ class Pack(Base):
     __table_args__ = (
         CheckConstraint("price >= 0", name="price_non_negative"),
         CheckConstraint("cards_count > 0", name="cards_count_positive"),
+        CheckConstraint(
+            "purchase_limit_period IS NULL OR "
+            "purchase_limit_period IN ('daily', 'weekly', 'lifetime')",
+            name="purchase_limit_period_valid",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -43,6 +48,25 @@ class Pack(Base):
     price: Mapped[int] = mapped_column(BigInteger, nullable=False)
     cards_count: Mapped[int] = mapped_column(Integer, nullable=False)
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    category: Mapped[str] = mapped_column(
+        String(32), nullable=False, default="standard", server_default="standard"
+    )
+    min_rarity: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    special_names: Mapped[list[str] | None] = mapped_column(
+        JSONB, nullable=True
+    )
+    purchase_limit_per_user: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
+    purchase_limit_period: Mapped[str | None] = mapped_column(
+        String(16), nullable=True
+    )
+    walkout_min_rarity: Mapped[str | None] = mapped_column(
+        String(32), nullable=True
+    )
+    walkout_min_overall: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )
     is_active: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="true", index=True
     )
@@ -156,6 +180,12 @@ class PackOpening(Base):
         nullable=False,
         default=list,
         server_default=text("'[]'::jsonb"),
+    )
+    result_meta: Mapped[dict] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=dict,
+        server_default=text("'{}'::jsonb"),
     )
     idempotency_key: Mapped[str] = mapped_column(String(128), nullable=False)
     created_at: Mapped[datetime] = mapped_column(

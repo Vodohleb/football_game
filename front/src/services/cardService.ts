@@ -1,6 +1,7 @@
 import { buildQuery, getData, getEnvelope } from '@/services/api';
 import type {
   Card,
+  CardComparison,
   CardDetail,
   CollectionSummary,
   DuplicateGroup,
@@ -27,6 +28,11 @@ export const cardService = {
   },
   detail(cardId: string) {
     return getData<CardDetail>(`/cards/${cardId}`);
+  },
+  compare(cardA: string, cardB: string) {
+    return getData<CardComparison>(
+      `/cards/compare${buildQuery({ card_a: cardA, card_b: cardB })}`,
+    );
   },
   collection(filters: CardFilters = {}) {
     return getEnvelope<UserCard[]>(`/users/me/cards${buildQuery(filters)}`);

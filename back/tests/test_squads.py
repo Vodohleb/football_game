@@ -639,6 +639,8 @@ async def test_formations_endpoint(client: AsyncClient) -> None:
         "4-4-2",
         "3-5-2",
         "4-1-2-1-2",
+        "3-4-3",
+        "5-3-2",
     }
     for formation in formations:
         slots = formation["slots"]

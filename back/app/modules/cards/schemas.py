@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -41,6 +41,15 @@ class CardRead(BaseModel):
     is_active: bool
     created_at: datetime
     photo_url: str | None = None
+    special_name: str | None = None
+    card_version: int = 1
+    release_date: date | None = None
+    nationality_code: str | None = None
+    flag_url: str | None = None
+    club_short_name: str | None = None
+    league_short_name: str | None = None
+    club_logo_url: str | None = None
+    league_logo_url: str | None = None
 
 
 class CardDetail(CardRead):
@@ -79,3 +88,18 @@ class DuplicateGroup(BaseModel):
     card: CardRead
     count: int
     instances: list[UserCardInstance]
+
+
+class CardStatComparison(BaseModel):
+    stat: str
+    label: str
+    card_a: int
+    card_b: int
+    delta: int
+
+
+class CardComparison(BaseModel):
+    card_a: CardRead
+    card_b: CardRead
+    overall_delta: int
+    stat_deltas: list[CardStatComparison]

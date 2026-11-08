@@ -25,8 +25,12 @@ interface PenaltyBoardProps {
   finished: boolean;
   keeperSpeed: number;
   reduceMotion: boolean;
+  keeperGuess: number;
+  onKeeperGuessChange: (zone: number) => void;
   onShoot: (sector: number) => void;
 }
+
+const KEEPER_ZONES = ['Лево', 'Центр', 'Право'];
 
 export function PenaltyBoard({
   lastShot,
@@ -36,6 +40,8 @@ export function PenaltyBoard({
   finished,
   keeperSpeed,
   reduceMotion,
+  keeperGuess,
+  onKeeperGuessChange,
   onShoot,
 }: PenaltyBoardProps) {
   return (
@@ -43,6 +49,32 @@ export function PenaltyBoard({
       <div className="pointer-events-none absolute inset-0 stadium-lights opacity-55" />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-white/5 to-transparent" />
       <div className="pointer-events-none absolute left-1/2 top-[46%] h-[60%] w-[86%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-primary/10 blur-3xl" />
+      <div className="relative mx-auto mb-3 flex max-w-md flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-black/35 px-3 py-2 backdrop-blur sm:flex-row sm:justify-between">
+        <span className="text-[10px] font-bold uppercase tracking-[0.18em] text-white/55">
+          Куда прыгнет вратарь?
+        </span>
+        <div className="flex gap-1.5">
+          {KEEPER_ZONES.map((label, zone) => (
+            <button
+              key={label}
+              type="button"
+              disabled={acting || finished}
+              onClick={() => onKeeperGuessChange(zone)}
+              className={`rounded-lg border px-3 py-1 text-[10px] font-bold uppercase tracking-wide transition-colors ${
+                keeperGuess === zone
+                  ? 'border-blue/60 bg-blue/20 text-blue'
+                  : 'border-white/10 bg-white/5 text-white/55 hover:text-white'
+              } disabled:cursor-not-allowed`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span className="text-[9px] font-semibold text-gold/80">
+          +40 за верный прогноз
+        </span>
+      </div>
+
       <div className="relative mx-auto max-w-3xl lg:max-w-4xl">
         <div className="relative overflow-hidden rounded-t-2xl border-x-4 border-t-4 border-white/60 bg-[#0b1712] p-2 sm:p-3">
           <div
@@ -168,7 +200,7 @@ export function PenaltyBoard({
                     ((lastShot.sector % 3) + 0.5) * (100 / 3)
                   }% ${
                     (Math.floor(lastShot.sector / 3) + 0.5) * (100 / 3)
-                  }%, rgba(53,227,160,0.45), transparent 38%)`,
+                  }%, rgba(200,255,61,0.45), transparent 38%)`,
                 }}
               />
             )}
@@ -224,6 +256,11 @@ export function PenaltyBoard({
                 <>
                   <X className="h-4 w-4" /> СЕЙВ
                 </>
+              )}
+              {lastShot.keeper_guess_correct && (
+                <span className="rounded-full border border-gold/40 bg-gold/15 px-1.5 py-0.5 text-[9px] font-extrabold text-gold">
+                  +40
+                </span>
               )}
             </motion.div>
           )}

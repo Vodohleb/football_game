@@ -32,7 +32,26 @@ interface PackForm {
   cards_count: string;
   image_url: string;
   is_active: boolean;
+  category: string;
+  min_rarity: string;
+  purchase_limit_per_user: string;
+  purchase_limit_period: string;
+  walkout_min_rarity: string;
+  walkout_min_overall: string;
+  special_names: string;
 }
+
+const CATEGORY_OPTIONS = [
+  'bronze',
+  'silver',
+  'gold',
+  'rare_gold',
+  'epic',
+  'legendary',
+  'special',
+  'icon',
+  'standard',
+].map((value) => ({ value, label: value }));
 
 const EMPTY_FORM: PackForm = {
   code: '',
@@ -42,6 +61,13 @@ const EMPTY_FORM: PackForm = {
   cards_count: '3',
   image_url: '',
   is_active: true,
+  category: 'standard',
+  min_rarity: '',
+  purchase_limit_per_user: '',
+  purchase_limit_period: '',
+  walkout_min_rarity: 'icon',
+  walkout_min_overall: '',
+  special_names: '',
 };
 
 const DEFAULT_PROBABILITIES: ProbabilityDraft[] = [
@@ -66,17 +92,33 @@ export default function AdminPacksPage() {
   const saveMutation = useMutation({
     mutationFn: async () => {
       const packBody = {
-        code: form.code.trim(),
         name: form.name.trim(),
         description: form.description.trim() || null,
         price: Number.parseInt(form.price, 10) || 0,
         cards_count: Number.parseInt(form.cards_count, 10) || 1,
         image_url: form.image_url.trim() || null,
         is_active: form.is_active,
+        category: form.category,
+        min_rarity: form.min_rarity || null,
+        purchase_limit_per_user: form.purchase_limit_per_user
+          ? Number.parseInt(form.purchase_limit_per_user, 10)
+          : null,
+        purchase_limit_period: form.purchase_limit_period || null,
+        walkout_min_rarity: form.walkout_min_rarity || null,
+        walkout_min_overall: form.walkout_min_overall
+          ? Number.parseInt(form.walkout_min_overall, 10)
+          : null,
+        special_names: form.special_names
+          .split(',')
+          .map((value) => value.trim())
+          .filter(Boolean),
       };
       const pack = editing
         ? await adminService.updatePack(editing.id, packBody)
-        : await adminService.createPack(packBody);
+        : await adminService.createPack({
+            code: form.code.trim(),
+            ...packBody,
+          });
       await adminService.replacePackProbabilities(
         pack.id,
         probabilities.map((probability) => ({
@@ -114,6 +156,17 @@ export default function AdminPacksPage() {
       cards_count: String(pack.cards_count),
       image_url: pack.image_url ?? '',
       is_active: pack.is_active,
+      category: pack.category ?? 'standard',
+      min_rarity: pack.min_rarity ?? '',
+      purchase_limit_per_user: pack.purchase_limit_per_user
+        ? String(pack.purchase_limit_per_user)
+        : '',
+      purchase_limit_period: pack.purchase_limit_period ?? '',
+      walkout_min_rarity: pack.walkout_min_rarity ?? '',
+      walkout_min_overall: pack.walkout_min_overall
+        ? String(pack.walkout_min_overall)
+        : '',
+      special_names: (pack.special_names ?? []).join(', '),
     });
     setProbabilities(
       pack.probabilities.map((probability) => ({
@@ -284,6 +337,97 @@ export default function AdminPacksPage() {
                 }
               />
             </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Select
+              label="Категория"
+              value={form.category}
+              options={CATEGORY_OPTIONS}
+              onChange={(event) =>
+                setForm({ ...form, category: event.target.value })
+              }
+            />
+            <Select
+              label="Минимальная редкость"
+              value={form.min_rarity}
+              options={[
+                { value: '', label: 'Без минимума' },
+                ...RARITY_ORDER.map((rarity) => ({
+                  value: rarity,
+                  label: rarityStyle(rarity).label,
+                })),
+              ]}
+              onChange={(event) =>
+                setForm({ ...form, min_rarity: event.target.value })
+              }
+            />
+            <Input
+              label="Лимит покупок"
+              type="number"
+              min={1}
+              value={form.purchase_limit_per_user}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  purchase_limit_per_user: event.target.value,
+                })
+              }
+            />
+            <Select
+              label="Период лимита"
+              value={form.purchase_limit_period}
+              options={[
+                { value: '', label: 'Без периода' },
+                { value: 'daily', label: 'В день' },
+                { value: 'weekly', label: 'В неделю' },
+                { value: 'lifetime', label: 'Всего' },
+              ]}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  purchase_limit_period: event.target.value,
+                })
+              }
+            />
+            <Select
+              label="Walkout с редкости"
+              value={form.walkout_min_rarity}
+              options={[
+                { value: '', label: 'Без walkout' },
+                ...RARITY_ORDER.map((rarity) => ({
+                  value: rarity,
+                  label: rarityStyle(rarity).label,
+                })),
+              ]}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  walkout_min_rarity: event.target.value,
+                })
+              }
+            />
+            <Input
+              label="Walkout по OVR"
+              type="number"
+              min={0}
+              max={99}
+              value={form.walkout_min_overall}
+              onChange={(event) =>
+                setForm({
+                  ...form,
+                  walkout_min_overall: event.target.value,
+                })
+              }
+            />
+            <Input
+              label="Спецверсии (через запятую)"
+              value={form.special_names}
+              onChange={(event) =>
+                setForm({ ...form, special_names: event.target.value })
+              }
+              className="sm:col-span-2"
+            />
           </div>
 
           <div className="rounded-2xl border border-border bg-gradient-to-br from-blue-500/15 via-bg-card to-bg-card p-4">

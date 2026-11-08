@@ -12,6 +12,7 @@ from app.modules.auth.models import (
     RefreshToken,
 )
 from app.modules.cards.models import PlayerCard, UserCard
+from app.modules.catalog.models import Club, Country, League
 from app.modules.economy.models import Wallet, WalletTransaction, XpAward
 from app.modules.games.models import (
     GameQuestion,
@@ -44,7 +45,9 @@ __all__ = [
     "AntiCheatEvent",
     "AppSetting",
     "AuditLog",
+    "Club",
     "ContentVersion",
+    "Country",
     "DailyLoginReward",
     "DataImportJob",
     "EmailVerificationToken",
@@ -52,6 +55,7 @@ __all__ = [
     "GameResult",
     "GameSession",
     "GameType",
+    "League",
     "PasswordResetToken",
     "Pack",
     "PackOpening",

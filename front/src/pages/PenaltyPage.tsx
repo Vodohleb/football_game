@@ -3,6 +3,7 @@ import { Target } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { GameHistoryPanel } from '@/components/games/GameHistoryPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { PenaltyBoard } from '@/components/games/penalty/PenaltyBoard';
 import { PenaltyDifficultyStars } from '@/components/games/penalty/PenaltyDifficultyStars';
@@ -31,6 +32,7 @@ export default function PenaltyPage() {
   const [difficulty, setDifficulty] = useState<PenaltyDifficulty>(
     readStoredPenaltyDifficulty,
   );
+  const [keeperGuess, setKeeperGuess] = useState(1);
   const {
     session,
     state,
@@ -101,13 +103,16 @@ export default function PenaltyPage() {
 
   if (!session) {
     return (
-      <PenaltySetup
-        difficulty={difficulty}
-        onDifficultyChange={handleDifficultyChange}
-        onStart={handleStart}
-        starting={starting}
-        error={startError}
-      />
+      <div className="space-y-5">
+        <PenaltySetup
+          difficulty={difficulty}
+          onDifficultyChange={handleDifficultyChange}
+          onStart={handleStart}
+          starting={starting}
+          error={startError}
+        />
+        <GameHistoryPanel gameCode="penalty" />
+      </div>
     );
   }
 
@@ -126,6 +131,17 @@ export default function PenaltyPage() {
       result.result_data.accuracy ??
         (finalShots ? (finalGoals / finalShots) * 100 : 0),
     );
+    const finalBestStreak = Number(
+      result.result_data.best_streak ?? game?.best_streak ?? 0,
+    );
+    const finalKeeperGuesses = Number(
+      result.result_data.keeper_guesses ?? game?.keeper_guesses ?? 0,
+    );
+    const finalKeeperCorrect = Number(
+      result.result_data.keeper_guesses_correct ??
+        game?.keeper_guesses_correct ??
+        0,
+    );
 
     return (
       <PenaltyResultView
@@ -134,6 +150,9 @@ export default function PenaltyPage() {
         goals={finalGoals}
         saves={finalSaves}
         accuracy={finalAccuracy}
+        bestStreak={finalBestStreak}
+        keeperGuesses={finalKeeperGuesses}
+        keeperGuessesCorrect={finalKeeperCorrect}
         starting={starting}
         onReplay={handleReplay}
         onChangeDifficulty={reset}
@@ -186,6 +205,10 @@ export default function PenaltyPage() {
           maxShots={maxShots}
           goals={goals}
           saves={saves}
+          streak={game?.streak ?? 0}
+          bestStreak={game?.best_streak ?? 0}
+          keeperGuesses={game?.keeper_guesses ?? 0}
+          keeperGuessesCorrect={game?.keeper_guesses_correct ?? 0}
           log={game?.log ?? []}
           difficulty={activeDifficulty}
         />
@@ -199,9 +222,14 @@ export default function PenaltyPage() {
         finished={Boolean(game?.finished)}
         keeperSpeed={keeperSpeed}
         reduceMotion={Boolean(reduceMotion)}
+        keeperGuess={keeperGuess}
+        onKeeperGuessChange={setKeeperGuess}
         onShoot={(sector) => {
           playSfx('kick');
-          void act('shoot', { sector });
+          void act('shoot', {
+            sector,
+            keeper_guess: keeperGuess,
+          });
         }}
       />
     </GameShell>

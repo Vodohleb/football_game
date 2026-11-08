@@ -47,7 +47,7 @@ const MODES = [
     description:
       'Пять вопросов о клубах футболистов. Отвечайте быстрее и точнее соперника.',
     icon: 'pvp_quiz',
-    accent: '#5ba7ff',
+    accent: '#38d6ff',
     secondary: '#2658a8',
     surface:
       'radial-gradient(120% 90% at 50% 0%, rgba(77,158,255,0.3), transparent 62%), linear-gradient(155deg, #101d38 0%, #0b1526 48%, #080b12 100%)',
@@ -131,13 +131,13 @@ export default function CompetitionsPage() {
                   icon: Trophy,
                   value: formatNumber(myRating?.global_rating),
                   label: 'Рейтинг',
-                  color: '#5ba7ff',
+                  color: '#38d6ff',
                 },
                 {
                   icon: Swords,
                   value: formatNumber(myRating?.matches_played),
                   label: 'Матчей',
-                  color: '#35e3a0',
+                  color: '#c8ff3d',
                 },
                 {
                   icon: Target,
@@ -461,7 +461,7 @@ export default function CompetitionsPage() {
             icon: Users,
             title: 'Матчмейкинг',
             text: 'Поиск соперника по близкому рейтингу через очередь Redis.',
-            color: '#5ba7ff',
+            color: '#38d6ff',
           },
           {
             icon: Copy,

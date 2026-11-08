@@ -63,6 +63,7 @@ export function PenaltySetup({
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="danger">5 ударов</Badge>
           <Badge variant="info">9 секторов</Badge>
+          <Badge variant="gold">Прогноз вратаря +40</Badge>
           <Badge variant="purple">4 сложности</Badge>
         </div>
       </div>
@@ -93,7 +94,9 @@ export function PenaltySetup({
             </h1>
             <p className="mt-3 max-w-lg text-sm leading-relaxed text-white/75 sm:text-[15px]">
               Пять ударов, девять секторов и вратарь, который учится читать
-              ваши решения. Выберите сложность перед каждым матчем.
+              ваши решения. Перед ударом можно спрогнозировать прыжок вратаря и
+              получить +40 очков за точный прогноз. Выберите сложность перед
+              каждым матчем.
             </p>
             <div className="mt-5 grid max-w-lg grid-cols-3 gap-2">
               {[

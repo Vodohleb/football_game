@@ -33,7 +33,7 @@ type Phase = 'idle' | 'searching' | 'matched';
 
 const MODE_COPY: Record<string, { desc: string; accent: string }> = {
   pvp_penalty: { desc: '5 раундов пенальти', accent: '#ff6d79' },
-  pvp_quiz: { desc: '5 вопросов викторины', accent: '#5ba7ff' },
+  pvp_quiz: { desc: '5 вопросов викторины', accent: '#38d6ff' },
 };
 
 export default function QuickMatchPage() {

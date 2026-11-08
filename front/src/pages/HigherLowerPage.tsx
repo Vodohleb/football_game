@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowDown, ArrowUp, CheckCircle2, XCircle } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
+import { GameHistoryPanel } from '@/components/games/GameHistoryPanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
@@ -49,24 +50,30 @@ export default function HigherLowerPage() {
 
   if (!session) {
     return (
-      <GameStartCard
-        meta={meta}
-        mode={mode}
-        onModeChange={setMode}
-        onStart={() => start(mode)}
-        loading={starting}
-        rules={[
-          'Сравните двух футболистов по выбранной характеристике.',
-          'Higher — у следующего игрока значение выше, Lower — ниже.',
-          'Classic: 7 раундов и одна ошибка. Endless: игра до 3 ошибок.',
-        ]}
-      >
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="success">Classic</Badge>
-          <Badge variant="info">Endless</Badge>
-          <Badge variant="purple">Daily</Badge>
-        </div>
-      </GameStartCard>
+      <div className="space-y-5">
+        <GameStartCard
+          meta={meta}
+          mode={mode}
+          onModeChange={setMode}
+          onStart={() => start(mode)}
+          loading={starting}
+          rules={[
+            'Сравните двух футболистов по выбранной характеристике.',
+            'Higher — у следующего игрока значение выше, Lower — ниже.',
+            'Серия правильных ответов повышает множитель очков до ×5.',
+            'Равные значения не попадают в раунд — сравнение всегда однозначно.',
+            'Classic: 7 раундов и одна ошибка. Endless: игра до 3 ошибок.',
+          ]}
+        >
+          <div className="flex flex-wrap gap-2">
+            <Badge variant="success">Classic</Badge>
+            <Badge variant="info">Endless</Badge>
+            <Badge variant="purple">Daily</Badge>
+            <Badge variant="gold">Множитель до ×5</Badge>
+          </div>
+        </GameStartCard>
+        <GameHistoryPanel gameCode="higher_lower" />
+      </div>
     );
   }
 
@@ -112,23 +119,39 @@ export default function HigherLowerPage() {
           }}
           replayLoading={starting}
         >
-          <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-            <span className="text-text-secondary">
-              Раундов сыграно:{' '}
-              <span className="font-bold text-text-primary">
-                {game?.log.length ?? 0}
-              </span>
-            </span>
-            <span className="text-text-secondary">
-              Ошибок:{' '}
-              <span className="font-bold text-red">{game?.mistakes ?? 0}</span>
-            </span>
-            <span className="text-text-secondary">
-              Режим:{' '}
-              <span className="font-bold text-accent-primary">
-                {game?.mode ?? mode}
-              </span>
-            </span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-xl border border-border bg-bg-secondary p-3 text-center">
+              <p className="font-score text-xl font-bold text-text-primary">
+                {Number(result.result_data.rounds_played ?? game?.log.length ?? 0)}
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Раундов
+              </p>
+            </div>
+            <div className="rounded-xl border border-accent-primary/20 bg-accent-primary/5 p-3 text-center">
+              <p className="font-score text-xl font-bold text-accent-primary">
+                {Number(result.result_data.correct_answers ?? game?.correct_answers ?? 0)}
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Верных
+              </p>
+            </div>
+            <div className="rounded-xl border border-red/20 bg-red/5 p-3 text-center">
+              <p className="font-score text-xl font-bold text-red">
+                {Number(result.result_data.mistakes ?? game?.mistakes ?? 0)}
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Ошибок
+              </p>
+            </div>
+            <div className="rounded-xl border border-gold/20 bg-gold/5 p-3 text-center">
+              <p className="font-score text-xl font-bold text-gold">
+                {Number(result.result_data.best_streak ?? game?.best_streak ?? 0)}
+              </p>
+              <p className="text-[10px] uppercase tracking-wide text-text-muted">
+                Лучшая серия
+              </p>
+            </div>
           </div>
         </GameResultPanel>
       </GameShell>
@@ -156,6 +179,7 @@ export default function HigherLowerPage() {
             <CheckCircle2 className="h-3 w-3" />
             <AnimatedNumber value={game?.score ?? 0} duration={500} />
           </Badge>
+          <Badge variant="gold">×{game?.multiplier ?? 1}</Badge>
           <Badge variant="danger">
             Ошибки {game?.mistakes ?? 0}/{game?.max_mistakes ?? 1}
           </Badge>
@@ -196,6 +220,47 @@ export default function HigherLowerPage() {
                 <span className="text-[10px] font-medium text-gold/60">верно</span>
               </span>
             </div>
+            <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+              <div className="rounded-xl border border-gold/20 bg-gold/5 py-2">
+                <p className="font-score text-lg font-bold text-gold">
+                  ×{game?.multiplier ?? 1}
+                </p>
+                <p className="text-[9px] uppercase tracking-wide text-text-muted">
+                  Множитель
+                </p>
+              </div>
+              <div className="rounded-xl border border-purple/20 bg-purple/5 py-2">
+                <p className="font-score text-lg font-bold text-purple">
+                  {game?.best_streak ?? 0}
+                </p>
+                <p className="text-[9px] uppercase tracking-wide text-text-muted">
+                  Лучшая серия
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-bg-card p-4">
+            <p className="mb-2 text-sm font-semibold text-text-primary">
+              Категории сравнения
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {Object.entries(STAT_LABELS).map(([key, label]) => (
+                <div
+                  key={key}
+                  className={`rounded-lg border px-2 py-1.5 text-[10px] font-semibold capitalize ${
+                    key === stat
+                      ? 'border-accent-primary/40 bg-accent-primary/10 text-accent-primary'
+                      : 'border-border bg-bg-secondary text-text-muted'
+                  }`}
+                >
+                  {label}
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-[10px] text-text-muted">
+              Характеристика меняется каждый раунд.
+            </p>
           </div>
           <div className="rounded-2xl border border-border bg-bg-card p-4">
             <p className="mb-2 text-sm font-semibold text-text-primary">

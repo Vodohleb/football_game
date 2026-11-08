@@ -78,6 +78,20 @@ test('authenticated user can play a minigame, open a pack and browse the app', a
   await page.getByRole('button', { name: 'Открыть' }).first().click();
   await expect(page.getByRole('button', { name: 'Открыть пак' })).toBeVisible();
   await page.getByRole('button', { name: 'Открыть пак' }).click();
+  const showCards = page.getByRole('button', { name: 'Показать карточки' });
+  await showCards
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .catch(() => undefined);
+  if (await showCards.isVisible()) {
+    await showCards.click();
+  }
+  const showAll = page.getByRole('button', { name: 'Показать все карточки' });
+  await showAll
+    .waitFor({ state: 'visible', timeout: 5_000 })
+    .catch(() => undefined);
+  if (await showAll.isVisible()) {
+    await showAll.click();
+  }
   await expect(page.getByText(/Пак открыт/).first()).toBeVisible({
     timeout: 15_000,
   });

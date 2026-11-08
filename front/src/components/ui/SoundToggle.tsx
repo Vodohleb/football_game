@@ -87,7 +87,7 @@ export function SoundSettings({
           }
         }}
         onPointerUp={() => playSfx('click')}
-        className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-bg-hover accent-[#35e3a0] disabled:cursor-not-allowed disabled:opacity-40"
+        className="mt-2 h-1.5 w-full cursor-pointer appearance-none rounded-full bg-bg-hover accent-[#c8ff3d] disabled:cursor-not-allowed disabled:opacity-40"
         aria-label="Громкость звуковых эффектов"
       />
       <p className="mt-2 text-[10px] leading-relaxed text-text-muted">

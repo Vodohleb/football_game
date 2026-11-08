@@ -51,5 +51,16 @@ class BaseMiniGame:
     def final_score(self, state: dict[str, Any]) -> int:
         return int(state.get("score", 0))
 
+    def reward_multiplier(
+        self, state: dict[str, Any], *, daily_completed: int
+    ) -> tuple[float, float]:
+        """Return (coins, xp) multipliers for the completed run.
+
+        The default is neutral. Games with difficulty, challenge conditions or
+        anti-farm rules override this hook.
+        """
+
+        return 1.0, 1.0
+
     def result_data(self, state: dict[str, Any]) -> dict[str, Any]:
         return {"score": self.final_score(state)}

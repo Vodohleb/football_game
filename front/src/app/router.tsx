@@ -1,7 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 
-import { LoadingScreen } from '@/components/feedback/LoadingScreen';
+import { LoadingState } from '@/components/ui/LoadingState';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PublicOnly, RequireAdmin, RequireAuth } from '@/components/layout/RouteGuards';
@@ -54,7 +54,7 @@ const AdminLogsPage = lazy(() => import('@/pages/admin/AdminLogsPage'));
 
 function withSuspense(element: ReactNode): ReactNode {
   return (
-    <Suspense fallback={<LoadingScreen fullscreen label="Загрузка..." />}>
+    <Suspense fallback={<LoadingState fullscreen label="Загрузка..." />}>
       {element}
     </Suspense>
   );

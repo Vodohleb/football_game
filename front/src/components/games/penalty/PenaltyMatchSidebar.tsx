@@ -9,6 +9,10 @@ interface PenaltyMatchSidebarProps {
   maxShots: number;
   goals: number;
   saves: number;
+  streak: number;
+  bestStreak: number;
+  keeperGuesses: number;
+  keeperGuessesCorrect: number;
   log: PenaltyShot[];
   difficulty: PenaltyDifficultyMeta;
 }
@@ -18,6 +22,10 @@ export function PenaltyMatchSidebar({
   maxShots,
   goals,
   saves,
+  streak,
+  bestStreak,
+  keeperGuesses,
+  keeperGuessesCorrect,
   log,
   difficulty,
 }: PenaltyMatchSidebarProps) {
@@ -49,6 +57,25 @@ export function PenaltyMatchSidebar({
             </p>
           </div>
         </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+          <div className="rounded-xl border border-gold/20 bg-gold/5 py-2">
+            <p className="font-score text-lg font-bold text-gold">{streak}</p>
+            <p className="text-[9px] uppercase tracking-wide text-text-muted">
+              Текущая серия
+            </p>
+          </div>
+          <div className="rounded-xl border border-purple/20 bg-purple/5 py-2">
+            <p className="font-score text-lg font-bold text-purple">
+              {keeperGuessesCorrect}/{keeperGuesses}
+            </p>
+            <p className="text-[9px] uppercase tracking-wide text-text-muted">
+              Прогнозы вратаря
+            </p>
+          </div>
+        </div>
+        <p className="mt-1.5 text-[10px] text-text-muted">
+          Лучшая серия: {bestStreak}
+        </p>
       </div>
 
       <div
@@ -87,6 +114,11 @@ export function PenaltyMatchSidebar({
               <span className="text-text-secondary">
                 сектор {shot.sector + 1}
               </span>
+              {shot.keeper_guess_correct && (
+                <span className="rounded bg-gold/15 px-1 text-[9px] font-bold text-gold">
+                  +40
+                </span>
+              )}
               <span
                 className={
                   shot.goal

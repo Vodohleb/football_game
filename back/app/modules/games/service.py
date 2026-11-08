@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -15,9 +16,17 @@ from app.core.logging import get_logger
 from app.modules.achievements import service as achievement_service
 from app.modules.games import repository as repo
 from app.modules.games.config import GameTypeConfig
+from app.modules.games.minigames.draft_config import (
+    CAPTAIN_BONUS_ORDER,
+    CAPTAIN_BONUSES,
+    CHALLENGES,
+    DIFFICULTIES,
+    DRAFT_MODES,
+)
 from app.modules.games.minigames.registry import get_handler
 from app.modules.games.models import GameResult, GameSession, GameType
 from app.modules.games.schemas import (
+    DraftChallengeRead,
     GameActionRequest,
     GameActionResponse,
     GameCompleteRequest,
@@ -68,6 +77,46 @@ def calculate_rewards(
     return max(coins, 0), max(xp, 0)
 
 
+def list_draft_challenges() -> list[DraftChallengeRead]:
+    return [
+        DraftChallengeRead(
+            code=challenge.code,
+            title=challenge.title,
+            description=challenge.description,
+            rule=challenge.rule,
+            target=challenge.target,
+        )
+        for challenge in CHALLENGES.values()
+    ]
+
+
+def draft_public_config() -> dict[str, Any]:
+    return {
+        "modes": list(DRAFT_MODES),
+        "difficulties": [
+            {
+                "code": code,
+                "label": config["label"],
+                "description": config["description"],
+                "reward_multiplier": config["reward_multiplier"],
+            }
+            for code, config in DIFFICULTIES.items()
+        ],
+        "captain_bonuses": [
+            {
+                "code": code,
+                "label": CAPTAIN_BONUSES[code]["label"],
+                "description": CAPTAIN_BONUSES[code]["description"],
+            }
+            for code in CAPTAIN_BONUS_ORDER
+        ],
+        "challenges": [
+            challenge.model_dump(mode="json")
+            for challenge in list_draft_challenges()
+        ],
+    }
+
+
 async def list_games(db: AsyncSession) -> list[GameTypeRead]:
     game_types = await repo.list_active_game_types(db)
     games: list[GameTypeRead] = []
@@ -85,6 +134,8 @@ async def start_session(
     game_code: str,
     mode: str | None = None,
     formation: str | None = None,
+    difficulty: str | None = None,
+    challenge: str | None = None,
 ) -> GameSessionStartRead:
     game_type = await repo.get_game_type_by_code(db, game_code)
     if game_type is None or not game_type.is_active:
@@ -127,8 +178,32 @@ async def start_session(
             ),
         )
 
+    day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+
+    # Daily Draft is a once-per-day rated challenge. Abandoned sessions do not
+    # consume the attempt; only a completed run does.
+    if game_code == "draft" and normalized_mode == "daily":
+        completed_daily = await repo.count_completed_results_since(
+            db,
+            user_id=user_id,
+            game_type_id=game_type.id,
+            since=day_start,
+            mode="daily",
+        )
+        if completed_daily >= 1:
+            retry_after = max(
+                0,
+                int((day_start + timedelta(days=1) - now).total_seconds()),
+            )
+            raise GameLimitError(
+                details={
+                    "limit": 1,
+                    "mode": "daily",
+                    "retry_after_seconds": retry_after,
+                }
+            )
+
     if config.daily_attempts is not None:
-        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
         attempts = await repo.count_sessions_since(
             db,
             user_id=user_id,
@@ -151,9 +226,11 @@ async def start_session(
                 }
             )
 
-    handler_options = (
-        {"formation": formation} if formation else None
-    )
+    handler_options = {
+        "formation": formation,
+        "difficulty": difficulty,
+        "challenge": challenge,
+    }
     state = (
         await handler.create_initial_state(
             db, user_id, normalized_mode, handler_options
@@ -276,6 +353,29 @@ async def complete_session(
     )
 
     coins, xp = calculate_rewards(config, payload.score)
+    result_data = dict(payload.result_data or {})
+    if handler is not None:
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        completed_today = 0
+        if game_type.code == "draft":
+            completed_today = await repo.count_completed_results_since(
+                db,
+                user_id=user_id,
+                game_type_id=game_type.id,
+                since=day_start,
+            )
+        coins_mult, xp_mult = handler.reward_multiplier(
+            session.state, daily_completed=completed_today
+        )
+        coins = max(0, int(round(coins * coins_mult)))
+        xp = max(0, int(round(xp * xp_mult)))
+        if game_type.code == "draft":
+            result_data["reward_multiplier"] = {
+                "coins": round(coins_mult, 3),
+                "xp": round(xp_mult, 3),
+                "completed_today": completed_today,
+            }
+
     if coins > 0 or xp > 0:
         await reward_service.grant_game_rewards(
             db,
@@ -301,7 +401,7 @@ async def complete_session(
         score=payload.score,
         coins_earned=coins,
         xp_earned=xp,
-        result_data=payload.result_data or {},
+        result_data=result_data,
     )
     db.add(result)
     await quest_service.add_progress(

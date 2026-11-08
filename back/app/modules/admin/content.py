@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 from uuid import UUID
 
@@ -13,6 +14,7 @@ from app.core.exceptions import (
 )
 from app.modules.admin import schemas
 from app.modules.cards.models import PlayerCard
+from app.modules.catalog.countries import nationality_code
 from app.modules.games.models import GameQuestion, GameType
 from app.modules.packs.models import Pack, PackRarityProbability
 from app.modules.players.models import PlayerCatalog
@@ -66,6 +68,12 @@ def _card_read(
         physical=card.physical,
         card_design=card.card_design,
         season=card.season,
+        special_name=card.special_name,
+        card_version=card.card_version,
+        release_date=card.release_date,
+        club_name=card.club_name or player.current_club,
+        league_name=card.league_name or player.league,
+        nationality_name=card.nationality_name or player.nationality,
         is_active=card.is_active,
         created_at=card.created_at,
     )
@@ -80,6 +88,13 @@ def _pack_read(pack: Pack) -> schemas.AdminPackRead:
         price=pack.price,
         cards_count=pack.cards_count,
         image_url=pack.image_url,
+        category=pack.category,
+        min_rarity=pack.min_rarity,
+        special_names=list(pack.special_names or []),
+        purchase_limit_per_user=pack.purchase_limit_per_user,
+        purchase_limit_period=pack.purchase_limit_period,
+        walkout_min_rarity=pack.walkout_min_rarity,
+        walkout_min_overall=pack.walkout_min_overall,
         is_active=pack.is_active,
         available_from=pack.available_from,
         available_to=pack.available_to,
@@ -260,7 +275,19 @@ async def create_card(
         raise NotFoundError("Player not found")
     _validate_card_position(payload.position)
 
-    card = PlayerCard(**payload.model_dump())
+    values = payload.model_dump()
+    values.update(
+        {
+            "club_name": player.current_club,
+            "league_name": player.league,
+            "nationality_name": player.nationality,
+            "nationality_code": nationality_code(player.nationality),
+            "photo_url": player.photo_url,
+            "release_date": date.today(),
+            "card_version": values.get("card_version") or 1,
+        }
+    )
+    card = PlayerCard(**values)
     db.add(card)
     await db.flush()
     await audit_service.log_action(

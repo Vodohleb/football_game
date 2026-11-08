@@ -16,102 +16,110 @@ export interface RarityStyle {
   pattern: 'diagonal' | 'grid' | 'rays' | 'hex' | 'cosmic' | 'none';
 }
 
-const SILVER = '#a9b7c6';
+const SILVER = '#c7d2de';
+const BLUE = '#4f8dff';
 const GOLD = PALETTE.gold;
 const PURPLE = PALETTE.purple;
-const MINT = PALETTE.cyan;
-const ROSE = '#ff7aa8';
+const SPECIAL = '#c084fc';
+const ICON_LIGHT = '#ffe6a3';
 
+/**
+ * Canonical Football Arena 2.0 rarity templates.
+ *
+ * Backend rarity codes stay stable (`world_class`, `legend`), the UI maps them
+ * to the player-facing Epic/Legendary names. Adding a new template only means
+ * appending an entry here — PlayerCard and every list render from this record.
+ */
 export const RARITY_STYLES: Record<Rarity, RarityStyle> = {
   common: {
     label: 'Common',
-    tier: 'Bronze',
-    text: 'text-orange-100',
-    border: 'border-orange-300/30',
-    gradient: 'from-stone-700 via-stone-900 to-black',
-    glow: 'shadow-orange-950/50',
-    chip: 'bg-orange-500/15 text-orange-200 border-orange-400/30',
-    accent: '#cf9a63',
-    accentSoft: 'rgba(207, 154, 99, 0.22)',
+    tier: 'Common',
+    text: 'text-slate-100',
+    border: 'border-slate-300/35',
+    gradient: 'from-slate-500 via-slate-800 to-slate-950',
+    glow: 'shadow-slate-900/50',
+    chip: 'bg-slate-300/15 text-slate-100 border-slate-200/30',
+    accent: SILVER,
+    accentSoft: 'rgba(199, 210, 222, 0.24)',
     surface:
-      'radial-gradient(120% 80% at 18% 0%, rgba(207,154,99,0.34), transparent 58%), linear-gradient(155deg, #3b2a1e 0%, #241a14 42%, #10100f 100%)',
-    edge: 'rgba(207, 154, 99, 0.35)',
-    pattern: 'diagonal',
+      'radial-gradient(120% 80% at 18% 0%, rgba(220,229,238,0.36), transparent 58%), linear-gradient(155deg, #5a6978 0%, #2c3743 42%, #10161d 100%)',
+    edge: 'rgba(220, 229, 238, 0.4)',
+    pattern: 'grid',
   },
   rare: {
     label: 'Rare',
-    tier: 'Silver',
-    text: 'text-slate-100',
-    border: 'border-slate-300/30',
-    gradient: 'from-slate-600 via-slate-900 to-black',
-    glow: 'shadow-slate-900/60',
-    chip: 'bg-slate-400/15 text-slate-100 border-slate-300/30',
-    accent: SILVER,
-    accentSoft: 'rgba(169, 183, 198, 0.22)',
+    tier: 'Rare',
+    text: 'text-sky-100',
+    border: 'border-blue-400/45',
+    gradient: 'from-blue-500 via-blue-950 to-black',
+    glow: 'shadow-blue-950/60',
+    chip: 'bg-blue-500/15 text-blue-100 border-blue-300/35',
+    accent: BLUE,
+    accentSoft: 'rgba(79, 141, 255, 0.24)',
     surface:
-      'radial-gradient(120% 80% at 20% 0%, rgba(190,205,220,0.3), transparent 56%), linear-gradient(155deg, #33404e 0%, #1a232e 46%, #0a0f15 100%)',
-    edge: 'rgba(190, 205, 220, 0.32)',
-    pattern: 'grid',
+      'radial-gradient(115% 82% at 20% 0%, rgba(79,141,255,0.42), transparent 58%), linear-gradient(155deg, #173a78 0%, #0e2249 46%, #06101f 100%)',
+    edge: 'rgba(79, 141, 255, 0.46)',
+    pattern: 'diagonal',
   },
   special: {
     label: 'Special',
-    tier: 'Elite',
-    text: 'text-violet-100',
-    border: 'border-violet-300/40',
-    gradient: 'from-violet-600 via-purple-950 to-black',
-    glow: 'shadow-violet-950/60',
-    chip: 'bg-violet-500/15 text-violet-200 border-violet-300/30',
-    accent: PURPLE,
-    accentSoft: 'rgba(166, 122, 245, 0.24)',
+    tier: 'Special',
+    text: 'text-fuchsia-100',
+    border: 'border-fuchsia-300/45',
+    gradient: 'from-fuchsia-500 via-violet-950 to-black',
+    glow: 'shadow-fuchsia-950/60',
+    chip: 'bg-fuchsia-500/15 text-fuchsia-100 border-fuchsia-300/35',
+    accent: SPECIAL,
+    accentSoft: 'rgba(192, 132, 252, 0.24)',
     surface:
-      'radial-gradient(110% 80% at 50% -6%, rgba(166,122,245,0.42), transparent 58%), linear-gradient(155deg, #2c1b52 0%, #1a1130 46%, #090813 100%)',
-    edge: 'rgba(166, 122, 245, 0.42)',
-    pattern: 'rays',
+      'radial-gradient(110% 80% at 50% -6%, rgba(192,132,252,0.44), transparent 58%), linear-gradient(155deg, #3b1d5c 0%, #1e1238 46%, #0a0614 100%)',
+    edge: 'rgba(192, 132, 252, 0.46)',
+    pattern: 'hex',
   },
   world_class: {
-    label: 'World Class',
-    tier: 'Gold',
-    text: 'text-amber-100',
-    border: 'border-amber-300/50',
-    gradient: 'from-amber-500 via-yellow-800 to-stone-950',
-    glow: 'shadow-amber-950/60',
-    chip: 'bg-amber-500/15 text-amber-200 border-amber-300/35',
-    accent: GOLD,
-    accentSoft: 'rgba(242, 199, 106, 0.26)',
+    label: 'Epic',
+    tier: 'Epic',
+    text: 'text-violet-100',
+    border: 'border-violet-300/50',
+    gradient: 'from-violet-500 via-purple-950 to-black',
+    glow: 'shadow-violet-950/60',
+    chip: 'bg-violet-500/15 text-violet-100 border-violet-300/35',
+    accent: PURPLE,
+    accentSoft: 'rgba(177, 140, 255, 0.26)',
     surface:
-      'radial-gradient(110% 80% at 50% -8%, rgba(255,224,152,0.46), transparent 56%), linear-gradient(155deg, #5a4218 0%, #30240f 46%, #131007 100%)',
-    edge: 'rgba(242, 199, 106, 0.5)',
+      'radial-gradient(110% 80% at 50% -8%, rgba(177,140,255,0.48), transparent 56%), linear-gradient(155deg, #3a2168 0%, #241345 46%, #0b0718 100%)',
+    edge: 'rgba(177, 140, 255, 0.5)',
     pattern: 'rays',
   },
   icon: {
     label: 'Icon',
     tier: 'Icon',
-    text: 'text-emerald-50',
-    border: 'border-emerald-300/45',
-    gradient: 'from-emerald-500 via-teal-900 to-black',
-    glow: 'shadow-emerald-950/60',
-    chip: 'bg-emerald-500/15 text-emerald-100 border-emerald-300/35',
-    accent: MINT,
-    accentSoft: 'rgba(91, 227, 192, 0.24)',
+    text: 'text-amber-50',
+    border: 'border-amber-200/60',
+    gradient: 'from-amber-200 via-amber-700 to-black',
+    glow: 'shadow-amber-500/30',
+    chip: 'bg-amber-200/20 text-amber-50 border-amber-200/45',
+    accent: ICON_LIGHT,
+    accentSoft: 'rgba(255, 230, 163, 0.3)',
     surface:
-      'radial-gradient(110% 80% at 20% -6%, rgba(91,227,192,0.4), transparent 56%), linear-gradient(155deg, #123c31 0%, #0c231e 46%, #050d0b 100%)',
-    edge: 'rgba(91, 227, 192, 0.42)',
-    pattern: 'hex',
+      'radial-gradient(105% 78% at 24% 0%, rgba(255,247,214,0.72), transparent 55%), radial-gradient(90% 70% at 82% 10%, rgba(79,141,255,0.24), transparent 60%), linear-gradient(155deg, #6a5726 0%, #302713 46%, #100d07 100%)',
+    edge: 'rgba(255, 230, 163, 0.6)',
+    pattern: 'cosmic',
   },
   legend: {
-    label: 'Legend',
+    label: 'Legendary',
     tier: 'Legendary',
-    text: 'text-rose-50',
-    border: 'border-rose-300/45',
-    gradient: 'from-rose-500 via-fuchsia-950 to-black',
-    glow: 'shadow-rose-950/60',
-    chip: 'bg-rose-500/15 text-rose-100 border-rose-300/35',
-    accent: ROSE,
-    accentSoft: 'rgba(255, 122, 168, 0.24)',
+    text: 'text-amber-50',
+    border: 'border-amber-300/55',
+    gradient: 'from-amber-400 via-yellow-800 to-stone-950',
+    glow: 'shadow-amber-950/60',
+    chip: 'bg-amber-400/20 text-amber-50 border-amber-300/45',
+    accent: GOLD,
+    accentSoft: 'rgba(255, 209, 102, 0.28)',
     surface:
-      'radial-gradient(115% 85% at 50% -10%, rgba(255,122,168,0.4), transparent 56%), linear-gradient(155deg, #43142b 0%, #240d21 46%, #0b0712 100%)',
-    edge: 'rgba(255, 122, 168, 0.42)',
-    pattern: 'cosmic',
+      'radial-gradient(110% 80% at 50% -8%, rgba(255,224,152,0.52), transparent 56%), linear-gradient(155deg, #6b4b12 0%, #38270d 46%, #140f06 100%)',
+    edge: 'rgba(255, 209, 102, 0.55)',
+    pattern: 'rays',
   },
 };
 

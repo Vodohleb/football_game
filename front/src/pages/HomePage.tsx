@@ -7,14 +7,12 @@ import {
   Shield,
   Sparkles,
   Swords,
-  Target,
   Trophy,
   Users,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { GameCover } from '@/components/games/GameCover';
-import { GameIcon } from '@/components/games/GameIcon';
+import { GameCard } from '@/components/games/GameCard';
 import { Logo } from '@/components/layout/Logo';
 import { PlayerCard } from '@/components/cards/PlayerCard';
 import { Badge } from '@/components/ui/Badge';
@@ -233,7 +231,7 @@ export default function HomePage() {
                   Pack opening
                 </p>
                 <p className="text-sm font-bold text-text-primary">
-                  World Class выпал!
+                  Legendary выпал!
                 </p>
               </div>
             </motion.div>
@@ -311,43 +309,22 @@ export default function HomePage() {
               </Link>
             </div>
             <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {GAME_ORDER.map((code, index) => {
-                const meta = GAME_META[code];
-                return (
-                  <motion.div
-                    key={code}
-                    initial={{ opacity: 0, y: 18 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: index * 0.04 }}
-                  >
-                    <Link
-                      to={token ? meta.route : '/register'}
-                      className="group flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-bg-card transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
-                    >
-                      <GameCover code={code} className="h-36 shrink-0 border-b border-white/10">
-                        <div className="absolute inset-x-0 bottom-0 p-4">
-                          <h3 className="font-display text-lg font-extrabold leading-tight text-white drop-shadow">
-                            {meta.title}
-                          </h3>
-                        </div>
-                      </GameCover>
-                      <div className="flex flex-1 flex-col p-4">
-                        <div className="flex items-center justify-between">
-                          <GameIcon code={code} size="md" />
-                          <Target className="h-4 w-4 text-text-muted transition-colors group-hover:text-accent-primary" />
-                        </div>
-                        <p className="mt-3 flex-1 text-sm text-text-secondary">
-                          {meta.description}
-                        </p>
-                        <span className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-accent-primary">
-                          Играть
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </span>
-                      </div>
-                    </Link>
-                  </motion.div>
-                );
-              })}
+              {GAME_ORDER.map((code, index) => (
+                <motion.div
+                  key={code}
+                  initial={{ opacity: 0, y: 18 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: index * 0.04 }}
+                  className="h-full"
+                >
+                  <GameCard
+                    code={code}
+                    to={token ? GAME_META[code].route : '/register'}
+                    compact
+                    className="h-full"
+                  />
+                </motion.div>
+              ))}
             </div>
           </div>
         </section>

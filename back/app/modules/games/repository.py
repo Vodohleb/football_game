@@ -55,6 +55,32 @@ async def count_sessions_since(
     )
 
 
+async def count_completed_results_since(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    game_type_id: UUID,
+    since: datetime,
+    mode: str | None = None,
+) -> int:
+    conditions = [
+        GameResult.user_id == user_id,
+        GameResult.game_type_id == game_type_id,
+        GameResult.created_at >= since,
+    ]
+    if mode is not None:
+        conditions.append(GameSession.mode == mode)
+    return int(
+        await db.scalar(
+            select(func.count())
+            .select_from(GameResult)
+            .join(GameSession, GameResult.session_id == GameSession.id)
+            .where(*conditions)
+        )
+        or 0
+    )
+
+
 async def get_session_for_update(
     db: AsyncSession, user_id: UUID, session_id: UUID
 ) -> GameSession | None:

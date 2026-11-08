@@ -35,6 +35,29 @@ async def list_available_packs(
     return list(result.scalars().all()), total
 
 
+async def count_openings_since(
+    db: AsyncSession,
+    *,
+    user_id: UUID,
+    pack_id: UUID,
+    since: datetime | None,
+) -> int:
+    conditions = [
+        PackOpening.user_id == user_id,
+        PackOpening.pack_id == pack_id,
+    ]
+    if since is not None:
+        conditions.append(PackOpening.created_at >= since)
+    return int(
+        await db.scalar(
+            select(func.count())
+            .select_from(PackOpening)
+            .where(*conditions)
+        )
+        or 0
+    )
+
+
 async def get_pack(db: AsyncSession, pack_id: UUID) -> Pack | None:
     result = await db.execute(select(Pack).where(Pack.id == pack_id))
     return result.scalar_one_or_none()

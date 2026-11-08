@@ -1,4 +1,4 @@
-﻿import json
+import json
 from datetime import date
 from types import SimpleNamespace
 from uuid import UUID
@@ -8,12 +8,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
+from app.modules.cards.models import PlayerCard
 from app.modules.games.minigames import higher_lower as higher_lower_module
 from app.modules.games.minigames import penalty as penalty_module
 from app.modules.games.minigames.common import answers_match, normalize_text
 from app.modules.games.models import GameSession
 from app.modules.players.models import PlayerCatalog
-from tests.factories import create_card, create_game_type, create_player
+from app.modules.squads.formations import FORMATIONS
+from tests.factories import (
+    create_card,
+    create_game_type,
+    create_player,
+    create_user_card,
+)
 
 API = settings.api_v1_prefix
 REGISTER_URL = f"{API}/auth/register"
@@ -110,11 +117,18 @@ async def _start(
     code: str,
     mode: str,
     formation: str | None = None,
+    difficulty: str | None = None,
+    challenge: str | None = None,
 ) -> dict:
     response = await client.post(
         f"{GAMES_URL}/{code}/start",
         headers=headers,
-        json={"mode": mode, "formation": formation},
+        json={
+            "mode": mode,
+            "formation": formation,
+            "difficulty": difficulty,
+            "challenge": challenge,
+        },
     )
     assert response.status_code == 201, response.text
     return response.json()["data"]
@@ -143,6 +157,27 @@ async def _server_state(
     assert session is not None
     await db.refresh(session)
     return session.state
+
+
+async def _complete_draft(
+    client: AsyncClient,
+    headers: dict[str, str],
+    data: dict,
+) -> dict:
+    while not data["state"].get("finished"):
+        state = data["state"]
+        assert state["options"], "Draft has no options before completion"
+        option = state["options"][0]
+        response = await _action(
+            client,
+            headers,
+            data["session_id"],
+            "pick",
+            {"card_id": option["card_id"]},
+        )
+        assert response.status_code == 200, response.text
+        data = response.json()["data"]
+    return data
 
 
 async def test_draft_game_flow(
@@ -612,3 +647,383 @@ async def test_higher_lower_endless_keeps_going_after_seven_rounds(
     assert body["finished"] is False
     assert body["state"]["round"] == 9
     assert body["state"]["mistakes"] == 0
+
+def test_draft_has_seven_formations() -> None:
+    assert len(FORMATIONS) == 7
+    assert {"3-4-3", "5-3-2"} <= set(FORMATIONS)
+    for formation in FORMATIONS.values():
+        assert len(formation.slots) == 11
+
+
+async def test_draft_captain_chemistry_and_final_rating(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "draft",
+        email="draft-captain@example.com",
+        username="draft_captain",
+    )
+    data = await _start(
+        client, headers, code, "classic", "4-3-3", "hard"
+    )
+    state = data["state"]
+
+    assert state["difficulty"] == "hard"
+    assert len(state["captain_options"]) == 3
+    assert state["captain"] is not None
+    assert state["captain_confirmed"] is False
+
+    chosen = next(
+        option
+        for option in state["captain_options"]
+        if option["card_id"] != state["captain"]["card_id"]
+    )
+    response = await _action(
+        client,
+        headers,
+        data["session_id"],
+        "choose_captain",
+        {"card_id": chosen["card_id"]},
+    )
+    assert response.status_code == 200
+    data = response.json()["data"]
+    assert data["state"]["captain"]["card_id"] == chosen["card_id"]
+    assert data["state"]["captain_confirmed"] is True
+
+    data = await _complete_draft(client, headers, data)
+    result = data["result"]["result_data"]
+
+    assert result["captain"]["card_id"] == chosen["card_id"]
+    assert result["chemistry"] > 0
+    assert result["chemistry_links"]
+    assert set(result["line_ratings"]) == {
+        "attack",
+        "midfield",
+        "defense",
+        "goalkeeper",
+    }
+    assert result["average_ovr"] > 0
+    assert result["overall_rating"] > 0
+    assert result["score"] == data["result"]["score"]
+
+
+async def test_draft_challenge_conditions_are_server_checked(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "draft",
+        email="draft-challenge@example.com",
+        username="draft_challenge",
+    )
+    data = await _start(
+        client,
+        headers,
+        code,
+        "challenge",
+        "4-3-3",
+        "hard",
+        "under_85",
+    )
+    assert data["state"]["challenge"] == "under_85"
+
+    data = await _complete_draft(client, headers, data)
+    result = data["result"]["result_data"]
+
+    assert result["conditions_passed"] is True
+    assert result["conditions"][0]["code"] == "under_85"
+    assert result["conditions"][0]["passed"] is True
+    assert result["reward_multiplier"]["coins"] > 1.0
+
+
+async def test_draft_failed_challenge_reduces_reward(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "draft",
+        email="draft-fail@example.com",
+        username="draft_fail",
+    )
+    data = await _start(
+        client, headers, code, "challenge", "4-3-3", "medium", "five_leagues"
+    )
+    data = await _complete_draft(client, headers, data)
+    result = data["result"]["result_data"]
+
+    assert result["conditions_passed"] is False
+    assert result["conditions"][0]["passed"] is False
+    assert result["reward_multiplier"]["coins"] < 1.0
+
+
+async def test_draft_daily_mode_is_once_per_day(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "draft",
+        email="draft-daily-limit@example.com",
+        username="draft_daily_limit",
+    )
+    data = await _start(client, headers, code, "daily")
+    await _complete_draft(client, headers, data)
+
+    second = await client.post(
+        f"{GAMES_URL}/{code}/start",
+        headers=headers,
+        json={"mode": "daily"},
+    )
+
+    assert second.status_code == 429
+    assert second.json()["error"]["code"] == "GAME_LIMIT_REACHED"
+    assert second.json()["error"]["details"]["mode"] == "daily"
+
+
+async def test_draft_history_contains_squad_and_captain(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "draft",
+        email="draft-history@example.com",
+        username="draft_history",
+    )
+    data = await _start(client, headers, code, "classic")
+    await _complete_draft(client, headers, data)
+
+    response = await client.get(
+        f"{GAMES_URL}/draft/history", headers=headers
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["meta"]["total"] == 1
+    item = body["data"][0]
+    assert item["mode"] == "classic"
+    assert len(item["result_data"]["picks"]) == 11
+    assert item["result_data"]["captain"] is not None
+    assert item["result_data"]["chemistry"] >= 0
+
+
+async def test_club_draft_uses_only_owned_cards(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, user_id, code = await _setup_game(
+        client,
+        db_session,
+        "draft",
+        email="draft-club@example.com",
+        username="draft_club",
+    )
+
+    empty = await client.post(
+        f"{GAMES_URL}/{code}/start",
+        headers=headers,
+        json={"mode": "club"},
+    )
+    assert empty.status_code == 409
+    assert empty.json()["error"]["code"] == "GAME_UNAVAILABLE"
+
+    cards = list(
+        (
+            await db_session.execute(
+                select(PlayerCard).where(PlayerCard.is_active.is_(True))
+            )
+        )
+        .scalars()
+        .all()
+    )
+    for card in cards:
+        await create_user_card(db_session, user_id, card)
+    await db_session.commit()
+
+    data = await _start(client, headers, code, "club")
+    owned_ids = {str(card.id) for card in cards}
+    option_ids = {
+        option["card_id"] for option in data["state"]["options"]
+    }
+    assert option_ids
+    assert option_ids <= owned_ids
+
+async def test_penalty_keeper_guess_bonus_and_streak(
+    client: AsyncClient,
+    db_session: AsyncSession,
+    monkeypatch,
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "penalty",
+        email="penalty-keeper@example.com",
+        username="penalty_keeper",
+    )
+    data = await _start(client, headers, code, "easy")
+    session_id = data["session_id"]
+
+    monkeypatch.setattr(penalty_module, "_random_unit", lambda: 1.0)
+    monkeypatch.setattr(penalty_module, "_random_sector", lambda: 0)
+
+    first = await _action(
+        client,
+        headers,
+        session_id,
+        "shoot",
+        {"sector": 1, "keeper_guess": 0},
+    )
+    body = first.json()["data"]
+    assert body["state"]["goals"] == 1
+    assert body["state"]["streak"] == 1
+    assert body["state"]["keeper_guesses_correct"] == 1
+    assert body["state"]["score"] == 140
+
+    second = await _action(
+        client,
+        headers,
+        session_id,
+        "shoot",
+        {"sector": 1, "keeper_guess": 0},
+    )
+    body = second.json()["data"]
+    assert body["state"]["streak"] == 2
+    assert body["state"]["best_streak"] == 2
+    assert body["state"]["score"] == 305
+
+
+async def test_penalty_rejects_invalid_keeper_guess(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "penalty",
+        email="penalty-guess@example.com",
+        username="penalty_guess",
+    )
+    data = await _start(client, headers, code, "easy")
+
+    response = await _action(
+        client,
+        headers,
+        data["session_id"],
+        "shoot",
+        {"sector": 1, "keeper_guess": 5},
+    )
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "INVALID_KEEPER_GUESS"
+
+
+async def test_guess_player_difficulty_changes_scoring(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "guess_player",
+        email="guess-hard@example.com",
+        username="guess_hard",
+    )
+    data = await _start(client, headers, code, "classic", difficulty="hard")
+    assert data["state"]["difficulty"] == "hard"
+    assert data["state"]["max_attempts"] == 2
+
+    await _action(client, headers, data["session_id"], "reveal_hint")
+    server_state = await _server_state(db_session, data["session_id"])
+    answer = await _action(
+        client,
+        headers,
+        data["session_id"],
+        "answer",
+        {"answer": server_state["player_name"]},
+    )
+    body = answer.json()["data"]
+    assert body["finished"] is True
+    assert body["result"]["score"] == 105
+
+
+async def test_higher_lower_streak_multiplier(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "higher_lower",
+        email="higher-streak@example.com",
+        username="higher_streak",
+    )
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+
+    for expected in (10, 30):
+        state = await _server_state(db_session, session_id)
+        stat = state["stat"]
+        current_value = state["current"]["stats"][stat]
+        next_value = state["next"]["stats"][stat]
+        choice = "higher" if next_value > current_value else "lower"
+        response = await _action(
+            client, headers, session_id, "guess", {"choice": choice}
+        )
+        body = response.json()["data"]
+        assert body["state"]["score"] == expected
+
+    assert body["state"]["streak"] == 2
+    assert body["state"]["best_streak"] == 2
+    assert body["state"]["multiplier"] == 2
+
+
+async def test_tiki_taka_reports_completed_lines(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "tiki_taka_toe",
+        email="tiki-lines@example.com",
+        username="tiki_lines",
+    )
+    data = await _start(client, headers, code, "classic")
+    session_id = data["session_id"]
+
+    while not data["state"].get("finished"):
+        state = await _server_state(db_session, session_id)
+        empty = next(
+            cell
+            for cell in state["cells"]
+            if str(cell["cell_id"]) not in state["filled"]
+        )
+        players = list(
+            (
+                await db_session.execute(
+                    select(PlayerCatalog).where(PlayerCatalog.is_active.is_(True))
+                )
+            )
+            .scalars()
+            .all()
+        )
+        player = next(
+            item
+            for item in players
+            if (
+                item.primary_position == empty["position"]
+                or empty["position"] in item.secondary_positions
+            )
+            and item.nationality == empty["nationality"]
+            and str(item.id) not in state["used_player_ids"]
+        )
+        response = await _action(
+            client,
+            headers,
+            session_id,
+            "place",
+            {"cell_id": empty["cell_id"], "player_id": str(player.id)},
+        )
+        data = response.json()["data"]
+
+    assert data["result"]["score"] == 180
+    assert data["result"]["result_data"]["completed_lines"] == 8
+    assert len(data["result"]["result_data"]["lines"]) == 8

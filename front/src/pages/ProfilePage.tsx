@@ -302,9 +302,9 @@ export default function ProfilePage() {
 
             <div className="mt-6 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               {[
-                { icon: Gamepad2, value: formatNumber(totalGames), label: 'Игр', color: '#35e3a0' },
+                { icon: Gamepad2, value: formatNumber(totalGames), label: 'Игр', color: '#c8ff3d' },
                 { icon: Trophy, value: formatNumber(wins), label: 'Побед', color: '#ffd166' },
-                { icon: Star, value: `${Math.round(winRate)}%`, label: 'Win rate', color: '#5ba7ff' },
+                { icon: Star, value: `${Math.round(winRate)}%`, label: 'Win rate', color: '#38d6ff' },
                 { icon: Layers, value: formatNumber(totalCards), label: 'Карточек', color: '#b18cff' },
               ].map((item) => (
                 <div

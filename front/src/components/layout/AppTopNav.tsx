@@ -1,8 +1,8 @@
 import {
   Gamepad2,
+  Layers3,
   Shield,
   ShoppingBag,
-  Sparkles,
   Swords,
   Trophy,
   type LucideIcon,
@@ -21,24 +21,18 @@ interface TopNavItem {
 }
 
 const ITEMS: TopNavItem[] = [
-  { to: '/app/games', label: 'Играть', short: 'Play', icon: Gamepad2, accent: PALETTE.emerald },
+  { to: '/app/games', label: 'Игры', short: 'Play', icon: Gamepad2, accent: PALETTE.lime },
   { to: '/app/club/squad', label: 'My Club', short: 'Club', icon: Shield, accent: PALETTE.purple },
-  {
-    to: '/app/club/collection',
-    label: 'Коллекция',
-    short: 'Cards',
-    icon: Sparkles,
-    accent: PALETTE.cyan,
-  },
-  { to: '/app/shop/packs', label: 'Паки', short: 'Packs', icon: ShoppingBag, accent: PALETTE.gold },
+  { to: '/app/games/draft', label: 'Draft', short: 'Draft', icon: Layers3, accent: PALETTE.lime },
+  { to: '/app/shop/packs', label: 'Магазин', short: 'Packs', icon: ShoppingBag, accent: PALETTE.gold },
   {
     to: '/app/competitions',
-    label: 'Competitions',
+    label: 'PvP',
     short: 'PvP',
     icon: Swords,
     accent: PALETTE.blue,
   },
-  { to: '/app/leaderboard', label: 'Рейтинг', short: 'Rank', icon: Trophy, accent: PALETTE.gold },
+  { to: '/app/leaderboard', label: 'Рейтинги', short: 'Rank', icon: Trophy, accent: PALETTE.gold },
 ];
 
 export function AppTopNav() {

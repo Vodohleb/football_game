@@ -20,6 +20,26 @@ class GameStartRequest(BaseModel):
 
     mode: str | None = Field(default=None, max_length=32)
     formation: str | None = Field(default=None, max_length=16)
+    difficulty: str | None = Field(default=None, max_length=16)
+    challenge: str | None = Field(default=None, max_length=32)
+
+
+class DraftChallengeRead(BaseModel):
+    code: str
+    title: str
+    description: str
+    rule: str
+    target: Any = None
+
+
+class DraftHistoryItem(BaseModel):
+    session_id: UUID
+    mode: str | None
+    score: int
+    coins_earned: int
+    xp_earned: int
+    completed_at: datetime
+    result_data: dict[str, Any]
 
 
 class GameSessionStartRead(BaseModel):

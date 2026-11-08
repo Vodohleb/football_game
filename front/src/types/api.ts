@@ -149,6 +149,15 @@ export interface Card {
   is_active: boolean;
   created_at: string;
   photo_url?: string | null;
+  special_name?: string | null;
+  card_version?: number;
+  release_date?: string | null;
+  nationality_code?: string | null;
+  flag_url?: string | null;
+  club_short_name?: string | null;
+  league_short_name?: string | null;
+  club_logo_url?: string | null;
+  league_logo_url?: string | null;
 }
 
 export interface CardDetail extends Card {
@@ -211,6 +220,13 @@ export interface Pack {
   price: number;
   cards_count: number;
   image_url: string | null;
+  category: string;
+  min_rarity: Rarity | null;
+  special_names: string[];
+  purchase_limit_per_user: number | null;
+  purchase_limit_period: 'daily' | 'weekly' | 'lifetime' | null;
+  walkout_min_rarity: Rarity | null;
+  walkout_min_overall: number | null;
   is_active: boolean;
   available_from: string | null;
   available_to: string | null;
@@ -224,16 +240,25 @@ export interface PackOpening {
   coins_spent: number;
   balance_after: number;
   cards: UserCard[];
+  walkout: boolean;
+  top_rarity: Rarity | null;
   created_at: string;
 }
 
 export interface PackOpenResult {
   opening_id: string;
   pack_id: string;
+  pack_code: string;
   pack_name: string;
+  pack_category: string;
+  min_rarity: Rarity | null;
   coins_spent: number;
   balance: number;
   cards: UserCard[];
+  walkout: boolean;
+  walkout_card_id: string | null;
+  walkout_reason: 'rarity' | 'overall' | null;
+  top_rarity: Rarity | null;
 }
 
 export interface FormationSlot {
@@ -322,7 +347,19 @@ export interface GameActionResponse {
   result: GameResult | null;
 }
 
-export interface CardSnapshot {
+export interface CardIdentity {
+  special_name?: string | null;
+  card_version?: number;
+  release_date?: string | null;
+  nationality_code?: string | null;
+  flag_url?: string | null;
+  club_short_name?: string | null;
+  league_short_name?: string | null;
+  club_logo_url?: string | null;
+  league_logo_url?: string | null;
+}
+
+export interface CardSnapshot extends CardIdentity {
   card_id: string;
   card_name: string;
   player_id: string;
@@ -346,25 +383,129 @@ export interface CardSnapshot {
   };
 }
 
+export interface CardStatComparison {
+  stat: string;
+  label: string;
+  card_a: number;
+  card_b: number;
+  delta: number;
+}
+
+export interface CardComparison {
+  card_a: Card;
+  card_b: Card;
+  overall_delta: number;
+  stat_deltas: CardStatComparison[];
+}
+
 export interface DraftPick extends CardSnapshot {
   slot_id: string;
   slot_position: string;
   position_match: boolean;
 }
 
+export interface DraftCaptainOption extends CardSnapshot {
+  captain_bonus: string;
+  captain_bonus_label: string;
+  captain_bonus_description: string;
+}
+
+export interface DraftChemistryLink {
+  from_index: number;
+  to_index: number;
+  from_slot: string;
+  to_slot: string;
+  strength: number;
+  color: 'red' | 'yellow' | 'green';
+}
+
+export interface DraftLineRatings {
+  attack: number;
+  midfield: number;
+  defense: number;
+  goalkeeper: number;
+}
+
+export interface DraftCondition {
+  code: string;
+  title: string;
+  passed: boolean;
+  value: number;
+  target: number;
+  description: string;
+}
+
 export interface DraftState {
   mode: string;
   formation: string;
+  difficulty: string;
+  difficulty_label: string;
+  challenge: string | null;
+  challenge_title: string | null;
+  challenge_description: string | null;
   round: number;
   total_rounds: number;
   positions: string[];
   slot_ids: string[];
   picks: DraftPick[];
   options: CardSnapshot[];
+  captain_options: DraftCaptainOption[];
+  captain: DraftCaptainOption | null;
+  captain_confirmed: boolean;
+  chemistry: number;
+  chemistry_links: DraftChemistryLink[];
+  line_ratings: DraftLineRatings;
+  average_ovr: number;
+  overall_rating: number;
   score: number;
   position_matches: number;
-  balance_bonus: number;
+  conditions: DraftCondition[];
+  conditions_passed: boolean;
   finished: boolean;
+}
+
+export interface DraftChallenge {
+  code: string;
+  title: string;
+  description: string;
+  rule: string;
+  target: unknown;
+}
+
+export interface DraftDifficulty {
+  code: string;
+  label: string;
+  description: string;
+  reward_multiplier: number;
+}
+
+export interface DraftConfig {
+  modes: string[];
+  difficulties: DraftDifficulty[];
+  captain_bonuses: { code: string; label: string; description: string }[];
+  challenges: DraftChallenge[];
+}
+
+export interface DraftHistoryItem {
+  session_id: string;
+  mode: string | null;
+  score: number;
+  coins_earned: number;
+  xp_earned: number;
+  completed_at: string;
+  result_data: {
+    formation?: string;
+    chemistry?: number;
+    overall_rating?: number;
+    average_ovr?: number;
+    challenge?: string | null;
+    challenge_title?: string | null;
+    conditions_passed?: boolean;
+    captain?: CardSnapshot | null;
+    picks?: DraftPick[];
+    reward_multiplier?: { coins: number; xp: number; completed_today: number };
+    [key: string]: unknown;
+  };
 }
 
 export interface MatchHistoryItem {
@@ -385,11 +526,15 @@ export interface MatchHistoryItem {
 
 export interface HintGameState {
   mode: string;
+  difficulty: string;
+  difficulty_label: string;
+  hint_penalty: number;
   hints: string[];
   hints_total: number;
   hints_revealed: number;
   attempts: number;
   max_attempts: number;
+  potential_score: number;
   score: number;
   finished: boolean;
   answer?: string;
@@ -399,7 +544,11 @@ export interface PenaltyShot {
   shot: number;
   sector: number;
   keeper_sector: number;
+  keeper_zone?: number;
+  keeper_guess?: number | null;
+  keeper_guess_correct?: boolean;
   goal: boolean;
+  streak?: number;
   keeper_read?: boolean;
 }
 
@@ -413,6 +562,11 @@ export interface PenaltyState {
   goals: number;
   saves: number;
   accuracy: number;
+  streak: number;
+  best_streak: number;
+  keeper_guesses: number;
+  keeper_guesses_correct: number;
+  keeper_guess_accuracy: number;
   score: number;
   log: PenaltyShot[];
   finished: boolean;
@@ -425,6 +579,10 @@ export interface HigherLowerState {
   score: number;
   mistakes: number;
   max_mistakes: number;
+  streak: number;
+  best_streak: number;
+  correct_answers: number;
+  multiplier: number;
   stat: string;
   current: CardSnapshot;
   next: CardSnapshot;
@@ -437,6 +595,9 @@ export interface HigherLowerState {
     next_value: number;
     choice: string;
     correct: boolean;
+    points?: number;
+    multiplier?: number;
+    streak?: number;
   }[];
   finished: boolean;
 }
@@ -457,6 +618,8 @@ export interface TikiState {
   score: number;
   mistakes: number;
   max_mistakes: number;
+  completed_lines: number;
+  lines: number[][];
   finished: boolean;
 }
 

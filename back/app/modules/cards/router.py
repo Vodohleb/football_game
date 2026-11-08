@@ -51,6 +51,16 @@ async def list_cards(
     return success(items, build_meta(page.page, page.limit, total))
 
 
+@router.get("/compare")
+async def compare_cards(
+    card_a: UUID = Query(...),
+    card_b: UUID = Query(...),
+    db: AsyncSession = Depends(get_db),
+):
+    comparison = await service.compare_cards(db, card_a, card_b)
+    return success(comparison.model_dump(mode="json"))
+
+
 @router.get("/{card_id}")
 async def get_card(
     card_id: UUID,

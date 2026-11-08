@@ -135,7 +135,7 @@ export function AppLayout() {
                   width: `${Math.min(100, xpProgress?.progress_percent ?? 0)}%`,
                 }}
                 transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.15 }}
-                className="h-full rounded-full bg-gradient-to-r from-accent-secondary via-accent-primary to-gold shadow-[0_0_18px_rgba(72,213,151,0.5)]"
+                className="h-full rounded-full bg-gradient-to-r from-accent-secondary via-accent-primary to-gold shadow-[0_0_18px_rgba(200,255,61,0.5)]"
               />
             </div>
             <p className="mt-2 text-[11px] text-text-muted">

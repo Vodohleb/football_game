@@ -25,7 +25,7 @@ export const PENALTY_DIFFICULTIES: PenaltyDifficultyMeta[] = [
     keeper: 'Вратарь реагирует медленно, часто ошибается и предсказуемо остаётся в центре.',
     stars: 1,
     color: PALETTE.emerald,
-    soft: 'rgba(53, 227, 160, 0.14)',
+    soft: 'rgba(200, 255, 61, 0.14)',
     keeperSpeed: 0.62,
   },
   {

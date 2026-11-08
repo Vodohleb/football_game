@@ -16,6 +16,7 @@ const INVALIDATE_KEYS = [
   ['achievements'],
   ['economy'],
   ['games', 'history'],
+  ['games', 'draft', 'history'],
 ];
 
 export function useMiniGame(gameCode: string) {
@@ -38,10 +39,14 @@ export function useMiniGame(gameCode: string) {
     mutationFn: ({
       mode,
       formation,
+      difficulty,
+      challenge,
     }: {
       mode?: string;
       formation?: string;
-    }) => gameService.start(gameCode, mode, formation),
+      difficulty?: string;
+      challenge?: string;
+    }) => gameService.start(gameCode, mode, formation, difficulty, challenge),
     onMutate: () => {
       setStartError(null);
     },
@@ -66,8 +71,12 @@ export function useMiniGame(gameCode: string) {
     },
   });
 
-  const start = (mode?: string, formation?: string) =>
-    startMutation.mutate({ mode, formation });
+  const start = (
+    mode?: string,
+    formation?: string,
+    difficulty?: string,
+    challenge?: string,
+  ) => startMutation.mutate({ mode, formation, difficulty, challenge });
 
   const act = async (
     action: string,
@@ -130,9 +139,19 @@ export function useMiniGame(gameCode: string) {
   const reset = () => clearSession(gameCode);
 
   const clearStartError = () => setStartError(null);
-  const replay = (mode?: string, formation?: string) => {
+  const replay = (
+    mode?: string,
+    formation?: string,
+    difficulty?: string,
+    challenge?: string,
+  ) => {
     reset();
-    start(mode ?? session?.mode ?? undefined, formation);
+    start(
+      mode ?? session?.mode ?? undefined,
+      formation,
+      difficulty,
+      challenge,
+    );
   };
 
   return {
