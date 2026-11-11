@@ -268,16 +268,16 @@ export function PlayerCard({
       </div>
 
       {sizing.showPortrait ? (
-        <div className="relative z-0 -mx-1 mt-1.5 min-h-0 flex-1 overflow-hidden rounded-xl [mask-image:linear-gradient(180deg,black_78%,transparent_100%)]">
+        <div className="relative z-0 -mx-1 mt-1.5 min-h-0 flex-1 overflow-hidden rounded-xl [mask-image:linear-gradient(180deg,black_88%,transparent_100%)]">
           <div className="absolute inset-0 bg-black/10" />
-          <div className="absolute inset-0 flex items-end justify-center px-[9%] pb-[1%]">
+          <div className="absolute inset-0 flex items-end justify-center px-[10%] pb-[1%]">
             <div
               className="pointer-events-none absolute inset-x-[10%] bottom-[6%] h-[66%] rounded-full blur-2xl"
               style={{
                 background: `radial-gradient(circle, ${style.accentSoft}, transparent 72%)`,
               }}
             />
-            <div className="relative h-[90%] w-full">
+            <div className="relative h-[82%] w-full">
               <PlayerPortrait
                 name={data.name}
                 photoUrl={data.photoUrl}
@@ -293,13 +293,13 @@ export function PlayerCard({
             className="pointer-events-none absolute inset-x-0 top-0 h-16"
             style={{
               background: `linear-gradient(180deg, ${style.accentSoft}, transparent)`,
-              opacity: 0.5,
+              opacity: 0.35,
             }}
           />
           {isTopTier && (
             <div className="pointer-events-none absolute inset-0 rarity-aurora animate-breathe" />
           )}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-black/75 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/55 to-transparent" />
         </div>
       ) : (
         <div className="relative z-10 mt-1.5 flex items-center gap-2">
