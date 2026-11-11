@@ -351,8 +351,7 @@ export function PlayerCard({
             size={
               size === 'lg' ? 'lg' : size === 'md' ? 'md' : 'sm'
             }
-            compact={size !== 'lg'}
-            showLeague={size !== 'xs'}
+            showLeague
             className="mt-1"
           />
         </div>

@@ -8,6 +8,7 @@ const SIZES = {
   sm: 'h-4 w-6 text-[11px]',
   md: 'h-5 w-7 text-sm',
   lg: 'h-7 w-9 text-base',
+  fill: 'h-full w-full text-[9px]',
 } as const;
 
 interface CountryFlagProps {
@@ -38,6 +39,23 @@ export function CountryFlag({
         decoding="async"
         className={cn(
           'shrink-0 rounded-[3px] border border-white/20 object-contain',
+          SIZES[size],
+          className,
+        )}
+      />
+    );
+  }
+
+  if (resolvedCode) {
+    return (
+      <img
+        src={`/images/flags/${resolvedCode.toLowerCase()}.png`}
+        alt={nationality}
+        title={nationality}
+        loading="lazy"
+        decoding="async"
+        className={cn(
+          'shrink-0 rounded-[2px] border border-white/15 object-cover',
           SIZES[size],
           className,
         )}

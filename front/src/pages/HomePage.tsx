@@ -93,7 +93,7 @@ export default function HomePage() {
       <div className="pointer-events-none absolute -top-40 left-1/4 h-96 w-96 rounded-full bg-accent-primary/15 blur-3xl" />
       <div className="pointer-events-none absolute -right-32 top-40 h-96 w-96 rounded-full bg-blue/10 blur-3xl" />
 
-      <header className="relative z-10 mx-auto flex h-20 w-full max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <header className="relative z-10 mx-auto flex h-20 w-full max-w-[1680px] items-center justify-between px-4 sm:px-6 lg:px-10 xl:px-12">
         <Logo />
         <nav className="hidden items-center gap-6 text-sm text-text-secondary md:flex">
           <a href="#features" className="transition-colors hover:text-text-primary">
@@ -127,10 +127,11 @@ export default function HomePage() {
       </header>
 
       <main className="relative z-10">
-        <section className="hero-stadium noise-overlay relative border-b border-white/5">
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/95 via-bg-primary/55 to-transparent" />
+        <section className="hero-stadium noise-overlay relative">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/90 via-bg-primary/35 to-transparent" />
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg-primary to-transparent" />
           <div className="pointer-events-none absolute left-1/4 top-0 h-80 w-80 rounded-full bg-accent-primary/15 blur-3xl animate-spotlight" />
-          <div className="relative mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:px-8 lg:pb-24 lg:pt-16">
+          <div className="relative mx-auto grid w-full max-w-[1680px] items-center gap-10 px-4 pb-28 pt-10 sm:px-6 lg:grid-cols-[1.08fr_0.92fr] lg:px-10 lg:pb-24 lg:pt-16 xl:px-12">
           <div>
             <Badge variant="success" dot>
               MVP v1.0 · Football Gaming Platform
@@ -176,13 +177,13 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="relative mx-auto w-full max-w-md">
+          <div className="relative mx-auto w-full max-w-xl">
             <div className="absolute inset-8 rounded-full bg-accent-primary/15 blur-3xl" />
             <motion.div
               initial={{ opacity: 0, y: 24, rotate: -4 }}
               animate={{ opacity: 1, y: 0, rotate: -6 }}
               transition={{ duration: 0.7 }}
-              className="absolute left-0 top-12 w-48 opacity-70 sm:w-56"
+              className="absolute left-0 top-10 w-[clamp(10rem,14vw,15rem)] opacity-90 sm:top-14"
             >
               <PlayerCard
                 card={{
@@ -213,7 +214,7 @@ export default function HomePage() {
               initial={{ opacity: 0, y: 24, rotate: 4 }}
               animate={{ opacity: 1, y: 0, rotate: 5 }}
               transition={{ duration: 0.7, delay: 0.12 }}
-              className="relative z-10 ml-auto w-56 animate-float sm:w-64"
+              className="relative z-10 ml-auto w-[clamp(13rem,18vw,20rem)] animate-float"
             >
               <PlayerCard card={SAMPLE_CARD} size="lg" />
             </motion.div>
@@ -239,9 +240,9 @@ export default function HomePage() {
           </div>
         </section>
 
-        <div className="relative overflow-hidden border-y border-white/5 bg-black/30 py-3">
-          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-bg-primary to-transparent" />
-          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-bg-primary to-transparent" />
+        <div className="relative overflow-hidden bg-bg-secondary/50 py-3">
+          <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-bg-secondary/50 to-transparent" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-bg-secondary/50 to-transparent" />
           <div className="flex w-max animate-marquee items-center gap-8 text-[10px] font-bold uppercase tracking-[0.28em] text-white/35">
             {[...LEAGUE_TICKER, ...LEAGUE_TICKER].map((league, index) => (
               <span key={`${league}-${index}`} className="flex items-center gap-8">
@@ -252,8 +253,8 @@ export default function HomePage() {
           </div>
         </div>
 
-        <section id="features" className="border-y border-border bg-bg-secondary/50 py-16">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <section id="features" className="bg-bg-secondary/50 py-16">
+          <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-12">
             <div className="max-w-2xl">
               <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent-primary">
                 Возможности
@@ -292,7 +293,7 @@ export default function HomePage() {
         </section>
 
         <section id="games" className="py-16">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-12">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
                 <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-accent-primary">
@@ -330,7 +331,7 @@ export default function HomePage() {
         </section>
 
         <section id="about" className="pb-20">
-          <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mx-auto w-full max-w-[1680px] px-4 sm:px-6 lg:px-10 xl:px-12">
             <div className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-r from-bg-card via-bg-secondary to-bg-card px-6 py-10 sm:px-10">
               <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-accent-primary/10 blur-3xl" />
               <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
@@ -361,7 +362,7 @@ export default function HomePage() {
       </main>
 
       <footer className="relative z-10 border-t border-border py-8">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-10 xl:px-12">
           <Logo />
           <p className="text-xs text-text-muted">
             © {new Date().getFullYear()} Football Arena. MVP v1.0
@@ -372,6 +373,39 @@ export default function HomePage() {
             <span>Поддержка</span>
           </div>
         </div>
+        <p className="mx-auto mt-6 w-full max-w-[1680px] px-4 text-center text-[10px] leading-relaxed text-text-muted/60 sm:px-6 lg:px-10 xl:px-12">
+          Фото:{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Camp_Nou_FC_Barcelona_-_Llevant_27_Abril_2019.jpg"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-white/20 underline-offset-2 transition-colors hover:text-text-secondary"
+          >
+            Camp Nou — Mtorresg76
+          </a>{' '}
+          (CC BY-SA 4.0) ·{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:FWC_2018_-_Group_D_-_ARG_v_ISL_-_Messi_penalty_kick.jpg"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-white/20 underline-offset-2 transition-colors hover:text-text-secondary"
+          >
+            Penalty — Voltmetro
+          </a>{' '}
+          (CC BY-SA 4.0) ·{' '}
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Number_10_Jersey.JPG"
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-white/20 underline-offset-2 transition-colors hover:text-text-secondary"
+          >
+            Number 10 — Neogeolegend
+          </a>{' '}
+          (CC BY-SA 3.0) / Wikimedia Commons
+          <span className="mt-1 block">
+            Эмблемы клубов и лиг: Wikipedia / Wikimedia Commons
+          </span>
+        </p>
       </footer>
     </div>
   );

@@ -85,10 +85,10 @@
     margin: 0;
     min-height: 100vh;
     background:
-      radial-gradient(1200px 620px at 8% -10%, rgba(200, 255, 61, 0.13), transparent 62%),
-      radial-gradient(920px 540px at 96% -4%, rgba(91, 167, 255, 0.12), transparent 58%),
-      radial-gradient(900px 720px at 50% 120%, rgba(177, 140, 255, 0.08), transparent 60%),
-      var(--color-bg-primary);
+      radial-gradient(1200px 620px at 8% -10%, rgba(124, 255, 89, 0.11), transparent 62%),
+      radial-gradient(920px 540px at 96% -4%, rgba(48, 180, 255, 0.1), transparent 58%),
+      radial-gradient(900px 720px at 50% 120%, rgba(64, 227, 168, 0.08), transparent 60%),
+      linear-gradient(180deg, #061013 0%, #070b12 58%, #05080c 100%);
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     font-size: 16px;
@@ -405,11 +405,13 @@
 
   .hero-stadium {
     background-image:
-      linear-gradient(180deg, rgba(10, 15, 22, 0.16) 0%, rgba(10, 15, 22, 0.5) 48%, rgba(10, 15, 22, 0.95) 100%),
-      linear-gradient(100deg, rgba(10, 15, 22, 0.92) 0%, rgba(10, 15, 22, 0.58) 48%, rgba(10, 15, 22, 0.16) 100%),
-      url('/images/backgrounds/stadium-night.svg');
-    background-size: cover;
-    background-position: center;
+      linear-gradient(180deg, rgba(6, 12, 16, 0.2) 0%, rgba(6, 12, 16, 0.48) 52%, rgba(6, 12, 16, 0.96) 100%),
+      linear-gradient(100deg, rgba(6, 12, 16, 0.94) 0%, rgba(6, 12, 16, 0.55) 42%, rgba(6, 12, 16, 0.08) 100%),
+      radial-gradient(120% 90% at 78% 18%, rgba(124, 255, 89, 0.14), transparent 60%),
+      url('/images/backgrounds/arena-night.jpg');
+    background-size: cover, cover, cover, cover;
+    background-position: center, center, center, center 58%;
+    background-repeat: no-repeat;
   }
 
   .pitch-banner {

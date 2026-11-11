@@ -29,7 +29,7 @@ export const GAME_META: Record<string, GameMeta> = {
     accent: 'from-lime-500/30 to-emerald-900/10',
     accentColor: PALETTE.lime,
     accentSecondary: PALETTE.limeDeep,
-    cover: '/images/games/draft.svg',
+    cover: '/images/games/cover-draft.jpg',
     difficulty: 'Средняя',
     route: '/app/games/draft',
     modes: [
@@ -51,7 +51,7 @@ export const GAME_META: Record<string, GameMeta> = {
     accent: 'from-blue-500/30 to-indigo-900/10',
     accentColor: PALETTE.blue,
     accentSecondary: '#2658a8',
-    cover: '/images/games/guess-player.svg',
+    cover: '/images/games/cover-guess_player.jpg',
     difficulty: 'Средняя',
     route: '/app/games/guess-player',
     modes: [
@@ -70,7 +70,7 @@ export const GAME_META: Record<string, GameMeta> = {
     accent: 'from-rose-500/30 to-red-900/10',
     accentColor: PALETTE.red,
     accentSecondary: '#9c2f3c',
-    cover: '/images/games/penalty.svg',
+    cover: '/images/games/cover-penalty.jpg',
     difficulty: 'Сложная',
     route: '/app/games/penalty',
     modes: [{ value: 'medium', label: '4 сложности' }],
@@ -86,7 +86,7 @@ export const GAME_META: Record<string, GameMeta> = {
     accent: 'from-purple-500/30 to-fuchsia-900/10',
     accentColor: PALETTE.purple,
     accentSecondary: '#6034a8',
-    cover: '/images/games/tiki-taka.svg',
+    cover: '/images/games/cover-tiki_taka_toe.jpg',
     difficulty: 'Сложная',
     route: '/app/games/tiki-taka',
     modes: [
@@ -105,7 +105,7 @@ export const GAME_META: Record<string, GameMeta> = {
     accent: 'from-amber-500/30 to-orange-900/10',
     accentColor: PALETTE.gold,
     accentSecondary: '#a87922',
-    cover: '/images/games/higher-lower.svg',
+    cover: '/images/games/cover-higher_lower.jpg',
     difficulty: 'Средняя',
     route: '/app/games/higher-lower',
     modes: [
@@ -125,7 +125,7 @@ export const GAME_META: Record<string, GameMeta> = {
     accent: 'from-cyan-500/30 to-sky-900/10',
     accentColor: PALETTE.cyan,
     accentSecondary: '#1b8f78',
-    cover: '/images/games/mystery-player.svg',
+    cover: '/images/games/cover-mystery_player.jpg',
     difficulty: 'Сложная',
     route: '/app/games/mystery-player',
     modes: [

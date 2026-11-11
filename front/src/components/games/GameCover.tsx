@@ -157,54 +157,54 @@ export function GameCover({
           alt=""
           loading="lazy"
           decoding="async"
-          className="game-card__cover-zoom absolute inset-0 h-full w-full scale-[1.02] object-cover opacity-90 saturate-[0.95] blur-[0.5px] group-hover/cover:scale-[1.08] group-hover/cover:opacity-100 group-hover/cover:blur-0 group-hover/cover:saturate-100"
+          className="game-card__cover-zoom absolute inset-0 h-full w-full scale-[1.03] object-cover opacity-100 saturate-[1.08] group-hover/cover:scale-[1.1] group-hover/cover:saturate-[1.18]"
           style={parallax(-3)}
         />
       </div>
 
       <div
-        className="pointer-events-none absolute inset-0 transition-opacity duration-500 group-hover/cover:opacity-100"
+        className="pointer-events-none absolute inset-0"
         style={{
-          background: `radial-gradient(110% 120% at 82% 4%, ${meta.accentColor}50, transparent 55%), linear-gradient(180deg, rgba(10,15,22,0.18) 0%, rgba(10,15,22,0.42) 54%, rgba(10,15,22,0.94) 100%)`,
-          opacity: 1,
+          background: `linear-gradient(135deg, ${meta.accentColor}52 0%, transparent 46%), linear-gradient(180deg, rgba(4,8,12,0.02) 0%, rgba(4,8,12,0.24) 52%, rgba(4,8,12,0.9) 100%)`,
+        }}
+      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(130% 110% at 52% -10%, transparent 30%, rgba(2,5,9,0.55) 100%)',
         }}
       />
       <CoverPattern kind={PATTERNS[code] ?? 'diagonal'} />
 
       <div
-        className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full blur-3xl transition-all duration-700 group-hover/cover:opacity-100"
-        style={{ background: meta.accentColor, opacity: 0.3 }}
+        className="pointer-events-none absolute -right-10 -top-12 h-44 w-44 rounded-full blur-3xl transition-opacity duration-700 group-hover/cover:opacity-90"
+        style={{ background: meta.accentColor, opacity: 0.26 }}
       />
       <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-1/2 opacity-60"
+        className="pointer-events-none absolute -left-1/3 top-0 h-full w-1/2 -skew-x-12 opacity-70"
         style={{
-          background: `linear-gradient(180deg, rgba(255,255,255,0.09), transparent 70%)`,
+          background:
+            'linear-gradient(90deg, transparent, rgba(255,255,255,0.13), transparent)',
         }}
       />
 
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3"
-        style={{
-          background:
-            'linear-gradient(180deg, transparent 0%, rgba(6,9,14,0.32) 58%, rgba(6,9,14,0.92) 100%)',
-        }}
-      />
+      <div className="pointer-events-none absolute inset-0 opacity-55">
+        <GameCoverArt code={code} />
+      </div>
 
-      <GameCoverArt code={code} />
-
-      <div className="cover-noise pointer-events-none absolute inset-0 opacity-[0.14]" />
+      <div className="cover-noise pointer-events-none absolute inset-0 opacity-[0.12]" />
 
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[3px]"
         style={{
-          background:
-            'linear-gradient(90deg, rgba(8,12,18,0.72) 0%, rgba(8,12,18,0.34) 36%, transparent 64%)',
+          background: `linear-gradient(90deg, ${meta.accentColor}, transparent 72%)`,
         }}
       />
 
       {showGlyph && (
         <Glyph
-          className="pointer-events-none absolute -left-4 -top-4 h-28 w-28 opacity-[0.055] transition-transform duration-700 group-hover/cover:rotate-6 group-hover/cover:scale-110"
+          className="pointer-events-none absolute -left-4 -top-4 h-28 w-28 opacity-[0.05] transition-transform duration-700 group-hover/cover:rotate-6 group-hover/cover:scale-110"
           style={{ color: meta.accentColor }}
           strokeWidth={1.2}
         />

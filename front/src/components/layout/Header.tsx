@@ -32,7 +32,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-bg-primary/80 shadow-[0_18px_44px_-32px_rgba(0,0,0,0.95)] backdrop-blur-2xl">
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-accent-primary/25 to-transparent" />
-      <div className="mx-auto flex h-16 w-full max-w-[1560px] items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-8">
+      <div className="mx-auto flex h-16 w-full max-w-[1680px] items-center gap-2 px-3 sm:gap-3 sm:px-5 lg:px-10 xl:px-12">
         <button
           type="button"
           onClick={() => setMobileMenuOpen(true)}

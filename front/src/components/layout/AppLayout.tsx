@@ -69,7 +69,7 @@ export function AppLayout() {
     <div className="relative min-h-screen">
       <SectionBackdrop />
       <Header />
-      <main className="mx-auto w-full max-w-[1560px] px-3 pb-24 pt-5 sm:px-5 lg:px-8 lg:pb-10">
+      <main className="mx-auto w-full max-w-[1680px] px-3 pb-24 pt-5 sm:px-5 lg:px-10 xl:px-12 lg:pb-10">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={location.pathname}

@@ -165,12 +165,7 @@ export function CardPreview({
                   >
                     {data.position}
                   </span>
-                  <CardIdentityRow
-                    data={data}
-                    size="sm"
-                    showNames
-                    className="text-xs"
-                  />
+                  <CardIdentityRow data={data} size="sm" className="text-xs" />
                 </div>
 
                 <div className="mt-5 grid grid-cols-3 gap-2">

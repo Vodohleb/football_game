@@ -57,7 +57,7 @@ export function GameCard({ code, to, className, compact = false }: GameCardProps
           </Badge>
         </div>
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-3">
-          <h3 className="font-display text-xl font-extrabold leading-tight text-white drop-shadow">
+          <h3 className="font-display text-xl font-black uppercase italic leading-none tracking-tight text-white drop-shadow-[0_4px_14px_rgba(0,0,0,0.9)]">
             {meta.title}
           </h3>
           <GameIcon code={code} size={compact ? 'md' : 'lg'} className="shrink-0" />
