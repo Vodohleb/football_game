@@ -136,6 +136,10 @@ class GuessThePlayerGame(BaseMiniGame):
         difficulty = (options or {}).get("difficulty") or DEFAULT_DIFFICULTY
         if difficulty not in SUPPORTED_DIFFICULTIES:
             difficulty = DEFAULT_DIFFICULTY
+        if mode == "daily":
+            # Every player must face the same Daily parameters so the score is
+            # comparable on the daily leaderboard.
+            difficulty = "medium"
         state, _ = await self._new_round(db, user_id, mode, difficulty=difficulty)
         return state
 

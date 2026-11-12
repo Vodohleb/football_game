@@ -675,8 +675,12 @@ async def test_daily_guess_player_is_deterministic_and_once_per_day(
         username="guess_daily_a",
     )
     headers_b, _ = await _register(client, "guess-daily-b@example.com", "guess_daily_b")
-    first = await _start(client, headers_a, code, "daily")
+    first = await _start(
+        client, headers_a, code, "daily", difficulty="hard"
+    )
     second = await _start(client, headers_b, code, "daily")
+    assert first["state"]["difficulty"] == "medium"
+    assert second["state"]["difficulty"] == "medium"
     first_state = await _server_state(db_session, first["session_id"])
     second_state = await _server_state(db_session, second["session_id"])
     assert first_state["player_id"] == second_state["player_id"]

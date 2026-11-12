@@ -112,6 +112,13 @@ export function GuessPlayerGame() {
   useDocumentTitle(meta.title);
   const [mode, setMode] = useState(meta.defaultMode);
   const [difficulty, setDifficulty] = useState('medium');
+
+  const changeMode = (value: string) => {
+    setMode(value);
+    if (value === 'daily') {
+      setDifficulty('medium');
+    }
+  };
   const [answer, setAnswer] = useState('');
   const [wrongFeedback, setWrongFeedback] = useState<number | null>(null);
   const wrongTimer = useRef<number | null>(null);
@@ -134,15 +141,17 @@ export function GuessPlayerGame() {
         <GameStartCard
           meta={meta}
           mode={mode}
-          onModeChange={setMode}
-          onStart={() => start(mode, undefined, difficulty)}
+          onModeChange={changeMode}
+          onStart={() =>
+            start(mode, undefined, mode === 'daily' ? 'medium' : difficulty)
+          }
           loading={starting}
           showCover={false}
           rules={[
             'Сразу показываем всю карьеру: клубы, годы, сборную и позицию.',
             'Ответьте как можно быстрее — за скорость начисляется бонус.',
             'Endless: серия продолжается, пока ответы верные.',
-            'Daily: один футболист для всех, попытка одна.',
+            'Daily: один футболист для всех, сложность фиксирована, награда — раз в день.',
           ]}
         >
           <div className="space-y-2">
@@ -151,7 +160,8 @@ export function GuessPlayerGame() {
                 key={item.key}
                 type="button"
                 onClick={() => setDifficulty(item.key)}
-                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors ${
+                disabled={mode === 'daily'}
+                className={`flex w-full items-center justify-between gap-3 rounded-xl border px-3 py-2 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   difficulty === item.key
                     ? 'border-blue/50 bg-blue/10'
                     : 'border-border bg-bg-secondary hover:border-blue/30'
@@ -170,6 +180,12 @@ export function GuessPlayerGame() {
                 )}
               </button>
             ))}
+            {mode === 'daily' && (
+              <p className="rounded-lg border border-gold/20 bg-gold/[0.06] px-3 py-2 text-[10px] text-gold/90">
+                В Daily Challenge сложность фиксирована — средняя. Это
+                обеспечивает честный рейтинг.
+              </p>
+            )}
           </div>
         </GameStartCard>
         <div className="grid gap-5 lg:grid-cols-2">
