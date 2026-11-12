@@ -152,12 +152,44 @@ class DailyRewardRead(BaseModel):
     is_active: bool
 
 
+class AdminCareerEntryInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    team_name: str = Field(min_length=1, max_length=128)
+    team_type: Literal["club", "national"] = "club"
+    league: str | None = Field(default=None, max_length=128)
+    country: str | None = Field(default=None, max_length=64)
+    position: str | None = Field(default=None, max_length=8)
+    start_year: int | None = Field(default=None, ge=1900, le=2100)
+    end_year: int | None = Field(default=None, ge=1900, le=2100)
+    is_active: bool = True
+
+
+class AdminCareerEntryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    player_id: UUID
+    team_name: str
+    team_type: str
+    league: str | None
+    country: str | None
+    position: str | None
+    start_date: date | None
+    end_date: date | None
+    source: str
+    is_active: bool
+
+
 class AdminPlayerCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     external_id: str | None = Field(default=None, max_length=64)
     full_name: str = Field(min_length=1, max_length=255)
     short_name: str = Field(min_length=1, max_length=128)
+    first_name: str | None = Field(default=None, max_length=128)
+    last_name: str | None = Field(default=None, max_length=128)
+    alternative_names: list[str] = Field(default_factory=list)
     nationality: str = Field(min_length=1, max_length=64)
     birth_date: date | None = None
     primary_position: str = Field(min_length=1, max_length=8)
@@ -165,7 +197,15 @@ class AdminPlayerCreate(BaseModel):
     current_club: str = Field(min_length=1, max_length=128)
     league: str = Field(min_length=1, max_length=128)
     photo_url: str | None = None
+    photo_source: str | None = Field(default=None, max_length=255)
+    career_start_year: int | None = Field(default=None, ge=1900, le=2100)
+    career_end_year: int | None = Field(default=None, ge=1900, le=2100)
+    is_retired: bool = False
+    popularity_level: int = Field(default=3, ge=1, le=5)
+    achievements: list[str] = Field(default_factory=list)
+    quiz_enabled: bool = False
     is_active: bool = True
+    career_entries: list[AdminCareerEntryInput] | None = None
 
 
 class AdminPlayerUpdate(BaseModel):
@@ -174,6 +214,9 @@ class AdminPlayerUpdate(BaseModel):
     external_id: str | None = Field(default=None, max_length=64)
     full_name: str | None = Field(default=None, min_length=1, max_length=255)
     short_name: str | None = Field(default=None, min_length=1, max_length=128)
+    first_name: str | None = Field(default=None, max_length=128)
+    last_name: str | None = Field(default=None, max_length=128)
+    alternative_names: list[str] | None = None
     nationality: str | None = Field(default=None, min_length=1, max_length=64)
     birth_date: date | None = None
     primary_position: str | None = Field(default=None, min_length=1, max_length=8)
@@ -181,7 +224,15 @@ class AdminPlayerUpdate(BaseModel):
     current_club: str | None = Field(default=None, min_length=1, max_length=128)
     league: str | None = Field(default=None, min_length=1, max_length=128)
     photo_url: str | None = None
+    photo_source: str | None = Field(default=None, max_length=255)
+    career_start_year: int | None = Field(default=None, ge=1900, le=2100)
+    career_end_year: int | None = Field(default=None, ge=1900, le=2100)
+    is_retired: bool | None = None
+    popularity_level: int | None = Field(default=None, ge=1, le=5)
+    achievements: list[str] | None = None
+    quiz_enabled: bool | None = None
     is_active: bool | None = None
+    career_entries: list[AdminCareerEntryInput] | None = None
 
 
 class AdminPlayerRead(BaseModel):
@@ -191,6 +242,9 @@ class AdminPlayerRead(BaseModel):
     external_id: str | None
     full_name: str
     short_name: str
+    first_name: str | None = None
+    last_name: str | None = None
+    alternative_names: list[str] = Field(default_factory=list)
     nationality: str
     birth_date: date | None
     primary_position: str
@@ -198,6 +252,13 @@ class AdminPlayerRead(BaseModel):
     current_club: str
     league: str
     photo_url: str | None
+    photo_source: str | None = None
+    career_start_year: int | None = None
+    career_end_year: int | None = None
+    is_retired: bool = False
+    popularity_level: int = 3
+    achievements: list[str] = Field(default_factory=list)
+    quiz_enabled: bool = False
     is_active: bool
     created_at: datetime
 

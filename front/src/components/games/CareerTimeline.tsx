@@ -61,6 +61,16 @@ export function CareerTimeline({ entries, compact = false }: CareerTimelineProps
                   {entry.league}
                 </span>
               )}
+              {entry.country && (
+                <span className="truncate text-[9px] text-text-muted">
+                  {entry.country}
+                </span>
+              )}
+              {entry.position && (
+                <span className="shrink-0 rounded border border-white/10 px-1 text-[8px] font-bold text-text-secondary">
+                  {entry.position}
+                </span>
+              )}
             </div>
           </div>
         </motion.div>

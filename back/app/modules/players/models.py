@@ -25,6 +25,10 @@ from app.core.database import Base
 class PlayerCatalog(Base):
     __tablename__ = "player_catalog"
     __table_args__ = (
+        CheckConstraint(
+            "popularity_level BETWEEN 1 AND 5",
+            name="popularity_level_range",
+        ),
         Index(
             "ix_player_catalog_secondary_positions",
             "secondary_positions",
@@ -40,6 +44,14 @@ class PlayerCatalog(Base):
     )
     full_name: Mapped[str] = mapped_column(String(255), index=True, nullable=False)
     short_name: Mapped[str] = mapped_column(String(128), nullable=False)
+    first_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    last_name: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    alternative_names: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
     nationality: Mapped[str] = mapped_column(String(64), index=True, nullable=False)
     birth_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     primary_position: Mapped[str] = mapped_column(
@@ -56,6 +68,28 @@ class PlayerCatalog(Base):
     photo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     height_cm: Mapped[int | None] = mapped_column(Integer, nullable=True)
     preferred_foot: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    career_start_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    career_end_year: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    is_retired: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
+    popularity_level: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=3, server_default="3"
+    )
+    achievements: Mapped[list[str]] = mapped_column(
+        JSONB,
+        nullable=False,
+        default=list,
+        server_default=text("'[]'::jsonb"),
+    )
+    quiz_enabled: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false",
+        index=True,
+    )
+    photo_source: Mapped[str | None] = mapped_column(String(255), nullable=True)
     gender: Mapped[str] = mapped_column(
         String(16), nullable=False, default="male", server_default="male"
     )
@@ -192,6 +226,8 @@ class PlayerCareerEntry(Base):
     team_name: Mapped[str] = mapped_column(String(128), nullable=False)
     team_type: Mapped[str] = mapped_column(String(16), nullable=False)
     league: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    country: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    position: Mapped[str | None] = mapped_column(String(8), nullable=True)
     start_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     end_date: Mapped[date | None] = mapped_column(Date, nullable=True)
     appearances: Mapped[int | None] = mapped_column(Integer, nullable=True)

@@ -1,9 +1,9 @@
-"""Curated, OVR-gated player pool for the knowledge mini-games.
+"""Curated real-footballer pool for the knowledge mini-games.
 
-The pool is intentionally small: only recognisable players from the EA FC 27
-catalog are eligible.  A player must be present in the local card catalog and
-have an overall rating of at least 80.  Career data is required for Guess the
-Player and is loaded from the local ``player_career_entries`` table.
+Quiz eligibility is independent from the collectible card catalog: a player is
+selected from ``player_catalog`` by ``quiz_enabled`` and complete career data.
+No card and no EA FC rating is required, so legends and retired footballers are
+first-class members of both games.
 """
 
 from __future__ import annotations
@@ -19,19 +19,20 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import ConflictError
-from app.modules.cards.models import PlayerCard
 from app.modules.games.minigames.common import (
+    ambiguity_index,
     daily_rng,
     normalize_text,
 )
 from app.modules.games.models import GameSession, GameType
 from app.modules.players.models import PlayerCareerEntry, PlayerCatalog
 
+# Retained for the Wikipedia enrichment script and existing installations.
+# The pool itself no longer reads cards or ratings.
 MIN_OVERALL = 80
 
-# Curated allow-list of well-known players.  The values are the stable EA
-# external ids used by ``player_catalog.external_id``.  Players that are no
-# longer in the local catalog simply do not enter the pool.
+# Curated allow-list of well-known EA players used by the career enricher.
+# Quiz eligibility now comes from ``player_catalog.quiz_enabled`` instead.
 POPULAR_EXTERNAL_IDS: tuple[str, ...] = (
     "ea:231747",  # Kylian Mbappé
     "ea:239085",  # Erling Haaland
@@ -234,13 +235,30 @@ MAX_TIME_BONUS = 60
 
 @dataclass(frozen=True, slots=True)
 class PoolEntry:
-    card: PlayerCard
     player: PlayerCatalog
     career: tuple[PlayerCareerEntry, ...] = ()
 
     @property
     def player_id(self) -> str:
         return str(self.player.id)
+
+
+def current_club(entry: PoolEntry) -> str:
+    club = (entry.player.current_club or "").strip()
+    if club:
+        return club
+    if entry.career:
+        return (entry.career[-1].team_name or "").strip()
+    return ""
+
+
+def current_league(entry: PoolEntry) -> str | None:
+    league = (entry.player.league or "").strip()
+    if league:
+        return league
+    if entry.career:
+        return entry.career[-1].league
+    return None
 
 
 def club_key(name: str | None) -> str:
@@ -252,18 +270,32 @@ def club_key(name: str | None) -> str:
     return CLUB_ALIASES.get(key, key)
 
 
-def player_difficulty(overall: int) -> str:
-    if overall >= 90:
+def player_difficulty(popularity_level: int) -> str:
+    """Map recognition level to the public scoring difficulty."""
+
+    if popularity_level >= 5:
         return "easy"
-    if overall >= 86:
+    if popularity_level >= 4:
         return "medium"
     return "hard"
 
 
-def _is_popular(player: PlayerCatalog) -> bool:
-    return (
-        player.external_id in POPULAR_EXTERNAL_IDS
-        or normalize_text(player.full_name) in POPULAR_NAMES
+def _is_eligible(entry: PoolEntry, *, require_career: bool) -> bool:
+    player = entry.player
+    if not player.nationality or not player.primary_position:
+        return False
+    if not current_club(entry) or not current_league(entry):
+        return False
+    if not require_career:
+        return True
+    # Guess the Player needs a real chronology. One-club legends are valid when
+    # the career span is explicit; otherwise at least two club stages are needed.
+    if len(entry.career) >= 2:
+        return True
+    return bool(
+        len(entry.career) == 1
+        and player.career_start_year
+        and player.career_end_year
     )
 
 
@@ -301,51 +333,46 @@ async def _career_map(
 
 
 async def load_pool(db: AsyncSession, *, require_career: bool = False) -> list[PoolEntry]:
-    """Return eligible cards, one per player, with optional career data."""
+    """Return quiz-eligible real footballers, independent from cards."""
 
-    rows = (
-        await db.execute(
-            select(PlayerCard, PlayerCatalog)
-            .join(PlayerCatalog, PlayerCard.player_id == PlayerCatalog.id)
-            .where(
-                PlayerCard.is_active.is_(True),
-                PlayerCatalog.is_active.is_(True),
-                PlayerCard.overall_rating >= MIN_OVERALL,
+    players = list(
+        (
+            await db.execute(
+                select(PlayerCatalog)
+                .where(
+                    PlayerCatalog.is_active.is_(True),
+                    PlayerCatalog.quiz_enabled.is_(True),
+                )
+                .order_by(PlayerCatalog.id)
             )
-            .order_by(
-                PlayerCatalog.id,
-                PlayerCard.overall_rating.desc(),
-                PlayerCard.id,
-            )
-        )
-    ).all()
-
-    # A player may own several cards (base/special).  Keep the best one.
-    best_by_player: dict[UUID, tuple[PlayerCard, PlayerCatalog]] = {}
-    for card, player in rows:
-        current = best_by_player.get(player.id)
-        if current is None or card.overall_rating > current[0].overall_rating:
-            best_by_player[player.id] = (card, player)
-
-    curated = [(card, player) for card, player in best_by_player.values() if _is_popular(player)]
-    # Tests and fresh installations may not contain the EA catalog.  Falling
-    # back to the OVR-gated local cards keeps the games playable while the real
-    # catalog is still OVR-filtered.
-    selected = curated if len(curated) >= 2 else list(best_by_player.values())
-
-    careers = await _career_map(db, (player.id for _, player in selected))
+        ).scalars()
+    )
+    careers = await _career_map(db, (player.id for player in players))
     entries = [
-        PoolEntry(
-            card=card,
-            player=player,
-            career=careers.get(player.id, ()),
-        )
-        for card, player in selected
+        PoolEntry(player=player, career=careers.get(player.id, ()))
+        for player in players
     ]
-    if require_career:
-        entries = [entry for entry in entries if len(entry.career) >= 2]
+    entries = [
+        entry for entry in entries if _is_eligible(entry, require_career=require_career)
+    ]
     entries.sort(key=_sort_key)
     return entries
+
+
+async def load_ambiguity(db: AsyncSession) -> set[str]:
+    """Return normalized answer variants shared by multiple quiz players."""
+
+    players = list(
+        (
+            await db.execute(
+                select(PlayerCatalog).where(
+                    PlayerCatalog.is_active.is_(True),
+                    PlayerCatalog.quiz_enabled.is_(True),
+                )
+            )
+        ).scalars()
+    )
+    return ambiguity_index(players)
 
 
 async def recent_player_ids(
@@ -416,7 +443,7 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
     """Public chronology for Guess the Player (no nationality team rows)."""
 
     clubs = list(entry.career)
-    current_name = (entry.card.club_name or entry.player.current_club or "").strip()
+    current_name = current_club(entry)
     current_key = club_key(current_name)
     known = {club_key(row.team_name) for row in clubs}
     if current_key and current_key not in known:
@@ -425,10 +452,10 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
                 player_id=entry.player.id,
                 team_name=current_name,
                 team_type="club",
-                league=entry.card.league_name or entry.player.league,
+                league=current_league(entry),
                 start_date=None,
                 end_date=None,
-                source="card-snapshot",
+                source="quiz-snapshot",
                 is_active=True,
             )
         )
@@ -482,6 +509,8 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
                 "key": key,
                 "team": team,
                 "league": row.league,
+                "country": row.country,
+                "position": row.position,
                 "start_year": start_year,
                 "end_year": end_year,
                 "loan": loan,
@@ -505,6 +534,8 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
             {
                 "team": item["team"],
                 "league": item["league"],
+                "country": item["country"],
+                "position": item["position"],
                 "start_year": start_year,
                 "end_year": end_year,
                 "years": years,

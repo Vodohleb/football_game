@@ -232,7 +232,13 @@ async def enrich_player(
         delete(PlayerCareerEntry).where(
             PlayerCareerEntry.player_id == player.id,
             PlayerCareerEntry.source.in_(
-                ("Wikipedia", "curated-football-catalog", "card-snapshot")
+                (
+                    "Wikipedia",
+                    "curated-football-catalog",
+                    "card-snapshot",
+                    "curated-quiz",
+                    "quiz-snapshot",
+                )
             ),
         )
     )

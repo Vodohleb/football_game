@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { DownloadCloud, Plus, Search, UserRound } from 'lucide-react';
-import { useState } from 'react';
+import { DownloadCloud, Plus, Search, Trash2, UserRound } from 'lucide-react';
+import { useEffect, useState } from 'react';
 
 import { ImageUploadField } from '@/components/admin/ImageUploadField';
 import { Badge } from '@/components/ui/Badge';
@@ -20,6 +20,9 @@ import { errorMessage } from '@/utils/errors';
 interface PlayerForm {
   full_name: string;
   short_name: string;
+  first_name: string;
+  last_name: string;
+  alternative_names: string;
   nationality: string;
   birth_date: string;
   primary_position: string;
@@ -27,12 +30,31 @@ interface PlayerForm {
   current_club: string;
   league: string;
   photo_url: string;
+  photo_source: string;
+  career_start_year: string;
+  career_end_year: string;
+  is_retired: boolean;
+  popularity_level: string;
+  achievements: string;
+  quiz_enabled: boolean;
   is_active: boolean;
+}
+
+interface CareerForm {
+  team_name: string;
+  league: string;
+  country: string;
+  position: string;
+  start_year: string;
+  end_year: string;
 }
 
 const EMPTY_FORM: PlayerForm = {
   full_name: '',
   short_name: '',
+  first_name: '',
+  last_name: '',
+  alternative_names: '',
   nationality: '',
   birth_date: '',
   primary_position: 'ST',
@@ -40,8 +62,35 @@ const EMPTY_FORM: PlayerForm = {
   current_club: '',
   league: '',
   photo_url: '',
+  photo_source: '',
+  career_start_year: '',
+  career_end_year: '',
+  is_retired: false,
+  popularity_level: '3',
+  achievements: '',
+  quiz_enabled: false,
   is_active: true,
 };
+
+const EMPTY_CAREER: CareerForm = {
+  team_name: '',
+  league: '',
+  country: '',
+  position: '',
+  start_year: '',
+  end_year: '',
+};
+
+function splitList(value: string): string[] {
+  return value
+    .split(',')
+    .map((item) => item.trim())
+    .filter(Boolean);
+}
+
+function yearOf(value: string | null): string {
+  return value ? String(new Date(value).getUTCFullYear()) : '';
+}
 
 export default function AdminPlayersPage() {
   useDocumentTitle('Администрирование: футболисты');
@@ -52,6 +101,8 @@ export default function AdminPlayersPage() {
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<AdminPlayer | null>(null);
   const [form, setForm] = useState<PlayerForm>(EMPTY_FORM);
+  const [career, setCareer] = useState<CareerForm[]>([]);
+  const [careerLoaded, setCareerLoaded] = useState(false);
   const [provider, setProvider] = useState('api_football');
   const [importPages, setImportPages] = useState('1');
   const [importLeague, setImportLeague] = useState('');
@@ -84,32 +135,85 @@ export default function AdminPlayersPage() {
     queryFn: () => adminService.players(debouncedSearch, page, 20),
   });
 
+  const careerQuery = useQuery({
+    queryKey: ['admin', 'player-career', editing?.id],
+    queryFn: () => adminService.playerCareer(editing?.id ?? ''),
+    enabled: Boolean(editing),
+  });
+
+  useEffect(() => {
+    if (!editing || !careerQuery.data) {
+      return;
+    }
+    setCareer(
+      careerQuery.data.map((entry) => ({
+        team_name: entry.team_name,
+        league: entry.league ?? '',
+        country: entry.country ?? '',
+        position: entry.position ?? '',
+        start_year: yearOf(entry.start_date),
+        end_year: yearOf(entry.end_date),
+      })),
+    );
+    setCareerLoaded(true);
+  }, [careerQuery.data, editing]);
+
   const saveMutation = useMutation({
     mutationFn: () => {
-      const body = {
+      const body: Record<string, unknown> = {
         full_name: form.full_name.trim(),
         short_name: form.short_name.trim(),
+        first_name: form.first_name.trim() || null,
+        last_name: form.last_name.trim() || null,
+        alternative_names: splitList(form.alternative_names),
         nationality: form.nationality.trim(),
         birth_date: form.birth_date || null,
         primary_position: form.primary_position.trim().toUpperCase(),
-        secondary_positions: form.secondary_positions
-          .split(',')
-          .map((value) => value.trim().toUpperCase())
-          .filter(Boolean),
+        secondary_positions: splitList(form.secondary_positions).map((value) =>
+          value.toUpperCase(),
+        ),
         current_club: form.current_club.trim(),
         league: form.league.trim(),
         photo_url: form.photo_url.trim() || null,
+        photo_source: form.photo_source.trim() || null,
+        career_start_year: form.career_start_year
+          ? Number(form.career_start_year)
+          : null,
+        career_end_year: form.career_end_year
+          ? Number(form.career_end_year)
+          : null,
+        is_retired: form.is_retired,
+        popularity_level: Number(form.popularity_level) || 3,
+        achievements: splitList(form.achievements),
+        quiz_enabled: form.quiz_enabled,
         is_active: form.is_active,
       };
+      const careerEntries = career
+        .filter((entry) => entry.team_name.trim().length > 0)
+        .map((entry) => ({
+          team_name: entry.team_name.trim(),
+          team_type: 'club',
+          league: entry.league.trim() || null,
+          country: entry.country.trim() || null,
+          position: entry.position.trim().toUpperCase() || null,
+          start_year: entry.start_year ? Number(entry.start_year) : null,
+          end_year: entry.end_year ? Number(entry.end_year) : null,
+          is_active: true,
+        }));
+      if (!editing || careerLoaded) {
+        body.career_entries = careerEntries;
+      }
       return editing
         ? adminService.updatePlayer(editing.id, body)
         : adminService.createPlayer(body);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'players'] });
+      queryClient.invalidateQueries({ queryKey: ['admin', 'player-career'] });
       notify.success(editing ? 'Футболист обновлён' : 'Футболист создан');
       setOpen(false);
       setEditing(null);
+      setCareerLoaded(false);
     },
     onError: (error) => notify.error('Не удалось сохранить футболиста', errorMessage(error)),
   });
@@ -117,14 +221,21 @@ export default function AdminPlayersPage() {
   const openCreate = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setCareer([]);
+    setCareerLoaded(true);
     setOpen(true);
   };
 
   const openEdit = (player: AdminPlayer) => {
     setEditing(player);
+    setCareer([]);
+    setCareerLoaded(false);
     setForm({
       full_name: player.full_name,
       short_name: player.short_name,
+      first_name: player.first_name ?? '',
+      last_name: player.last_name ?? '',
+      alternative_names: (player.alternative_names ?? []).join(', '),
       nationality: player.nationality,
       birth_date: player.birth_date ?? '',
       primary_position: player.primary_position,
@@ -132,9 +243,28 @@ export default function AdminPlayersPage() {
       current_club: player.current_club,
       league: player.league,
       photo_url: player.photo_url ?? '',
+      photo_source: player.photo_source ?? '',
+      career_start_year: player.career_start_year
+        ? String(player.career_start_year)
+        : '',
+      career_end_year: player.career_end_year
+        ? String(player.career_end_year)
+        : '',
+      is_retired: Boolean(player.is_retired),
+      popularity_level: String(player.popularity_level ?? 3),
+      achievements: (player.achievements ?? []).join(', '),
+      quiz_enabled: Boolean(player.quiz_enabled),
       is_active: player.is_active,
     });
     setOpen(true);
+  };
+
+  const updateCareer = (index: number, patch: Partial<CareerForm>) => {
+    setCareer((current) =>
+      current.map((entry, entryIndex) =>
+        entryIndex === index ? { ...entry, ...patch } : entry,
+      ),
+    );
   };
 
   const valid =
@@ -143,7 +273,9 @@ export default function AdminPlayersPage() {
     form.nationality.trim().length > 0 &&
     form.primary_position.trim().length > 0 &&
     form.current_club.trim().length > 0 &&
-    form.league.trim().length > 0;
+    form.league.trim().length > 0 &&
+    (!form.quiz_enabled ||
+      career.some((entry) => entry.team_name.trim().length > 0));
 
   const players = playersQuery.data?.data ?? [];
 
@@ -152,7 +284,7 @@ export default function AdminPlayersPage() {
       <PageHeader
         eyebrow="Administration"
         title="Футболисты"
-        subtitle="База футболистов для карточек и игровых заданий."
+        subtitle="База реальных футболистов и карьерных этапов для квизов."
         actions={
           <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />}>
             Добавить
@@ -292,6 +424,8 @@ export default function AdminPlayersPage() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="info">{player.nationality}</Badge>
+                {player.is_retired && <Badge variant="default">retired</Badge>}
+                {player.quiz_enabled && <Badge variant="success">quiz</Badge>}
                 <Badge variant={player.is_active ? 'success' : 'default'}>
                   {player.is_active ? 'active' : 'archived'}
                 </Badge>
@@ -343,6 +477,23 @@ export default function AdminPlayersPage() {
             onChange={(event) => setForm({ ...form, short_name: event.target.value })}
           />
           <Input
+            label="Имя"
+            value={form.first_name}
+            onChange={(event) => setForm({ ...form, first_name: event.target.value })}
+          />
+          <Input
+            label="Фамилия"
+            value={form.last_name}
+            onChange={(event) => setForm({ ...form, last_name: event.target.value })}
+          />
+          <Input
+            label="Альтернативные имена (через запятую)"
+            value={form.alternative_names}
+            onChange={(event) =>
+              setForm({ ...form, alternative_names: event.target.value })
+            }
+          />
+          <Input
             label="Национальность"
             value={form.nationality}
             onChange={(event) => setForm({ ...form, nationality: event.target.value })}
@@ -377,6 +528,41 @@ export default function AdminPlayersPage() {
             value={form.league}
             onChange={(event) => setForm({ ...form, league: event.target.value })}
           />
+          <Input
+            label="Год начала карьеры"
+            type="number"
+            value={form.career_start_year}
+            onChange={(event) =>
+              setForm({ ...form, career_start_year: event.target.value })
+            }
+          />
+          <Input
+            label="Год завершения карьеры"
+            type="number"
+            value={form.career_end_year}
+            onChange={(event) =>
+              setForm({ ...form, career_end_year: event.target.value })
+            }
+          />
+          <Select
+            label="Узнаваемость"
+            options={[
+              { value: '5', label: '5 — суперзвезда' },
+              { value: '4', label: '4 — топ-игрок' },
+              { value: '3', label: '3 — известный' },
+              { value: '2', label: '2 — нишевый' },
+              { value: '1', label: '1 — редкий' },
+            ]}
+            value={form.popularity_level}
+            onChange={(event) =>
+              setForm({ ...form, popularity_level: event.target.value })
+            }
+          />
+          <Input
+            label="Достижения (через запятую)"
+            value={form.achievements}
+            onChange={(event) => setForm({ ...form, achievements: event.target.value })}
+          />
           <div className="sm:col-span-2">
             <ImageUploadField
               label="Фото"
@@ -386,6 +572,29 @@ export default function AdminPlayersPage() {
               }
             />
           </div>
+          <Input
+            label="Источник фото / лицензия"
+            value={form.photo_source}
+            onChange={(event) => setForm({ ...form, photo_source: event.target.value })}
+          />
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg-secondary px-3 py-2.5 text-sm text-text-primary">
+            Завершил карьеру
+            <input
+              type="checkbox"
+              checked={form.is_retired}
+              onChange={(event) => setForm({ ...form, is_retired: event.target.checked })}
+              className="h-4 w-4 accent-accent-primary"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg-secondary px-3 py-2.5 text-sm text-text-primary">
+            Доступен в квизах
+            <input
+              type="checkbox"
+              checked={form.quiz_enabled}
+              onChange={(event) => setForm({ ...form, quiz_enabled: event.target.checked })}
+              className="h-4 w-4 accent-accent-primary"
+            />
+          </label>
           <label className="flex items-center justify-between gap-3 rounded-xl border border-border bg-bg-secondary px-3 py-2.5 text-sm text-text-primary sm:col-span-2">
             Активен
             <input
@@ -395,6 +604,101 @@ export default function AdminPlayersPage() {
               className="h-4 w-4 accent-accent-primary"
             />
           </label>
+
+          <div className="sm:col-span-2">
+            <div className="flex items-center justify-between gap-2 border-t border-border pt-3">
+              <div>
+                <p className="text-sm font-bold text-text-primary">Карьерные этапы</p>
+                <p className="text-[11px] text-text-muted">
+                  Клуб, лига, страна и годы. Нужны для режимов угадывания.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                variant="secondary"
+                leftIcon={<Plus className="h-3.5 w-3.5" />}
+                onClick={() => setCareer((current) => [...current, EMPTY_CAREER])}
+              >
+                Добавить этап
+              </Button>
+            </div>
+            {careerQuery.isLoading && editing ? (
+              <Skeleton className="mt-3 h-24" />
+            ) : (
+              <div className="mt-3 space-y-2">
+                {career.map((entry, index) => (
+                  <div
+                    key={index}
+                    className="grid gap-2 rounded-xl border border-border bg-bg-secondary/50 p-3 sm:grid-cols-2"
+                  >
+                    <Input
+                      placeholder="Клуб"
+                      value={entry.team_name}
+                      onChange={(event) =>
+                        updateCareer(index, { team_name: event.target.value })
+                      }
+                    />
+                    <Input
+                      placeholder="Лига"
+                      value={entry.league}
+                      onChange={(event) =>
+                        updateCareer(index, { league: event.target.value })
+                      }
+                    />
+                    <Input
+                      placeholder="Страна"
+                      value={entry.country}
+                      onChange={(event) =>
+                        updateCareer(index, { country: event.target.value })
+                      }
+                    />
+                    <Input
+                      placeholder="Позиция"
+                      value={entry.position}
+                      onChange={(event) =>
+                        updateCareer(index, { position: event.target.value })
+                      }
+                    />
+                    <Input
+                      placeholder="С года"
+                      type="number"
+                      value={entry.start_year}
+                      onChange={(event) =>
+                        updateCareer(index, { start_year: event.target.value })
+                      }
+                    />
+                    <div className="flex gap-2">
+                      <Input
+                        placeholder="По год"
+                        type="number"
+                        value={entry.end_year}
+                        onChange={(event) =>
+                          updateCareer(index, { end_year: event.target.value })
+                        }
+                      />
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() =>
+                          setCareer((current) =>
+                            current.filter((_, entryIndex) => entryIndex !== index),
+                          )
+                        }
+                        aria-label="Удалить этап"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+                {career.length === 0 && (
+                  <p className="rounded-xl border border-dashed border-border px-3 py-4 text-center text-xs text-text-muted">
+                    Карьерные этапы не добавлены.
+                  </p>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </Modal>
     </div>

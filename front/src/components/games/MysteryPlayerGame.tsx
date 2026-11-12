@@ -20,6 +20,7 @@ import { GameProfilePanel } from '@/components/games/GameProfilePanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
+import { QuizPlayerPhoto } from '@/components/games/QuizPlayerPhoto';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -245,11 +246,12 @@ export function MysteryPlayerGame() {
           loading={starting}
           showCover={false}
           rules={[
+            'На экране есть фото футболиста, но имя скрыто.',
             'Четыре подсказки открываются строго по порядку.',
             'Страна → лига → позиция → клуб.',
             'Ответить можно после любой подсказки.',
             'После ошибки нужно открыть следующую подсказку.',
-            'Очки: 400 / 300 / 200 / 100 по числу открытых подсказок.',
+            'Чем раньше ответ — тем больше очков.',
           ]}
         />
         <div className="grid gap-5 lg:grid-cols-2">
@@ -389,7 +391,7 @@ export function MysteryPlayerGame() {
   return (
     <GameShell
       title={meta.title}
-      subtitle="Четыре подсказки — один футболист"
+      subtitle="Фото и четыре подсказки — один футболист"
       backTo="/app/games"
       expiresAt={session.expiresAt}
       totalSeconds={session.timeLimitSeconds}
@@ -433,19 +435,21 @@ export function MysteryPlayerGame() {
               </p>
             </div>
             <ul className="mt-3 space-y-1.5 text-xs text-text-secondary">
-              {[400, 300, 200, 100].map((score, index) => (
-                <li
-                  key={score}
-                  className={`flex justify-between ${
-                    index + 1 === game.hints_revealed
-                      ? 'font-bold text-cyan-300'
-                      : ''
-                  }`}
-                >
-                  <span>{index + 1} подсказка</span>
-                  <span>{score}</span>
-                </li>
-              ))}
+              {(game.hint_rewards ?? [400, 300, 200, 100]).map(
+                (score, index) => (
+                  <li
+                    key={`${index}-${score}`}
+                    className={`flex justify-between ${
+                      index + 1 === game.hints_revealed
+                        ? 'font-bold text-cyan-300'
+                        : ''
+                    }`}
+                  >
+                    <span>{index + 1} подсказка</span>
+                    <span>{score}</span>
+                  </li>
+                ),
+              )}
             </ul>
           </div>
           <div className="rounded-2xl border border-border bg-bg-card p-4 text-xs text-text-secondary">
@@ -459,17 +463,25 @@ export function MysteryPlayerGame() {
       }
     >
       <div className="space-y-4">
-        <div className="grid gap-2 sm:grid-cols-2">
-          {game.hints.map((hint, index) => (
-            <HintCard
-              key={hint.key}
-              hint={hint}
-              index={index}
-              ready={index === nextIndex}
-              onReveal={() => void revealHint()}
-              disabled={acting}
-            />
-          ))}
+        <div className="grid gap-4 lg:grid-cols-[minmax(0,300px)_minmax(0,1fr)]">
+          <QuizPlayerPhoto
+            name=""
+            photoUrl={game.photo_url}
+            className="mx-auto max-w-xs lg:max-w-none"
+            priority
+          />
+          <div className="grid gap-2 sm:grid-cols-2">
+            {game.hints.map((hint, index) => (
+              <HintCard
+                key={hint.key}
+                hint={hint}
+                index={index}
+                ready={index === nextIndex}
+                onReveal={() => void revealHint()}
+                disabled={acting}
+              />
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-bg-card px-4 py-3">
@@ -551,7 +563,7 @@ export function MysteryPlayerGame() {
             </div>
             <p className="mt-2 text-[11px] text-text-muted">
               {game.can_answer
-                ? 'Поддерживаются латиница и кириллица. Достаточно фамилии.'
+                ? 'Поддерживаются латиница и кириллица. Если фамилия неоднозначна — введите имя и фамилию.'
                 : 'Неверно. Откройте следующую подсказку, чтобы попробовать снова.'}
             </p>
           </motion.div>

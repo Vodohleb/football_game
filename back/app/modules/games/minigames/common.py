@@ -36,24 +36,59 @@ def normalize_text(value: str) -> str:
     )
 
 
-def acceptable_answers(player: PlayerCatalog) -> set[str]:
+def acceptable_answers(
+    player: PlayerCatalog, *, include_last_name: bool = True
+) -> set[str]:
     candidates = {
         normalize_text(player.full_name),
         normalize_text(player.short_name),
     }
-    parts = player.full_name.split()
-    if parts:
-        candidates.add(normalize_text(parts[-1]))
+    for alternative in getattr(player, "alternative_names", None) or []:
+        if isinstance(alternative, str):
+            candidates.add(normalize_text(alternative))
+    if include_last_name:
+        parts = player.full_name.split()
+        if parts:
+            candidates.add(normalize_text(parts[-1]))
     return {candidate for candidate in candidates if candidate}
 
 
-def answers_match(answer: str, player: PlayerCatalog) -> bool:
+def ambiguity_index(players: list[PlayerCatalog]) -> set[str]:
+    """Return answer variants owned by more than one quiz player.
+
+    Short surnames are useful input shortcuts, but a variant such as
+    ``Ronaldo`` must never auto-resolve to two different footballers.
+    """
+
+    owners: dict[str, set[UUID]] = {}
+    for player in players:
+        for candidate in acceptable_answers(player):
+            owners.setdefault(candidate, set()).add(player.id)
+    return {candidate for candidate, player_ids in owners.items() if len(player_ids) > 1}
+
+
+def answers_match(
+    answer: str,
+    player: PlayerCatalog,
+    *,
+    ambiguous: set[str] | None = None,
+) -> bool:
     normalized = normalize_text(answer)
     if not normalized:
         return False
+    if ambiguous:
+        if normalized in ambiguous:
+            return False
+        if any(
+            SequenceMatcher(None, normalized, candidate).ratio() >= 0.9
+            for candidate in ambiguous
+        ):
+            return False
     candidates = acceptable_answers(player)
     if normalized in candidates:
         return True
+    if len(normalized) < 4:
+        return False
     return any(
         SequenceMatcher(None, normalized, candidate).ratio() >= 0.9 for candidate in candidates
     )

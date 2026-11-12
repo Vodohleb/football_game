@@ -214,6 +214,7 @@ async def start_session(
         "formation": formation,
         "difficulty": difficulty,
         "challenge": challenge,
+        "hint_rewards": game_type.config.get("hint_rewards"),
     }
     state = (
         await handler.create_initial_state(db, user_id, normalized_mode, handler_options)

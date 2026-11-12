@@ -17,7 +17,7 @@ from app.modules.cards.models import PlayerCard
 from app.modules.catalog.countries import nationality_code
 from app.modules.games.models import GameQuestion, GameType
 from app.modules.packs.models import Pack, PackRarityProbability
-from app.modules.players.models import PlayerCatalog
+from app.modules.players.models import PlayerCareerEntry, PlayerCatalog
 from app.modules.users.models import User
 from app.services import audit_service
 from app.utils.pagination import PageParams
@@ -111,6 +111,94 @@ def _pack_read(pack: Pack) -> schemas.AdminPackRead:
     )
 
 
+def _career_read(entry: PlayerCareerEntry) -> schemas.AdminCareerEntryRead:
+    return schemas.AdminCareerEntryRead.model_validate(entry)
+
+
+def _career_dates(
+    item: schemas.AdminCareerEntryInput,
+) -> tuple[date | None, date | None]:
+    start = date(item.start_year, 1, 1) if item.start_year else None
+    end = date(item.end_year, 12, 31) if item.end_year else None
+    return start, end
+
+
+async def _replace_career_entries(
+    db: AsyncSession,
+    player: PlayerCatalog,
+    entries: list[schemas.AdminCareerEntryInput],
+) -> int:
+    """Replace quiz career rows while preserving the old rows in history."""
+
+    existing = (
+        await db.execute(
+            select(PlayerCareerEntry).where(
+                PlayerCareerEntry.player_id == player.id,
+                PlayerCareerEntry.is_active.is_(True),
+            )
+        )
+    ).scalars()
+    for row in existing:
+        row.is_active = False
+
+    for item in entries:
+        if item.start_year and item.end_year and item.end_year < item.start_year:
+            raise BadRequestError(
+                "Career end year precedes start year",
+                code="INVALID_CAREER_YEARS",
+                details={"team": item.team_name},
+            )
+        start, end = _career_dates(item)
+        db.add(
+            PlayerCareerEntry(
+                player_id=player.id,
+                team_name=item.team_name.strip(),
+                team_type=item.team_type,
+                league=(item.league or "").strip() or None,
+                country=(item.country or "").strip() or None,
+                position=(item.position or "").strip().upper() or None,
+                start_date=start,
+                end_date=end,
+                trophies=[],
+                source="admin",
+                verified_at=date.today(),
+                is_active=item.is_active,
+            )
+        )
+    await db.flush()
+    return sum(1 for item in entries if item.is_active)
+
+
+def _validate_quiz_player(player: PlayerCatalog, career_count: int) -> None:
+    if (
+        player.career_start_year
+        and player.career_end_year
+        and player.career_end_year < player.career_start_year
+    ):
+        raise BadRequestError(
+            "Career end year precedes start year",
+            code="INVALID_CAREER_YEARS",
+        )
+    if not player.quiz_enabled:
+        return
+    required = {
+        "full_name": player.full_name,
+        "nationality": player.nationality,
+        "primary_position": player.primary_position,
+        "current_club": player.current_club,
+        "league": player.league,
+    }
+    missing = [field for field, value in required.items() if not (value or "").strip()]
+    if career_count < 1:
+        missing.append("career_entries")
+    if missing:
+        raise BadRequestError(
+            "Quiz player has incomplete required data",
+            code="INCOMPLETE_QUIZ_PLAYER",
+            details={"missing": missing},
+        )
+
+
 async def list_players(
     db: AsyncSession,
     page: PageParams,
@@ -158,7 +246,8 @@ async def create_player(
     _validate_positions(
         payload.primary_position, payload.secondary_positions
     )
-    player = PlayerCatalog(**payload.model_dump())
+    data = payload.model_dump(exclude={"career_entries"})
+    player = PlayerCatalog(**data)
     db.add(player)
     try:
         await db.flush()
@@ -167,6 +256,17 @@ async def create_player(
         raise ConflictError(
             "external_id already exists", code="EXTERNAL_ID_EXISTS"
         ) from exc
+
+    career_count = 0
+    try:
+        if payload.career_entries is not None:
+            career_count = await _replace_career_entries(
+                db, player, payload.career_entries
+            )
+        _validate_quiz_player(player, career_count)
+    except BadRequestError:
+        await db.rollback()
+        raise
 
     await audit_service.log_action(
         db,
@@ -207,8 +307,29 @@ async def update_player(
     )
     _validate_positions(primary, secondary)
 
-    for field in payload.model_fields_set:
+    fields = payload.model_fields_set - {"career_entries"}
+    for field in fields:
         setattr(player, field, getattr(payload, field))
+
+    try:
+        if payload.career_entries is not None:
+            await _replace_career_entries(db, player, payload.career_entries)
+        active_careers = int(
+            await db.scalar(
+                select(func.count())
+                .select_from(PlayerCareerEntry)
+                .where(
+                    PlayerCareerEntry.player_id == player.id,
+                    PlayerCareerEntry.is_active.is_(True),
+                    PlayerCareerEntry.team_type == "club",
+                )
+            )
+            or 0
+        )
+        _validate_quiz_player(player, active_careers)
+    except BadRequestError:
+        await db.rollback()
+        raise
 
     await audit_service.log_action(
         db,
@@ -218,12 +339,38 @@ async def update_player(
         entity_id=str(player.id),
         details={
             field: getattr(payload, field)
-            for field in payload.model_fields_set
+            for field in fields
         },
     )
     await db.commit()
     await db.refresh(player)
     return schemas.AdminPlayerRead.model_validate(player)
+
+
+async def list_player_career(
+    db: AsyncSession,
+    player_id: UUID,
+) -> list[schemas.AdminCareerEntryRead]:
+    player = await db.get(PlayerCatalog, player_id)
+    if player is None:
+        raise NotFoundError("Player not found")
+    rows = (
+        await db.execute(
+            select(PlayerCareerEntry)
+            .where(
+                PlayerCareerEntry.player_id == player_id,
+                PlayerCareerEntry.is_active.is_(True),
+            )
+            .order_by(
+                PlayerCareerEntry.start_date.is_(None),
+                PlayerCareerEntry.start_date,
+                PlayerCareerEntry.end_date.is_(None),
+                PlayerCareerEntry.end_date,
+                PlayerCareerEntry.team_name,
+            )
+        )
+    ).scalars()
+    return [_career_read(row) for row in rows]
 
 
 async def list_cards(

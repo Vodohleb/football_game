@@ -10,6 +10,9 @@ class PlayerRead(BaseModel):
     id: UUID
     full_name: str
     short_name: str
+    first_name: str | None = None
+    last_name: str | None = None
+    alternative_names: list[str] = Field(default_factory=list)
     nationality: str
     birth_date: date | None
     primary_position: str
@@ -17,6 +20,13 @@ class PlayerRead(BaseModel):
     current_club: str
     league: str
     photo_url: str | None
+    photo_source: str | None = None
+    career_start_year: int | None = None
+    career_end_year: int | None = None
+    is_retired: bool = False
+    popularity_level: int = 3
+    achievements: list[str] = Field(default_factory=list)
+    quiz_enabled: bool = False
     height_cm: int | None = None
     preferred_foot: str | None = None
     gender: str = "male"
@@ -34,6 +44,8 @@ class PlayerCareerRead(BaseModel):
     team_name: str
     team_type: str
     league: str | None
+    country: str | None = None
+    position: str | None = None
     start_date: date | None
     end_date: date | None
     appearances: int | None

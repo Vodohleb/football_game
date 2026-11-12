@@ -27,6 +27,20 @@ export interface AdminPlayer extends Player {
   created_at: string;
 }
 
+export interface AdminCareerEntry {
+  id: string;
+  player_id: string;
+  team_name: string;
+  team_type: 'club' | 'national';
+  league: string | null;
+  country: string | null;
+  position: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  source: string;
+  is_active: boolean;
+}
+
 export interface AdminCard extends Omit<Card, 'player_full_name' | 'nationality' | 'position' | 'club' | 'league' | 'season'> {
   position: string | null;
   season: string | null;
@@ -148,6 +162,9 @@ export const adminService = {
   },
   updatePlayer(playerId: string, body: Record<string, unknown>) {
     return patchData<AdminPlayer>(`/admin/players/${playerId}`, body);
+  },
+  playerCareer(playerId: string) {
+    return getData<AdminCareerEntry[]>(`/admin/players/${playerId}/career`);
   },
   cards(search = '', page = 1, limit = 20) {
     return getEnvelope<AdminCard[]>(

@@ -12,10 +12,14 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
+from app.modules.catalog.countries import nationality_code
 from app.modules.games.minigames.base import ActionOutcome, BaseMiniGame
 from app.modules.games.minigames.common import answers_match, get_player
 from app.modules.games.minigames.pool import (
     PoolEntry,
+    current_club,
+    current_league,
+    load_ambiguity,
     select_entry,
 )
 from app.modules.games.models import GameSession
@@ -31,19 +35,22 @@ MAX_ATTEMPTS = 4
 
 
 def _profile(entry: PoolEntry) -> dict[str, Any]:
-    card = entry.card
     player = entry.player
     return {
         "name": player.full_name,
         "short_name": player.short_name,
-        "club": card.club_name or player.current_club,
-        "club_short_name": card.club_short_name or player.current_club,
-        "league": card.league_name or player.league,
-        "league_short_name": card.league_short_name or player.league,
-        "nationality": card.nationality_name or player.nationality,
-        "nationality_code": card.nationality_code,
-        "position": card.position or player.primary_position,
-        "overall_rating": card.overall_rating,
+        "club": current_club(entry),
+        "club_short_name": current_club(entry),
+        "league": current_league(entry),
+        "league_short_name": current_league(entry),
+        "nationality": player.nationality,
+        "nationality_code": nationality_code(player.nationality),
+        "position": player.primary_position,
+        "photo_url": player.photo_url,
+        "photo_source": player.photo_source,
+        "is_retired": player.is_retired,
+        "career_start_year": player.career_start_year,
+        "career_end_year": player.career_end_year,
     }
 
 
@@ -86,6 +93,7 @@ class MysteryPlayerGame(BaseMiniGame):
         mode: str,
         *,
         exclude_ids: list[str] | None = None,
+        hint_rewards: dict[int, int] | None = None,
     ) -> tuple[dict[str, Any], PoolEntry]:
         entry = await select_entry(
             db,
@@ -103,6 +111,8 @@ class MysteryPlayerGame(BaseMiniGame):
             "profile": profile,
             "hints": _build_hints(profile),
             "hints_revealed": 1,
+            "hint_rewards": hint_rewards or HINT_REWARDS,
+            "ambiguous_answers": sorted(await load_ambiguity(db)),
             "attempts": 0,
             "max_attempts": MAX_ATTEMPTS,
             "can_answer": True,
@@ -126,7 +136,20 @@ class MysteryPlayerGame(BaseMiniGame):
         mode: str,
         options: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        state, _ = await self._new_round(db, user_id, mode)
+        raw_rewards = (options or {}).get("hint_rewards")
+        hint_rewards = HINT_REWARDS
+        if isinstance(raw_rewards, dict):
+            parsed: dict[int, int] = {}
+            for key, value in raw_rewards.items():
+                try:
+                    parsed[int(key)] = int(value)
+                except (TypeError, ValueError):
+                    continue
+            if len(parsed) == len(HINT_ORDER):
+                hint_rewards = parsed
+        state, _ = await self._new_round(
+            db, user_id, mode, hint_rewards=hint_rewards
+        )
         return state
 
     async def handle_action(
@@ -180,8 +203,13 @@ class MysteryPlayerGame(BaseMiniGame):
 
         player = await get_player(db, state["player_id"])
         revealed = int(state.get("hints_revealed", 1))
-        if answers_match(answer, player):
-            points = HINT_REWARDS.get(revealed, 100)
+        if answers_match(
+            answer,
+            player,
+            ambiguous=set(state.get("ambiguous_answers", [])),
+        ):
+            rewards = state.get("hint_rewards", HINT_REWARDS)
+            points = int(rewards.get(revealed, rewards.get(str(revealed), 100)))
             state["round_score"] = points
             state["score"] = int(state.get("score", 0)) + points
             state["correct_count"] = int(state.get("correct_count", 0)) + 1
@@ -256,6 +284,7 @@ class MysteryPlayerGame(BaseMiniGame):
                 "profile": profile,
                 "hints": _build_hints(profile),
                 "hints_revealed": 1,
+                "ambiguous_answers": sorted(await load_ambiguity(db)),
                 "attempts": 0,
                 "can_answer": True,
                 "used_player_ids": used,
@@ -282,14 +311,33 @@ class MysteryPlayerGame(BaseMiniGame):
                 item["short_name"] = hint.get("short_name")
             hints.append(item)
         round_open = bool(state.get("awaiting_next") or state.get("finished"))
+        profile = state.get("profile", {})
+        rewards = state.get("hint_rewards", HINT_REWARDS)
+        reward_values = [
+            int(
+                rewards.get(
+                    str(index),
+                    rewards.get(index, HINT_REWARDS.get(index, 0)),
+                )
+            )
+            for index in range(1, len(HINT_ORDER) + 1)
+        ]
         data: dict[str, Any] = {
             "mode": state.get("mode", "classic"),
             "round": state.get("round", 1),
+            "photo_url": profile.get("photo_url"),
+            "is_retired": profile.get("is_retired", False),
+            "hint_rewards": reward_values,
             "hints": hints,
             "hints_total": len(HINT_ORDER),
             "hints_revealed": revealed,
             "hints_remaining": max(0, len(HINT_ORDER) - revealed),
-            "potential_score": HINT_REWARDS.get(revealed, 100),
+            "potential_score": int(
+                state.get("hint_rewards", {}).get(
+                    str(revealed),
+                    state.get("hint_rewards", {}).get(revealed, HINT_REWARDS.get(revealed, 100)),
+                )
+            ),
             "attempts": state.get("attempts", 0),
             "max_attempts": state.get("max_attempts", MAX_ATTEMPTS),
             "can_answer": state.get("can_answer", True),

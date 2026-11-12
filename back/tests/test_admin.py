@@ -522,3 +522,60 @@ async def test_admin_matches_filters_popularity_and_upload(
     stored = Path(settings.media_root) / upload_data["filename"]
     assert stored.exists()
     stored.unlink()
+
+async def test_admin_quiz_player_requires_complete_data(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    setup = await _setup(client, db_session)
+
+    incomplete = await client.post(
+        f"{ADMIN_URL}/players",
+        headers=setup.admin_headers,
+        json={
+            "external_id": "quiz-incomplete",
+            "full_name": "Incomplete Legend",
+            "short_name": "I. Legend",
+            "nationality": "Brazil",
+            "primary_position": "ST",
+            "current_club": "Legend Club",
+            "league": "Legend League",
+            "quiz_enabled": True,
+        },
+    )
+    assert incomplete.status_code == 400
+    assert incomplete.json()["error"]["code"] == "INCOMPLETE_QUIZ_PLAYER"
+
+    created = await client.post(
+        f"{ADMIN_URL}/players",
+        headers=setup.admin_headers,
+        json={
+            "external_id": "quiz-complete",
+            "full_name": "Complete Legend",
+            "short_name": "C. Legend",
+            "nationality": "Brazil",
+            "primary_position": "ST",
+            "current_club": "Legend Club",
+            "league": "Legend League",
+            "popularity_level": 5,
+            "quiz_enabled": True,
+            "career_entries": [
+                {
+                    "team_name": "Legend Club",
+                    "league": "Legend League",
+                    "country": "Brazil",
+                    "start_year": 1990,
+                    "end_year": 2000,
+                }
+            ],
+        },
+    )
+    assert created.status_code == 201
+    player_id = created.json()["data"]["id"]
+
+    career = await client.get(
+        f"{ADMIN_URL}/players/{player_id}/career",
+        headers=setup.admin_headers,
+    )
+    assert career.status_code == 200
+    assert len(career.json()["data"]) == 1
+    assert career.json()["data"][0]["country"] == "Brazil"

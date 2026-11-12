@@ -18,6 +18,7 @@ import { GameProfilePanel } from '@/components/games/GameProfilePanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
 import { GameShell } from '@/components/games/GameShell';
 import { GameStartCard } from '@/components/games/GameStartCard';
+import { QuizPlayerPhoto } from '@/components/games/QuizPlayerPhoto';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
@@ -148,8 +149,9 @@ export function GuessPlayerGame() {
           loading={starting}
           showCover={false}
           rules={[
-            'Сразу показываем всю карьеру: клубы, годы, сборную и позицию.',
+            'Сразу показываем фото, национальность, позицию и всю карьеру.',
             'Ответьте как можно быстрее — за скорость начисляется бонус.',
+            'Можно ответить только фамилией; регистр и раскладка не важны.',
             'Endless: серия продолжается, пока ответы верные.',
             'Daily: один футболист для всех, сложность фиксирована, награда — раз в день.',
           ]}
@@ -327,7 +329,7 @@ export function GuessPlayerGame() {
   return (
     <GameShell
       title={meta.title}
-      subtitle="Угадайте футболиста по карьере"
+      subtitle="Угадайте футболиста по фото и карьере"
       backTo="/app/games"
       expiresAt={session.expiresAt}
       totalSeconds={session.timeLimitSeconds}
@@ -394,6 +396,8 @@ export function GuessPlayerGame() {
             <p className="font-semibold text-text-primary">Подсказка</p>
             <p className="mt-2 leading-relaxed">
               Можно ответить только фамилией. Регистр и раскладка не важны.
+              Если фамилия неоднозначна (например, Ronaldo), введите имя и
+              фамилию.
             </p>
           </div>
         </div>
@@ -409,36 +413,56 @@ export function GuessPlayerGame() {
           <div className="pointer-events-none absolute -right-5 -top-8 select-none font-display text-8xl font-black text-white/[0.04]">
             ?
           </div>
-          <div className="relative flex flex-wrap items-center gap-2">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue/15 text-blue">
-              <BriefcaseBusiness className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue/70">
-                Досье · раунд {game.round}
-              </p>
-              <p className="text-sm font-bold text-text-primary">
-                Карьера футболиста
-              </p>
+          <div className="relative grid gap-5 lg:grid-cols-[minmax(0,280px)_minmax(0,1fr)]">
+            <QuizPlayerPhoto
+              name=""
+              photoUrl={game.photo_url}
+              className="mx-auto max-w-xs lg:max-w-none"
+              priority
+            />
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue/15 text-blue">
+                  <BriefcaseBusiness className="h-4 w-4" />
+                </span>
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-blue/70">
+                    Досье · раунд {game.round}
+                  </p>
+                  <p className="text-sm font-bold text-text-primary">
+                    Кто этот футболист?
+                  </p>
+                </div>
+                <div className="ml-auto flex flex-wrap items-center gap-2">
+                  <Badge variant="info">
+                    <CountryFlag
+                      nationality={game.nationality}
+                      code={game.nationality_code}
+                      size="xs"
+                    />
+                    {game.nationality}
+                  </Badge>
+                  <Badge variant="default">{game.position}</Badge>
+                  <Badge variant="default">
+                    {game.career.length}{' '}
+                    {game.career.length === 1 ? 'клуб' : 'клубов'}
+                  </Badge>
+                  {game.is_retired && (
+                    <Badge variant="default">Завершил карьеру</Badge>
+                  )}
+                </div>
+              </div>
+              {(game.career_start_year || game.career_end_year) && (
+                <p className="mt-2 text-[11px] font-semibold text-text-muted">
+                  Карьера:{' '}
+                  {game.career_start_year ?? '—'}–
+                  {game.career_end_year ?? 'н.в.'}
+                </p>
+              )}
+              <div className="mt-4">
+                <CareerTimeline entries={game.career} />
+              </div>
             </div>
-            <div className="ml-auto flex flex-wrap items-center gap-2">
-              <Badge variant="info">
-                <CountryFlag
-                  nationality={game.nationality}
-                  code={game.nationality_code}
-                  size="xs"
-                />
-                {game.nationality}
-              </Badge>
-              <Badge variant="default">{game.position}</Badge>
-              <Badge variant="default">
-                {game.career.length}{' '}
-                {game.career.length === 1 ? 'клуб' : 'клубов'}
-              </Badge>
-            </div>
-          </div>
-          <div className="relative mt-4">
-            <CareerTimeline entries={game.career} />
           </div>
         </motion.div>
 

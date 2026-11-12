@@ -527,6 +527,8 @@ export interface MatchHistoryItem {
 export interface CareerEntry {
   team: string;
   league?: string | null;
+  country?: string | null;
+  position?: string | null;
   start_year?: number | null;
   end_year?: number | null;
   years: string;
@@ -544,7 +546,12 @@ export interface MiniGamePlayerProfile {
   nationality: string;
   nationality_code?: string | null;
   position: string;
-  overall_rating: number;
+  photo_url?: string | null;
+  photo_source?: string | null;
+  is_retired?: boolean;
+  career_start_year?: number | null;
+  career_end_year?: number | null;
+  achievements?: string[];
 }
 
 export interface GuessRoundResult {
@@ -570,6 +577,10 @@ export interface GuessPlayerState {
   nationality: string;
   nationality_code?: string | null;
   position: string;
+  photo_url?: string | null;
+  is_retired?: boolean;
+  career_start_year?: number | null;
+  career_end_year?: number | null;
   score: number;
   round_score: number;
   streak: number;
@@ -605,6 +616,9 @@ export interface MysteryRoundResult {
 export interface MysteryPlayerState {
   mode: string;
   round: number;
+  photo_url?: string | null;
+  is_retired?: boolean;
+  hint_rewards?: number[];
   hints: MysteryHint[];
   hints_total: number;
   hints_revealed: number;
@@ -715,6 +729,9 @@ export interface Player {
   id: string;
   full_name: string;
   short_name: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  alternative_names?: string[];
   nationality: string;
   birth_date: string | null;
   primary_position: string;
@@ -722,6 +739,13 @@ export interface Player {
   current_club: string;
   league: string;
   photo_url: string | null;
+  photo_source?: string | null;
+  career_start_year?: number | null;
+  career_end_year?: number | null;
+  is_retired?: boolean;
+  popularity_level?: number;
+  achievements?: string[];
+  quiz_enabled?: boolean;
   is_active: boolean;
 }
 

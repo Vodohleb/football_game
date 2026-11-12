@@ -274,6 +274,16 @@ async def update_player(
     return success(player.model_dump(mode="json"))
 
 
+@router.get("/players/{player_id}/career")
+async def list_player_career(
+    player_id: UUID,
+    admin: User = AdminUser,
+    db: AsyncSession = Depends(get_db),
+):
+    items = await content.list_player_career(db, player_id)
+    return success([item.model_dump(mode="json") for item in items])
+
+
 @router.get("/cards")
 async def list_cards(
     search: str | None = Query(default=None, max_length=64),

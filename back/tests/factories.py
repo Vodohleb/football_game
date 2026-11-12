@@ -26,6 +26,10 @@ async def create_player(
     current_club: str = "Club A",
     league: str = "League One",
     birth_date: date | None = date(1995, 1, 1),
+    photo_url: str | None = None,
+    popularity_level: int = 3,
+    quiz_enabled: bool = False,
+    is_retired: bool = False,
     is_active: bool = True,
 ) -> PlayerCatalog:
     player = PlayerCatalog(
@@ -38,7 +42,10 @@ async def create_player(
         current_club=current_club,
         league=league,
         birth_date=birth_date,
-        photo_url=None,
+        photo_url=photo_url,
+        popularity_level=popularity_level,
+        quiz_enabled=quiz_enabled,
+        is_retired=is_retired,
         is_active=is_active,
     )
     db.add(player)
@@ -104,6 +111,8 @@ async def create_career_entry(
     team_name: str = "Club A",
     team_type: str = "club",
     league: str | None = "League One",
+    country: str | None = "Country A",
+    position: str | None = None,
     start_date: date | None = date(2018, 7, 1),
     end_date: date | None = date(2022, 6, 30),
     appearances: int | None = 100,
@@ -115,6 +124,8 @@ async def create_career_entry(
         team_name=team_name,
         team_type=team_type,
         league=league,
+        country=country,
+        position=position,
         start_date=start_date,
         end_date=end_date,
         appearances=appearances,

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 
+import { QuizPlayerPhoto } from '@/components/games/QuizPlayerPhoto';
 import { CountryFlag } from '@/components/players/CountryFlag';
 import { EntityCrest } from '@/components/players/EntityCrest';
 import type { MiniGamePlayerProfile } from '@/types/api';
@@ -33,56 +34,75 @@ export function GameProfilePanel({
   profile,
   className,
 }: GameProfilePanelProps) {
+  const years =
+    profile.career_start_year && profile.career_end_year
+      ? `${profile.career_start_year}–${profile.career_end_year}`
+      : profile.career_start_year
+        ? `${profile.career_start_year}–н.в.`
+        : null;
+
   return (
     <div
       className={cn(
-        'rounded-2xl border border-white/10 bg-black/20 p-4',
+        'overflow-hidden rounded-2xl border border-white/10 bg-black/20',
         className,
       )}
     >
-      <div className="flex items-center gap-3">
-        <div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-xl border border-accent-primary/30 bg-accent-primary/10">
-          <span className="text-xl font-black leading-none text-accent-primary">
-            {profile.overall_rating}
-          </span>
-          <span className="mt-0.5 text-[7px] font-bold uppercase tracking-[0.18em] text-accent-primary/70">
-            OVR
-          </span>
-        </div>
+      <div className="grid gap-4 p-4 sm:grid-cols-[132px_minmax(0,1fr)]">
+        <QuizPlayerPhoto
+          name={profile.name}
+          photoUrl={profile.photo_url}
+          revealed
+          className="sm:h-full"
+        />
         <div className="min-w-0">
-          <p className="truncate text-base font-extrabold text-text-primary">
-            {profile.name}
-          </p>
-          <p className="text-xs text-text-secondary">
-            {profile.position} · {profile.nationality}
-          </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-lg font-extrabold text-text-primary">
+                {profile.name}
+              </p>
+              <p className="text-xs text-text-secondary">
+                {profile.position} · {profile.nationality}
+              </p>
+            </div>
+            {profile.is_retired && (
+              <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-text-secondary">
+                Завершил карьеру
+              </span>
+            )}
+          </div>
+          {years && (
+            <p className="mt-1 text-[11px] font-semibold text-text-muted">
+              Карьера: {years}
+            </p>
+          )}
+          <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
+            <Emblem label={profile.nationality}>
+              <CountryFlag
+                nationality={profile.nationality}
+                code={profile.nationality_code}
+                size="fill"
+                className="rounded-[2px]"
+              />
+            </Emblem>
+            <Emblem label={profile.club}>
+              <EntityCrest
+                kind="club"
+                name={profile.club}
+                shortName={profile.club_short_name}
+                size="fill"
+              />
+            </Emblem>
+            <Emblem label={profile.league || 'Лига не указана'}>
+              <EntityCrest
+                kind="league"
+                name={profile.league || ''}
+                shortName={profile.league_short_name}
+                size="fill"
+              />
+            </Emblem>
+          </div>
         </div>
-      </div>
-      <div className="mt-3 grid grid-cols-1 gap-1.5 sm:grid-cols-3">
-        <Emblem label={profile.nationality}>
-          <CountryFlag
-            nationality={profile.nationality}
-            code={profile.nationality_code}
-            size="fill"
-            className="rounded-[2px]"
-          />
-        </Emblem>
-        <Emblem label={profile.club}>
-          <EntityCrest
-            kind="club"
-            name={profile.club}
-            shortName={profile.club_short_name}
-            size="fill"
-          />
-        </Emblem>
-        <Emblem label={profile.league || 'Лига не указана'}>
-          <EntityCrest
-            kind="league"
-            name={profile.league || ''}
-            shortName={profile.league_short_name}
-            size="fill"
-          />
-        </Emblem>
       </div>
     </div>
   );

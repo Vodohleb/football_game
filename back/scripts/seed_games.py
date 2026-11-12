@@ -116,6 +116,7 @@ DEMO_GAMES: list[dict[str, Any]] = [
             "reward_xp": 20,
             "xp_per_point": 0.1,
             "max_xp": 100,
+            "hint_rewards": {"1": 400, "2": 300, "3": 200, "4": 100},
         },
     },
     {

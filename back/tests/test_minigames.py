@@ -11,7 +11,12 @@ from app.core.config import settings
 from app.modules.cards.models import PlayerCard
 from app.modules.games.minigames import higher_lower as higher_lower_module
 from app.modules.games.minigames import penalty as penalty_module
-from app.modules.games.minigames.common import answers_match, normalize_text
+from app.modules.games.minigames.common import (
+    ambiguity_index,
+    answers_match,
+    normalize_text,
+)
+from app.modules.games.minigames.pool import load_pool
 from app.modules.games.models import GameSession
 from app.modules.players.models import PlayerCatalog
 from app.modules.squads.formations import FORMATIONS
@@ -106,6 +111,8 @@ async def _create_hint_content(db: AsyncSession) -> None:
             current_club=f"Hint Club {index}",
             league=f"Hint League {index % 2}",
             birth_date=date(1990 + index, 1, 1),
+            popularity_level=4,
+            quiz_enabled=True,
         )
         await create_card(
             db,
@@ -306,7 +313,7 @@ async def test_guess_player_shows_career_and_scores(
     assert "hints" not in public
     assert "player_id" not in public
     assert "answer" not in public
-    assert "photo_url" not in json.dumps(public)
+    assert "photo_url" in public
 
     state = await _server_state(db_session, session_id)
     target = state["player_name"]
@@ -321,8 +328,8 @@ async def test_guess_player_shows_career_and_scores(
     assert body["finished"] is True
     assert body["result"]["score"] >= public["base_score"]
     assert body["result"]["result_data"]["answer"] == target
-    assert body["result"]["result_data"]["player"]["overall_rating"] >= 80
-    assert "photo_url" not in json.dumps(body)
+    assert "overall_rating" not in body["result"]["result_data"]["player"]
+    assert "photo_url" in body["result"]["result_data"]["player"]
 
     finished_public = body["state"]
     assert finished_public["answer"] == target
@@ -344,6 +351,99 @@ async def test_guess_player_three_wrong_attempts(
     body = final.json()["data"]
     assert body["finished"] is True
     assert body["result"]["score"] == 0
+
+
+async def test_quiz_pool_accepts_players_without_cards(
+    db_session: AsyncSession,
+) -> None:
+    no_card = await create_player(
+        db_session,
+        external_id="quiz-legend",
+        full_name="Legend Player",
+        short_name="L. Player",
+        nationality="Brazil",
+        primary_position="ST",
+        current_club="Legend Club",
+        league="Legend League",
+        quiz_enabled=True,
+        popularity_level=5,
+    )
+    await create_career_entry(
+        db_session,
+        no_card,
+        team_name="Legend Academy",
+        start_date=date(1990, 1, 1),
+        end_date=date(1995, 12, 31),
+    )
+    await create_career_entry(
+        db_session,
+        no_card,
+        team_name="Legend Club",
+        start_date=date(1996, 1, 1),
+        end_date=date(2000, 12, 31),
+    )
+    disabled = await create_player(
+        db_session,
+        external_id="quiz-disabled",
+        full_name="Disabled Player",
+        short_name="D. Player",
+        nationality="Spain",
+        primary_position="CM",
+        current_club="Disabled Club",
+        league="Disabled League",
+        quiz_enabled=False,
+    )
+    await create_career_entry(
+        db_session,
+        disabled,
+        team_name="Disabled Academy",
+        start_date=date(1990, 1, 1),
+        end_date=date(1995, 12, 31),
+    )
+    await create_career_entry(
+        db_session,
+        disabled,
+        team_name="Disabled Club",
+        start_date=date(1996, 1, 1),
+        end_date=date(2000, 12, 31),
+    )
+    await db_session.flush()
+
+    pool = await load_pool(db_session, require_career=True)
+    ids = {entry.player_id for entry in pool}
+
+    assert str(no_card.id) in ids
+    assert str(disabled.id) not in ids
+
+
+async def test_ambiguous_surname_is_not_accepted(db_session: AsyncSession) -> None:
+    cristiano = await create_player(
+        db_session,
+        external_id="quiz-cristiano",
+        full_name="Cristiano Ronaldo",
+        short_name="C. Ronaldo",
+        nationality="Portugal",
+        primary_position="ST",
+    )
+    ronaldo = await create_player(
+        db_session,
+        external_id="quiz-ronaldo",
+        full_name="Ronaldo Nazario",
+        short_name="R. Nazario",
+        nationality="Brazil",
+        primary_position="ST",
+    )
+    cristiano.alternative_names = ["Ronaldo"]
+    ronaldo.alternative_names = ["Ronaldo"]
+    await db_session.flush()
+
+    players = [cristiano, ronaldo]
+    ambiguous = ambiguity_index(players)
+
+    assert "ronaldo" in ambiguous
+    assert not answers_match("Ronaldo", cristiano, ambiguous=ambiguous)
+    assert not answers_match("Ronaldo", ronaldo, ambiguous=ambiguous)
+    assert answers_match("Cristiano Ronaldo", cristiano, ambiguous=ambiguous)
 
 
 async def test_penalty_five_goals_bonus(
@@ -533,7 +633,7 @@ async def test_mystery_player_hints_and_scores(
     assert public["hints"][0]["revealed"] is True
     assert public["hints"][1]["revealed"] is False
     assert "value" not in public["hints"][1]
-    assert "photo_url" not in json.dumps(public)
+    assert "photo_url" in public
     assert "silhouette" not in json.dumps(public)
 
     state = await _server_state(db_session, session_id)
@@ -552,7 +652,7 @@ async def test_mystery_player_hints_and_scores(
     assert body["result"]["score"] == 300
     assert body["result"]["result_data"]["hints_revealed"] == 2
     assert body["result"]["result_data"]["player"]["name"] == target
-    assert "photo_url" not in json.dumps(body)
+    assert "photo_url" in body["result"]["result_data"]["player"]
 
 
 async def test_mystery_player_wrong_answer_requires_next_hint(

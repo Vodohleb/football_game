@@ -13,6 +13,7 @@ from typing import Any
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import BadRequestError
+from app.modules.catalog.countries import nationality_code
 from app.modules.games.minigames.base import ActionOutcome, BaseMiniGame
 from app.modules.games.minigames.common import answers_match, get_player
 from app.modules.games.minigames.pool import (
@@ -22,6 +23,9 @@ from app.modules.games.minigames.pool import (
     MAX_TIME_BONUS,
     PoolEntry,
     career_payload,
+    current_club,
+    current_league,
+    load_ambiguity,
     player_difficulty,
     select_entry,
 )
@@ -55,17 +59,21 @@ def _as_datetime(value: str | None) -> datetime | None:
 
 
 def _profile(entry: PoolEntry) -> dict[str, Any]:
-    card = entry.card
     player = entry.player
     return {
         "name": player.full_name,
         "short_name": player.short_name,
-        "club": card.club_name or player.current_club,
-        "league": card.league_name or player.league,
-        "nationality": card.nationality_name or player.nationality,
-        "nationality_code": card.nationality_code,
-        "position": card.position or player.primary_position,
-        "overall_rating": card.overall_rating,
+        "club": current_club(entry),
+        "league": current_league(entry),
+        "nationality": player.nationality,
+        "nationality_code": nationality_code(player.nationality),
+        "position": player.primary_position,
+        "photo_url": player.photo_url,
+        "photo_source": player.photo_source,
+        "is_retired": player.is_retired,
+        "career_start_year": player.career_start_year,
+        "career_end_year": player.career_end_year,
+        "achievements": list(player.achievements or []),
     }
 
 
@@ -91,7 +99,7 @@ class GuessThePlayerGame(BaseMiniGame):
             exclude_ids=exclude_ids or [],
             require_career=True,
         )
-        player_level = player_difficulty(entry.card.overall_rating)
+        player_level = player_difficulty(entry.player.popularity_level)
         base = round(
             DIFFICULTY_BASE_SCORE[player_level] * USER_DIFFICULTY_MULTIPLIER.get(difficulty, 1.0)
         )
@@ -113,6 +121,7 @@ class GuessThePlayerGame(BaseMiniGame):
                 1 if mode == "endless" else MAX_ATTEMPTS_BY_DIFFICULTY.get(difficulty, 3)
             ),
             "used_player_ids": [str(entry.player.id)],
+            "ambiguous_answers": sorted(await load_ambiguity(db)),
             "round_started_at": now,
             "score": 0,
             "round_score": 0,
@@ -192,7 +201,11 @@ class GuessThePlayerGame(BaseMiniGame):
             raise BadRequestError("Answer is required", code="INVALID_ANSWER")
 
         player = await get_player(db, state["player_id"])
-        if answers_match(answer, player):
+        if answers_match(
+            answer,
+            player,
+            ambiguous=set(state.get("ambiguous_answers", [])),
+        ):
             points = self._round_score(state)
             state["round_score"] = points
             state["score"] = int(state.get("score", 0)) + points
@@ -258,7 +271,7 @@ class GuessThePlayerGame(BaseMiniGame):
             state["finished"] = True
             return ActionOutcome(state=state, finished=True)
 
-        player_level = player_difficulty(entry.card.overall_rating)
+        player_level = player_difficulty(entry.player.popularity_level)
         base = round(
             DIFFICULTY_BASE_SCORE[player_level] * USER_DIFFICULTY_MULTIPLIER.get(difficulty, 1.0)
         )
@@ -276,6 +289,7 @@ class GuessThePlayerGame(BaseMiniGame):
                 "attempts": 0,
                 "max_attempts": int(state.get("max_attempts", 1)),
                 "used_player_ids": used,
+                "ambiguous_answers": sorted(await load_ambiguity(db)),
                 "round_started_at": utcnow().isoformat(),
                 "round_score": 0,
                 "round_result": None,
@@ -301,6 +315,10 @@ class GuessThePlayerGame(BaseMiniGame):
             "nationality": state.get("profile", {}).get("nationality"),
             "nationality_code": state.get("profile", {}).get("nationality_code"),
             "position": state.get("profile", {}).get("position"),
+            "photo_url": state.get("profile", {}).get("photo_url"),
+            "is_retired": state.get("profile", {}).get("is_retired", False),
+            "career_start_year": state.get("profile", {}).get("career_start_year"),
+            "career_end_year": state.get("profile", {}).get("career_end_year"),
             "score": state.get("score", 0),
             "round_score": state.get("round_score", 0),
             "streak": state.get("streak", 0),
