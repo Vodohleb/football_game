@@ -194,6 +194,38 @@ POPULAR_NAMES: frozenset[str] = frozenset(
     )
 )
 
+# EA uses a few unlicensed club names.  Normalise them so the career timeline
+# can recognise the real club parsed from Wikipedia.
+CLUB_ALIASES = {
+    "milano fc": "ac milan",
+    "lombardia fc": "inter milan",
+    "paris sg": "paris saint germain",
+    "fc bayern munchen": "bayern munich",
+    "man utd": "manchester united",
+    "spurs": "tottenham hotspur",
+    "atletico de madrid": "atletico madrid",
+    "fc barcelona": "barcelona",
+    "ssc napoli": "napoli",
+    "as roma": "roma",
+    "ac milan": "milan",
+    "juventus fc": "juventus",
+    "olympique de marseille": "marseille",
+    "olympique lyonnais": "lyon",
+    "s l benfica": "benfica",
+    "fc porto": "porto",
+    "galatasaray s k": "galatasaray",
+    "fenerbahce s k": "fenerbahce",
+    "besiktas j k": "besiktas",
+    "tottenham hotspur f c": "tottenham hotspur",
+    "manchester city f c": "manchester city",
+    "liverpool f c": "liverpool",
+    "arsenal f c": "arsenal",
+    "chelsea f c": "chelsea",
+    "newcastle united f c": "newcastle united",
+    "lafc": "los angeles fc",
+    "inter miami cf": "inter miami",
+}
+
 DIFFICULTY_BASE_SCORE = {"easy": 80, "medium": 120, "hard": 160}
 DIFFICULTY_LABEL = {"easy": "Лёгкий", "medium": "Средний", "hard": "Сложный"}
 MAX_ATTEMPTS_BY_DIFFICULTY = {"easy": 4, "medium": 3, "hard": 2}
@@ -209,6 +241,15 @@ class PoolEntry:
     @property
     def player_id(self) -> str:
         return str(self.player.id)
+
+
+def club_key(name: str | None) -> str:
+    key = normalize_text(name or "")
+    for suffix in (" f c", " fc", " cf", " s c", " s l", " a c", " ac", " club"):
+        if key.endswith(suffix):
+            key = key[: -len(suffix)]
+            break
+    return CLUB_ALIASES.get(key, key)
 
 
 def player_difficulty(overall: int) -> str:
@@ -376,8 +417,8 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
 
     clubs = list(entry.career)
     current_name = (entry.card.club_name or entry.player.current_club or "").strip()
-    current_key = normalize_text(current_name)
-    known = {normalize_text(row.team_name) for row in clubs}
+    current_key = club_key(current_name)
+    known = {club_key(row.team_name) for row in clubs}
     if current_key and current_key not in known:
         clubs.append(
             PlayerCareerEntry(
@@ -402,6 +443,21 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
         ),
     )
 
+    # Wikipedia occasionally contains a stale open-ended loan row.  If the
+    # actual current club is known, keep only the open-ended row that matches
+    # it; the other rows must have an end date to be shown.
+    current_rows = {
+        id(row)
+        for row in rows
+        if row.end_date is None and club_key(row.team_name) == current_key
+    }
+    if current_rows:
+        rows = [
+            row
+            for row in rows
+            if row.end_date is not None or id(row) in current_rows
+        ]
+
     merged: list[dict[str, Any]] = []
     for row in rows:
         team = (row.team_name or "").strip()
@@ -410,7 +466,7 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
         start_year = row.start_date.year if row.start_date else None
         end_year = row.end_date.year if row.end_date else None
         loan = "loan" in team.lower()
-        key = normalize_text(team)
+        key = club_key(team)
         if merged and merged[-1]["key"] == key:
             previous = merged[-1]
             starts = [value for value in (previous["start_year"], start_year) if value is not None]

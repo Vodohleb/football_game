@@ -524,20 +524,108 @@ export interface MatchHistoryItem {
   mode: string | null;
 }
 
-export interface HintGameState {
+export interface CareerEntry {
+  team: string;
+  league?: string | null;
+  start_year?: number | null;
+  end_year?: number | null;
+  years: string;
+  loan: boolean;
+  current: boolean;
+}
+
+export interface MiniGamePlayerProfile {
+  name: string;
+  short_name?: string | null;
+  club: string;
+  club_short_name?: string | null;
+  league?: string | null;
+  league_short_name?: string | null;
+  nationality: string;
+  nationality_code?: string | null;
+  position: string;
+  overall_rating: number;
+}
+
+export interface GuessRoundResult {
+  correct: boolean;
+  points: number;
+  answer: string;
+  profile: MiniGamePlayerProfile;
+  time_bonus?: number;
+}
+
+export interface GuessPlayerState {
   mode: string;
   difficulty: string;
   difficulty_label: string;
-  hint_penalty: number;
-  hints: string[];
-  hints_total: number;
-  hints_revealed: number;
+  player_difficulty: string;
+  player_difficulty_label: string;
+  round: number;
   attempts: number;
   max_attempts: number;
+  base_score: number;
   potential_score: number;
+  career: CareerEntry[];
+  nationality: string;
+  nationality_code?: string | null;
+  position: string;
   score: number;
+  round_score: number;
+  streak: number;
+  best_streak: number;
+  correct_count: number;
+  wrong_count: number;
+  used_count: number;
+  awaiting_next: boolean;
+  round_result: GuessRoundResult | null;
   finished: boolean;
   answer?: string;
+  player?: MiniGamePlayerProfile;
+  player_id?: string;
+}
+
+export interface MysteryHint {
+  key: 'nationality' | 'league' | 'position' | 'club';
+  label: string;
+  revealed: boolean;
+  value?: string;
+  nationality_code?: string | null;
+  short_name?: string | null;
+}
+
+export interface MysteryRoundResult {
+  correct: boolean;
+  points: number;
+  answer: string;
+  profile: MiniGamePlayerProfile;
+  hints_revealed: number;
+}
+
+export interface MysteryPlayerState {
+  mode: string;
+  round: number;
+  hints: MysteryHint[];
+  hints_total: number;
+  hints_revealed: number;
+  hints_remaining: number;
+  potential_score: number;
+  attempts: number;
+  max_attempts: number;
+  can_answer: boolean;
+  score: number;
+  round_score: number;
+  streak: number;
+  best_streak: number;
+  correct_count: number;
+  wrong_count: number;
+  used_count: number;
+  awaiting_next: boolean;
+  round_result: MysteryRoundResult | null;
+  finished: boolean;
+  answer?: string;
+  player?: MiniGamePlayerProfile;
+  player_id?: string;
 }
 
 export interface PenaltyShot {

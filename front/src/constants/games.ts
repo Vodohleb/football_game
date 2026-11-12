@@ -46,7 +46,7 @@ export const GAME_META: Record<string, GameMeta> = {
     title: 'Guess the Player',
     short: 'Guess',
     description:
-      'Угадайте футболиста по подсказкам. Чем меньше подсказок — тем больше очков.',
+      'Узнайте футболиста по полной карьере: клубы, годы, сборная и позиция. Чем быстрее ответ — тем больше очков.',
     category: 'knowledge',
     accent: 'from-blue-500/30 to-indigo-900/10',
     accentColor: PALETTE.blue,
@@ -56,6 +56,7 @@ export const GAME_META: Record<string, GameMeta> = {
     route: '/app/games/guess-player',
     modes: [
       { value: 'classic', label: 'Classic' },
+      { value: 'endless', label: 'Endless' },
       { value: 'daily', label: 'Daily' },
     ],
     defaultMode: 'classic',
@@ -120,7 +121,7 @@ export const GAME_META: Record<string, GameMeta> = {
     title: 'Mystery Player',
     short: 'Mystery',
     description:
-      'Раскрывайте подсказки одну за другой и назовите загадочного футболиста.',
+      'Четыре подсказки по порядку: страна, лига, позиция и клуб. Чем раньше ответ — тем больше очков.',
     category: 'knowledge',
     accent: 'from-cyan-500/30 to-sky-900/10',
     accentColor: PALETTE.cyan,
@@ -130,6 +131,7 @@ export const GAME_META: Record<string, GameMeta> = {
     route: '/app/games/mystery-player',
     modes: [
       { value: 'classic', label: 'Classic' },
+      { value: 'endless', label: 'Endless' },
       { value: 'daily', label: 'Daily' },
     ],
     defaultMode: 'classic',

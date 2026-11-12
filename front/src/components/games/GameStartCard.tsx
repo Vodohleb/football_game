@@ -16,6 +16,7 @@ interface GameStartCardProps {
   loading?: boolean;
   children?: ReactNode;
   rules?: string[];
+  showCover?: boolean;
 }
 
 export function GameStartCard({
@@ -26,6 +27,7 @@ export function GameStartCard({
   loading = false,
   children,
   rules,
+  showCover = true,
 }: GameStartCardProps) {
   return (
     <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
@@ -35,7 +37,23 @@ export function GameStartCard({
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         className="group/start relative min-h-[360px] overflow-hidden rounded-3xl border border-border bg-bg-card"
       >
-        <GameCover code={meta.code} fill showGlyph={false} />
+        {showCover ? (
+          <GameCover code={meta.code} fill showGlyph={false} />
+        ) : (
+          <>
+            <div
+              className="absolute inset-0"
+              style={{
+                background: `radial-gradient(110% 110% at 82% 8%, ${meta.accentColor}33, transparent 56%), linear-gradient(135deg, #081018, #0b1622 58%, #071016)`,
+              }}
+            />
+            <div className="pointer-events-none absolute inset-0 grid-pattern opacity-25" />
+            <div
+              className="pointer-events-none absolute -right-10 -top-12 h-64 w-64 rounded-full blur-3xl"
+              style={{ background: meta.accentColor, opacity: 0.18 }}
+            />
+          </>
+        )}
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-bg-primary/98 via-bg-primary/82 to-bg-primary/25" />
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg-primary/90 to-transparent" />
         <div className="relative flex h-full flex-col p-6 sm:p-8">
