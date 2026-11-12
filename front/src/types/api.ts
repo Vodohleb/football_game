@@ -835,6 +835,17 @@ export interface LeaderboardEntry {
   win_rate: number;
 }
 
+export interface DailyLeaderboardEntry {
+  rank: number;
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  level: number;
+  score: number;
+  completed_at: string;
+}
+
 export interface WeeklyLeaderboardEntry {
   rank: number;
   user_id: string;

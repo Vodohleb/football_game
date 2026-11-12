@@ -12,6 +12,7 @@ import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { CareerTimeline } from '@/components/games/CareerTimeline';
+import { DailyLeaderboard } from '@/components/games/DailyLeaderboard';
 import { GameHistoryPanel } from '@/components/games/GameHistoryPanel';
 import { GameProfilePanel } from '@/components/games/GameProfilePanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
@@ -171,7 +172,10 @@ export function GuessPlayerGame() {
             ))}
           </div>
         </GameStartCard>
-        <GameHistoryPanel gameCode="guess_player" />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <GameHistoryPanel gameCode="guess_player" />
+          <DailyLeaderboard gameCode="guess_player" />
+        </div>
       </div>
     );
   }

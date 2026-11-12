@@ -30,6 +30,17 @@ class LeaderboardEntry(BaseModel):
     win_rate: float
 
 
+class DailyLeaderboardEntry(BaseModel):
+    rank: int
+    user_id: UUID
+    username: str
+    display_name: str | None
+    avatar_url: str | None = None
+    level: int
+    score: int
+    completed_at: datetime
+
+
 class WeeklyLeaderboardEntry(BaseModel):
     rank: int
     user_id: UUID

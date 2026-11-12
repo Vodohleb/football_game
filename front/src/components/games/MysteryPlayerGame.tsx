@@ -14,6 +14,7 @@ import {
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
+import { DailyLeaderboard } from '@/components/games/DailyLeaderboard';
 import { GameHistoryPanel } from '@/components/games/GameHistoryPanel';
 import { GameProfilePanel } from '@/components/games/GameProfilePanel';
 import { GameResultPanel } from '@/components/games/GameResultPanel';
@@ -251,7 +252,10 @@ export function MysteryPlayerGame() {
             'Очки: 400 / 300 / 200 / 100 по числу открытых подсказок.',
           ]}
         />
-        <GameHistoryPanel gameCode="mystery_player" />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <GameHistoryPanel gameCode="mystery_player" />
+          <DailyLeaderboard gameCode="mystery_player" />
+        </div>
       </div>
     );
   }

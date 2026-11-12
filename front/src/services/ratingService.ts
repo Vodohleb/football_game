@@ -1,5 +1,6 @@
 import { buildQuery, getData, getEnvelope } from '@/services/api';
 import type {
+  DailyLeaderboardEntry,
   LeaderboardEntry,
   MyLeaderboard,
   WeeklyLeaderboardEntry,
@@ -14,6 +15,11 @@ export const ratingService = {
   game(gameCode: string, page = 1, limit = 20) {
     return getEnvelope<LeaderboardEntry[]>(
       `/leaderboard/game/${gameCode}${buildQuery({ page, limit })}`,
+    );
+  },
+  daily(gameCode: string, page = 1, limit = 5) {
+    return getEnvelope<DailyLeaderboardEntry[]>(
+      `/leaderboard/game/${gameCode}/daily${buildQuery({ page, limit })}`,
     );
   },
   weekly(page = 1, limit = 20) {

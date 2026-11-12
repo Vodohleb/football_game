@@ -698,6 +698,38 @@ async def test_daily_guess_player_is_deterministic_and_once_per_day(
     assert retry.status_code == 429
 
 
+async def test_daily_leaderboard_lists_completed_run(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    headers, _, code = await _setup_game(
+        client,
+        db_session,
+        "guess_player",
+        email="guess-lb@example.com",
+        username="guess_lb",
+    )
+    data = await _start(client, headers, code, "daily")
+    state = await _server_state(db_session, data["session_id"])
+    answer = await _action(
+        client,
+        headers,
+        data["session_id"],
+        "answer",
+        {"answer": state["player_name"]},
+    )
+    result = answer.json()["data"]["result"]
+
+    response = await client.get(
+        f"{API}/leaderboard/game/{code}/daily"
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["meta"]["scope"] == "daily"
+    assert payload["meta"]["game_code"] == code
+    assert payload["data"][0]["score"] == result["score"]
+    assert payload["data"][0]["username"] == "guess_lb"
+
+
 async def test_mystery_player_all_hint_rewards(
     client: AsyncClient, db_session: AsyncSession
 ) -> None:

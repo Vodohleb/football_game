@@ -12,6 +12,7 @@ import { errorMessage, normalizeError } from '@/utils/errors';
 const INVALIDATE_KEYS = [
   ['users', 'me'],
   ['leaderboard', 'me'],
+  ['leaderboard', 'daily'],
   ['quests'],
   ['achievements'],
   ['economy'],

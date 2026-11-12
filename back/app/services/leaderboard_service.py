@@ -6,11 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import AccountStatus, RatingReason
 from app.core.exceptions import NotFoundError
-from app.modules.games.models import GameType
+from app.modules.games.models import GameResult, GameSession, GameType
 from app.modules.profiles.models import Profile
 from app.modules.ratings import repository as repo
 from app.modules.ratings.models import RatingHistory, UserRating
 from app.modules.ratings.schemas import (
+    DailyLeaderboardEntry,
     GameRatingEntry,
     LeaderboardEntry,
     MyLeaderboard,
@@ -131,6 +132,109 @@ async def get_game_leaderboard(
     meta["scope"] = "game"
     meta["game_code"] = game_type.code
     meta["game_name"] = game_type.name
+
+    await set_cached(cache_key, {"data": entries, "meta": meta})
+    return entries, meta
+
+
+async def get_daily_leaderboard(
+    db: AsyncSession, game_code: str, page: PageParams
+) -> tuple[list[dict], dict]:
+    """Per-game Daily Challenge ranking for the current UTC day."""
+
+    game_type = await db.scalar(
+        select(GameType).where(
+            GameType.code == game_code,
+            GameType.is_active.is_(True),
+        )
+    )
+    if game_type is None:
+        raise NotFoundError("Game not found")
+
+    day_start = utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    cache_key = (
+        f"lb:daily:{game_code}:{day_start.date().isoformat()}:"
+        f"{page.page}:{page.limit}"
+    )
+    cached = await get_cached(cache_key)
+    if cached is not None:
+        return cached["data"], cached["meta"]
+
+    scores = (
+        select(
+            GameResult.user_id.label("user_id"),
+            func.max(GameResult.score).label("score"),
+            func.min(GameResult.created_at).label("completed_at"),
+        )
+        .join(GameSession, GameSession.id == GameResult.session_id)
+        .where(
+            GameSession.game_type_id == game_type.id,
+            GameSession.mode == "daily",
+            GameResult.created_at >= day_start,
+        )
+        .group_by(GameResult.user_id)
+        .subquery()
+    )
+    base = (
+        select(
+            scores.c.user_id,
+            User.username,
+            Profile.display_name,
+            Profile.avatar_url,
+            func.coalesce(Profile.level, 1),
+            scores.c.score,
+            scores.c.completed_at,
+        )
+        .join(User, User.id == scores.c.user_id)
+        .outerjoin(Profile, Profile.user_id == User.id)
+        .where(User.status == AccountStatus.ACTIVE.value)
+    )
+    total = int(
+        await db.scalar(
+            select(func.count()).select_from(
+                base.with_only_columns(scores.c.user_id).subquery()
+            )
+        )
+        or 0
+    )
+    rows = (
+        await db.execute(
+            base.order_by(
+                scores.c.score.desc(),
+                scores.c.completed_at.asc(),
+                User.username,
+            )
+            .offset(page.offset)
+            .limit(page.limit)
+        )
+    ).all()
+
+    entries = [
+        DailyLeaderboardEntry(
+            rank=page.offset + index + 1,
+            user_id=user_id,
+            username=username,
+            display_name=display_name,
+            avatar_url=avatar_url,
+            level=level or 1,
+            score=int(score or 0),
+            completed_at=completed_at,
+        ).model_dump(mode="json")
+        for index, (
+            user_id,
+            username,
+            display_name,
+            avatar_url,
+            level,
+            score,
+            completed_at,
+        ) in enumerate(rows)
+    ]
+    meta = build_meta(page.page, page.limit, total)
+    meta["scope"] = "daily"
+    meta["game_code"] = game_type.code
+    meta["game_name"] = game_type.name
+    meta["date"] = day_start.date().isoformat()
 
     await set_cached(cache_key, {"data": entries, "meta": meta})
     return entries, meta

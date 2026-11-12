@@ -32,6 +32,18 @@ async def game_leaderboard(
     return success(entries, meta)
 
 
+@router.get("/game/{game_code}/daily")
+async def daily_game_leaderboard(
+    game_code: str,
+    page: PageParams = Depends(pagination_params),
+    db: AsyncSession = Depends(get_db),
+):
+    entries, meta = await leaderboard_service.get_daily_leaderboard(
+        db, game_code, page
+    )
+    return success(entries, meta)
+
+
 @router.get("/weekly")
 async def weekly_leaderboard(
     page: PageParams = Depends(pagination_params),
