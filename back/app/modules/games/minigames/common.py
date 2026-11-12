@@ -11,11 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import ConflictError
 from app.modules.cards.models import PlayerCard
 from app.modules.catalog.countries import nationality_code
-from app.modules.players.models import (
-    PlayerCareerEntry,
-    PlayerCatalog,
-    PlayerFact,
-)
+from app.modules.players.models import PlayerCatalog
 from app.utils.text import transliterate_cyrillic
 from app.utils.time import utcnow
 
@@ -31,14 +27,11 @@ STAT_NAMES: tuple[str, ...] = (
 
 
 def normalize_text(value: str) -> str:
-    normalized = unicodedata.normalize(
-        "NFKD", transliterate_cyrillic(value)
-    )
+    normalized = unicodedata.normalize("NFKD", transliterate_cyrillic(value))
     ascii_value = normalized.encode("ascii", "ignore").decode("ascii")
     return " ".join(
         "".join(
-            character if character.isalnum() else " "
-            for character in ascii_value.lower()
+            character if character.isalnum() else " " for character in ascii_value.lower()
         ).split()
     )
 
@@ -62,20 +55,15 @@ def answers_match(answer: str, player: PlayerCatalog) -> bool:
     if normalized in candidates:
         return True
     return any(
-        SequenceMatcher(None, normalized, candidate).ratio() >= 0.9
-        for candidate in candidates
+        SequenceMatcher(None, normalized, candidate).ratio() >= 0.9 for candidate in candidates
     )
 
 
-def card_position(
-    card: PlayerCard, player: PlayerCatalog
-) -> str:
+def card_position(card: PlayerCard, player: PlayerCatalog) -> str:
     return card.position or player.primary_position
 
 
-def card_snapshot(
-    card: PlayerCard, player: PlayerCatalog
-) -> dict[str, Any]:
+def card_snapshot(card: PlayerCard, player: PlayerCatalog) -> dict[str, Any]:
     nationality = card.nationality_name or player.nationality
     return {
         "card_id": str(card.id),
@@ -111,48 +99,6 @@ def card_snapshot(
     }
 
 
-async def player_hints(
-    db: AsyncSession, player: PlayerCatalog
-) -> list[str]:
-    hints = [
-        f"Гражданство: {player.nationality}",
-        f"Позиция: {player.primary_position}",
-    ]
-    if player.birth_date is not None:
-        hints.append(f"Год рождения: {player.birth_date.year}")
-    hints.append(f"Клуб: {player.current_club}")
-    hints.append(f"Лига: {player.league}")
-
-    career = await db.execute(
-        select(PlayerCareerEntry)
-        .where(
-            PlayerCareerEntry.player_id == player.id,
-            PlayerCareerEntry.is_active.is_(True),
-        )
-        .order_by(PlayerCareerEntry.start_date)
-        .limit(2)
-    )
-    hints.extend(
-        f"Выступал за {entry.team_name}" for entry in career.scalars().all()
-    )
-
-    facts = await db.execute(
-        select(PlayerFact)
-        .where(
-            PlayerFact.player_id == player.id,
-            PlayerFact.is_active.is_(True),
-        )
-        .limit(2)
-    )
-    hints.extend(fact.text for fact in facts.scalars().all())
-
-    unique: list[str] = []
-    for hint in hints:
-        if hint not in unique:
-            unique.append(hint)
-    return unique
-
-
 def daily_rng(code: str, *parts: Any) -> random.Random:
     seed = ":".join([utcnow().date().isoformat(), code, *map(str, parts)])
     return random.Random(seed)
@@ -167,13 +113,9 @@ def shuffle_rows(rows: list[Any], mode: str, code: str) -> list[Any]:
     return shuffled
 
 
-async def pick_players(
-    db: AsyncSession, count: int, mode: str, code: str
-) -> list[PlayerCatalog]:
+async def pick_players(db: AsyncSession, count: int, mode: str, code: str) -> list[PlayerCatalog]:
     result = await db.execute(
-        select(PlayerCatalog)
-        .where(PlayerCatalog.is_active.is_(True))
-        .order_by(PlayerCatalog.id)
+        select(PlayerCatalog).where(PlayerCatalog.is_active.is_(True)).order_by(PlayerCatalog.id)
     )
     players = list(result.scalars().all())
     return shuffle_rows(players, mode, code)[:count]
@@ -195,15 +137,11 @@ async def pick_cards(
     return shuffle_rows(rows, mode, code)[:count]
 
 
-async def get_player(
-    db: AsyncSession, player_id: str
-) -> PlayerCatalog:
+async def get_player(db: AsyncSession, player_id: str) -> PlayerCatalog:
     try:
         parsed = UUID(player_id)
     except ValueError as exc:
-        raise ConflictError(
-            "Player not found", code="INVALID_PLAYER"
-        ) from exc
+        raise ConflictError("Player not found", code="INVALID_PLAYER") from exc
     player = await db.get(PlayerCatalog, parsed)
     if player is None or not player.is_active:
         raise ConflictError("Player not found", code="INVALID_PLAYER")

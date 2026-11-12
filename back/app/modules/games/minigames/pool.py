@@ -8,12 +8,13 @@ Player and is loaded from the local ``player_career_entries`` table.
 
 from __future__ import annotations
 
+import secrets
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Iterable
+from typing import Any
 from uuid import UUID
 
-import secrets
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -258,9 +259,7 @@ async def _career_map(
     return {key: tuple(value) for key, value in grouped.items()}
 
 
-async def load_pool(
-    db: AsyncSession, *, require_career: bool = False
-) -> list[PoolEntry]:
+async def load_pool(db: AsyncSession, *, require_career: bool = False) -> list[PoolEntry]:
     """Return eligible cards, one per player, with optional career data."""
 
     rows = (
@@ -287,11 +286,7 @@ async def load_pool(
         if current is None or card.overall_rating > current[0].overall_rating:
             best_by_player[player.id] = (card, player)
 
-    curated = [
-        (card, player)
-        for card, player in best_by_player.values()
-        if _is_popular(player)
-    ]
+    curated = [(card, player) for card, player in best_by_player.values() if _is_popular(player)]
     # Tests and fresh installations may not contain the EA catalog.  Falling
     # back to the OVR-gated local cards keeps the games playable while the real
     # catalog is still OVR-filtered.
@@ -356,24 +351,18 @@ async def select_entry(
 ) -> PoolEntry:
     pool = await load_pool(db, require_career=require_career)
     if not pool:
-        raise ConflictError(
-            "No eligible players for this game", code="GAME_UNAVAILABLE"
-        )
+        raise ConflictError("No eligible players for this game", code="GAME_UNAVAILABLE")
 
     excluded = {str(value) for value in exclude_ids}
     if mode != "daily":
-        excluded.update(
-            await recent_player_ids(db, user_id=user_id, game_code=game_code)
-        )
-        candidates = [
-            entry for entry in pool if entry.player_id not in excluded
-        ]
+        excluded.update(await recent_player_ids(db, user_id=user_id, game_code=game_code))
+        candidates = [entry for entry in pool if entry.player_id not in excluded]
         if not candidates:
             # The pool is small: avoid only the current run's players.
             candidates = [
-                entry for entry in pool if entry.player_id not in {
-                    str(value) for value in exclude_ids
-                }
+                entry
+                for entry in pool
+                if entry.player_id not in {str(value) for value in exclude_ids}
             ] or pool
         return secrets.choice(candidates)
 
@@ -386,9 +375,7 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
     """Public chronology for Guess the Player (no nationality team rows)."""
 
     clubs = list(entry.career)
-    current_name = (
-        entry.card.club_name or entry.player.current_club or ""
-    ).strip()
+    current_name = (entry.card.club_name or entry.player.current_club or "").strip()
     current_key = normalize_text(current_name)
     known = {normalize_text(row.team_name) for row in clubs}
     if current_key and current_key not in known:
@@ -426,11 +413,7 @@ def career_payload(entry: PoolEntry) -> list[dict[str, Any]]:
         key = normalize_text(team)
         if merged and merged[-1]["key"] == key:
             previous = merged[-1]
-            starts = [
-                value
-                for value in (previous["start_year"], start_year)
-                if value is not None
-            ]
+            starts = [value for value in (previous["start_year"], start_year) if value is not None]
             previous["start_year"] = min(starts) if starts else None
             if previous["end_year"] is None or end_year is None:
                 previous["end_year"] = None

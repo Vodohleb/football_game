@@ -31,13 +31,13 @@ DEMO_GAMES: list[dict[str, Any]] = [
     {
         "code": "guess_player",
         "name": "Guess the Player",
-        "description": "Identify the footballer from hints.",
+        "description": "Identify the footballer from the full career timeline.",
         "is_active": True,
         "config": {
             "minigame": True,
-            "time_limit_seconds": 120,
-            "max_score": 500,
-            "daily_attempts": 30,
+            "time_limit_seconds": 180,
+            "max_score": 10000,
+            "daily_attempts": 20,
             "reward_coins": 5,
             "coins_per_point": 0.2,
             "max_coins": 100,
@@ -103,12 +103,12 @@ DEMO_GAMES: list[dict[str, Any]] = [
     {
         "code": "mystery_player",
         "name": "Mystery Player",
-        "description": "Reveal hints and identify the mystery player.",
+        "description": "Reveal four clues and identify the mystery player.",
         "is_active": True,
         "config": {
             "minigame": True,
             "time_limit_seconds": 240,
-            "max_score": 500,
+            "max_score": 10000,
             "daily_attempts": 20,
             "reward_coins": 10,
             "coins_per_point": 0.2,

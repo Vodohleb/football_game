@@ -24,9 +24,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.models  # noqa: F401  (registers ORM mappers)
 from app.core.database import SessionFactory
+from app.modules.games.minigames.common import normalize_text
 from app.modules.games.minigames.pool import POPULAR_EXTERNAL_IDS
 from app.modules.players.models import PlayerCareerEntry, PlayerCatalog
-from app.modules.games.minigames.common import normalize_text
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_FILE = ROOT / "data" / "ea_fc27_players.json"
@@ -110,11 +110,7 @@ def parse_career(wikitext: str) -> list[dict[str, Any]]:
 
     clubs: list[dict[str, Any]] = []
     indexes = sorted(
-        {
-            index
-            for (field, index) in fields
-            if field == "clubs" and fields.get(("years", index))
-        }
+        {index for (field, index) in fields if field == "clubs" and fields.get(("years", index))}
     )
     for index in indexes:
         raw_team = fields.get(("clubs", index), "")
@@ -126,9 +122,7 @@ def parse_career(wikitext: str) -> list[dict[str, Any]]:
         if start_year is None:
             continue
         caps_match = re.search(r"\d+", clean_wiki(fields.get(("caps", index), "")))
-        goals_match = re.search(
-            r"\d+", clean_wiki(fields.get(("goals", index), ""))
-        )
+        goals_match = re.search(r"\d+", clean_wiki(fields.get(("goals", index), "")))
         clubs.append(
             {
                 "team": team,
@@ -142,9 +136,7 @@ def parse_career(wikitext: str) -> list[dict[str, Any]]:
     return clubs
 
 
-async def _wiki_json(
-    client: httpx.AsyncClient, params: dict[str, Any]
-) -> dict[str, Any] | None:
+async def _wiki_json(client: httpx.AsyncClient, params: dict[str, Any]) -> dict[str, Any] | None:
     for attempt in range(4):
         try:
             response = await client.get(
@@ -164,9 +156,7 @@ async def _wiki_json(
     return None
 
 
-async def _resolve_page(
-    client: httpx.AsyncClient, player: PlayerCatalog
-) -> str | None:
+async def _resolve_page(client: httpx.AsyncClient, player: PlayerCatalog) -> str | None:
     last_name = normalize_text(player.full_name).split()[-1]
     for candidate in (player.full_name, player.short_name):
         try:
@@ -205,9 +195,7 @@ async def _resolve_page(
     return title
 
 
-async def _fetch_wikitext(
-    client: httpx.AsyncClient, title: str
-) -> str | None:
+async def _fetch_wikitext(client: httpx.AsyncClient, title: str) -> str | None:
     payload = await _wiki_json(
         client,
         {
@@ -295,9 +283,7 @@ async def enrich_all(db: AsyncSession) -> dict[str, Any]:
                         func.count(PlayerCareerEntry.id),
                     )
                     .where(
-                        PlayerCareerEntry.player_id.in_(
-                            [player.id for player in players]
-                        ),
+                        PlayerCareerEntry.player_id.in_([player.id for player in players]),
                         PlayerCareerEntry.is_active.is_(True),
                         PlayerCareerEntry.source == SOURCE,
                         PlayerCareerEntry.team_type == "club",
@@ -306,9 +292,7 @@ async def enrich_all(db: AsyncSession) -> dict[str, Any]:
                 )
             ).all()
         )
-        players = [
-            player for player in players if counts.get(player.id, 0) < 2
-        ]
+        players = [player for player in players if counts.get(player.id, 0) < 2]
     limit = int(os.getenv("CAREER_LIMIT", "0"))
     if limit:
         players = players[:limit]
@@ -316,13 +300,8 @@ async def enrich_all(db: AsyncSession) -> dict[str, Any]:
     report: dict[str, int] = {}
     enriched = 0
     async with httpx.AsyncClient(follow_redirects=True) as client:
-        tasks = [
-            enrich_player(db, client, player, semaphore)
-            for player in players
-        ]
-        for index, result in enumerate(
-            await asyncio.gather(*tasks), start=1
-        ):
+        tasks = [enrich_player(db, client, player, semaphore) for player in players]
+        for index, result in enumerate(await asyncio.gather(*tasks), start=1):
             status, count = result
             report[status] = report.get(status, 0) + 1
             if status == "ok":

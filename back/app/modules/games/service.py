@@ -45,9 +45,7 @@ def _config(game_type: GameType) -> GameTypeConfig:
     try:
         return GameTypeConfig.model_validate(game_type.config or {})
     except ValidationError as exc:
-        raise ConflictError(
-            "Game configuration is invalid", code="GAME_UNAVAILABLE"
-        ) from exc
+        raise ConflictError("Game configuration is invalid", code="GAME_UNAVAILABLE") from exc
 
 
 def _handler_for(game_type: GameType):
@@ -57,15 +55,11 @@ def _handler_for(game_type: GameType):
 
     handler = get_handler(game_type.code)
     if handler is None:
-        raise ConflictError(
-            "Game handler is not available", code="GAME_UNAVAILABLE"
-        )
+        raise ConflictError("Game handler is not available", code="GAME_UNAVAILABLE")
     return handler
 
 
-def calculate_rewards(
-    config: GameTypeConfig, score: int
-) -> tuple[int, int]:
+def calculate_rewards(config: GameTypeConfig, score: int) -> tuple[int, int]:
     coins = config.reward_coins + int(score * config.coins_per_point)
     if config.max_coins is not None:
         coins = min(coins, config.max_coins)
@@ -110,10 +104,7 @@ def draft_public_config() -> dict[str, Any]:
             }
             for code in CAPTAIN_BONUS_ORDER
         ],
-        "challenges": [
-            challenge.model_dump(mode="json")
-            for challenge in list_draft_challenges()
-        ],
+        "challenges": [challenge.model_dump(mode="json") for challenge in list_draft_challenges()],
     }
 
 
@@ -171,18 +162,15 @@ async def start_session(
             expires_at=active_session.expires_at,
             time_limit_seconds=config.time_limit_seconds,
             server_time=now,
-            state=(
-                handler.public_state(active_session.state)
-                if handler
-                else None
-            ),
+            state=(handler.public_state(active_session.state) if handler else None),
         )
 
     day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
 
-    # Daily Draft is a once-per-day rated challenge. Abandoned sessions do not
-    # consume the attempt; only a completed run does.
-    if game_code == "draft" and normalized_mode == "daily":
+    # Daily modes are once-per-day rated challenges. Abandoned sessions do not
+    # consume the attempt; only a completed run does. This prevents farming the
+    # same deterministic daily player.
+    if game_code in {"draft", "guess_player", "mystery_player"} and normalized_mode == "daily":
         completed_daily = await repo.count_completed_results_since(
             db,
             user_id=user_id,
@@ -213,11 +201,7 @@ async def start_session(
         if attempts >= config.daily_attempts:
             retry_after = max(
                 0,
-                int(
-                    (
-                        day_start + timedelta(days=1) - now
-                    ).total_seconds()
-                ),
+                int((day_start + timedelta(days=1) - now).total_seconds()),
             )
             raise GameLimitError(
                 details={
@@ -232,9 +216,7 @@ async def start_session(
         "challenge": challenge,
     }
     state = (
-        await handler.create_initial_state(
-            db, user_id, normalized_mode, handler_options
-        )
+        await handler.create_initial_state(db, user_id, normalized_mode, handler_options)
         if handler and normalized_mode is not None
         else {}
     )
@@ -312,17 +294,13 @@ async def complete_session(
 
     existing_result = await repo.get_result_by_session(db, session.id)
     if existing_result is not None:
-        return _result_read(
-            existing_result, session, game_type, replayed=True
-        )
+        return _result_read(existing_result, session, game_type, replayed=True)
 
     if session.status == GameSessionStatus.EXPIRED.value:
         raise ConflictError("Session has expired", code="SESSION_EXPIRED")
 
     if session.status != GameSessionStatus.STARTED.value:
-        raise ConflictError(
-            "Session cannot be completed", code="SESSION_ALREADY_COMPLETED"
-        )
+        raise ConflictError("Session cannot be completed", code="SESSION_ALREADY_COMPLETED")
 
     now = utcnow()
     if session.expires_at <= now:
@@ -338,9 +316,7 @@ async def complete_session(
             details={"max_score": config.max_score},
         )
 
-    duration_seconds = max(
-        0, int((now - session.started_at).total_seconds())
-    )
+    duration_seconds = max(0, int((now - session.started_at).total_seconds()))
     duration_seconds = min(duration_seconds, config.time_limit_seconds)
 
     await anti_cheat_service.check_game_completion(
@@ -404,9 +380,7 @@ async def complete_session(
         result_data=result_data,
     )
     db.add(result)
-    await quest_service.add_progress(
-        db, user_id, QuestEventType.PLAY_GAME.value, 1
-    )
+    await quest_service.add_progress(db, user_id, QuestEventType.PLAY_GAME.value, 1)
     if payload.score > 0:
         await quest_service.add_progress(
             db,
@@ -456,9 +430,7 @@ async def handle_action(
     if session.status == GameSessionStatus.EXPIRED.value:
         raise ConflictError("Session has expired", code="SESSION_EXPIRED")
     if session.status != GameSessionStatus.STARTED.value:
-        raise ConflictError(
-            "Session is not active", code="SESSION_NOT_ACTIVE"
-        )
+        raise ConflictError("Session is not active", code="SESSION_NOT_ACTIVE")
 
     now = utcnow()
     if session.expires_at <= now:
@@ -466,9 +438,7 @@ async def handle_action(
         await db.commit()
         raise ConflictError("Session has expired", code="SESSION_EXPIRED")
 
-    outcome = await handler.handle_action(
-        db, session, payload.action, payload.payload
-    )
+    outcome = await handler.handle_action(db, session, payload.action, payload.payload)
     session.state = outcome.state
     public_state = handler.public_state(outcome.state)
 
@@ -508,9 +478,7 @@ async def handle_action(
     )
 
 
-async def expire_stale_sessions(
-    db: AsyncSession, now: datetime | None = None
-) -> int:
+async def expire_stale_sessions(db: AsyncSession, now: datetime | None = None) -> int:
     count = await repo.expire_stale_sessions(db, now or utcnow())
     await db.commit()
     return count
