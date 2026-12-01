@@ -2,10 +2,33 @@ import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { cn } from '@/utils/cn';
 
+type InputSize = 'md' | 'lg';
+
+const INPUT_SIZES: Record<
+  InputSize,
+  { input: string; left: string; right: string; iconLeft: string; iconRight: string }
+> = {
+  md: {
+    input: 'h-11 px-3.5 text-sm',
+    left: 'pl-10',
+    right: 'pr-11',
+    iconLeft: 'left-3',
+    iconRight: 'right-2',
+  },
+  lg: {
+    input: 'h-12 px-4 text-base',
+    left: 'pl-12',
+    right: 'pr-12',
+    iconLeft: 'left-4',
+    iconRight: 'right-2.5',
+  },
+};
+
 interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   hint?: string;
+  fieldSize?: InputSize;
   leftIcon?: ReactNode;
   rightElement?: ReactNode;
 }
@@ -16,6 +39,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       label,
       error,
       hint,
+      fieldSize = 'md',
       leftIcon,
       rightElement,
       className,
@@ -25,6 +49,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     ref,
   ) {
     const inputId = id ?? rest.name ?? label;
+    const sizing = INPUT_SIZES[fieldSize];
     return (
       <label className="block w-full" htmlFor={inputId}>
         {label && (
@@ -34,7 +59,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         )}
         <span className="relative block">
           {leftIcon && (
-            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted">
+            <span
+              className={cn(
+                'pointer-events-none absolute top-1/2 -translate-y-1/2 text-text-muted',
+                sizing.iconLeft,
+              )}
+            >
               {leftIcon}
             </span>
           )}
@@ -42,18 +72,24 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             id={inputId}
             ref={ref}
             className={cn(
-              'h-11 w-full rounded-xl border border-border-strong bg-bg-secondary px-3.5 text-sm text-text-primary placeholder:text-text-muted',
+              'w-full rounded-xl border border-border-strong bg-bg-secondary text-text-primary placeholder:text-text-muted',
+              sizing.input,
               'transition-colors outline-none focus:border-accent-primary/70 focus:ring-2 focus:ring-accent-primary/15',
               'disabled:cursor-not-allowed disabled:opacity-60',
-              Boolean(leftIcon) && 'pl-10',
-              Boolean(rightElement) && 'pr-11',
+              Boolean(leftIcon) && sizing.left,
+              Boolean(rightElement) && sizing.right,
               error && 'border-red/70 focus:border-red focus:ring-red/15',
               className,
             )}
             {...rest}
           />
           {rightElement && (
-            <span className="absolute right-2 top-1/2 -translate-y-1/2">
+            <span
+              className={cn(
+                'absolute top-1/2 -translate-y-1/2',
+                sizing.iconRight,
+              )}
+            >
               {rightElement}
             </span>
           )}

@@ -92,7 +92,7 @@ export default function ForgotPasswordPage() {
         }
       >
         <form
-          className="space-y-4"
+          className="space-y-5"
           onSubmit={emailForm.handleSubmit((values) => request.mutate(values))}
           noValidate
         >
@@ -101,7 +101,8 @@ export default function ForgotPasswordPage() {
             type="email"
             autoComplete="email"
             placeholder="user@example.com"
-            leftIcon={<Mail className="h-4 w-4" />}
+            fieldSize="lg"
+            leftIcon={<Mail className="h-[18px] w-[18px]" />}
             error={emailForm.formState.errors.email?.message}
             {...emailForm.register('email')}
           />
@@ -133,7 +134,7 @@ export default function ForgotPasswordPage() {
       }
     >
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={resetForm.handleSubmit((values) => reset.mutate(values))}
         noValidate
       >
@@ -145,7 +146,8 @@ export default function ForgotPasswordPage() {
         <Input
           label="Токен сброса"
           placeholder="Токен из письма"
-          leftIcon={<KeyRound className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<KeyRound className="h-[18px] w-[18px]" />}
           error={resetForm.formState.errors.token?.message}
           {...resetForm.register('token')}
         />
@@ -154,7 +156,8 @@ export default function ForgotPasswordPage() {
           type="password"
           autoComplete="new-password"
           placeholder="Минимум 8 символов"
-          leftIcon={<Lock className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<Lock className="h-[18px] w-[18px]" />}
           error={resetForm.formState.errors.password?.message}
           {...resetForm.register('password')}
         />
@@ -163,7 +166,8 @@ export default function ForgotPasswordPage() {
           type="password"
           autoComplete="new-password"
           placeholder="Повторите пароль"
-          leftIcon={<Lock className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<Lock className="h-[18px] w-[18px]" />}
           error={resetForm.formState.errors.confirmPassword?.message}
           {...resetForm.register('confirmPassword')}
         />

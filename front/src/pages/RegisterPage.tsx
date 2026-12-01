@@ -136,7 +136,7 @@ export default function RegisterPage() {
       }
     >
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={handleSubmit((values) => mutation.mutate(values))}
         noValidate
       >
@@ -145,7 +145,8 @@ export default function RegisterPage() {
           type="email"
           autoComplete="email"
           placeholder="user@example.com"
-          leftIcon={<Mail className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<Mail className="h-[18px] w-[18px]" />}
           error={errors.email?.message}
           {...register('email')}
         />
@@ -153,7 +154,8 @@ export default function RegisterPage() {
           label="Никнейм"
           autoComplete="username"
           placeholder="footballer"
-          leftIcon={<UserRound className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<UserRound className="h-[18px] w-[18px]" />}
           error={errors.username?.message}
           hint="3–32 символа: латиница, цифры и _"
           {...register('username')}
@@ -164,7 +166,8 @@ export default function RegisterPage() {
             type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
             placeholder="Минимум 8 символов"
-            leftIcon={<Lock className="h-4 w-4" />}
+            fieldSize="lg"
+            leftIcon={<Lock className="h-[18px] w-[18px]" />}
             error={errors.password?.message}
             rightElement={
               <button
@@ -174,9 +177,9 @@ export default function RegisterPage() {
                 aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
               >
                 {showPassword ? (
-                  <EyeOff className="h-4 w-4" />
+                  <EyeOff className="h-[18px] w-[18px]" />
                 ) : (
-                  <Eye className="h-4 w-4" />
+                  <Eye className="h-[18px] w-[18px]" />
                 )}
               </button>
             }
@@ -201,7 +204,8 @@ export default function RegisterPage() {
           type={showPassword ? 'text' : 'password'}
           autoComplete="new-password"
           placeholder="Повторите пароль"
-          leftIcon={<Lock className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<Lock className="h-[18px] w-[18px]" />}
           error={errors.confirmPassword?.message}
           {...register('confirmPassword')}
         />

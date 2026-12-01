@@ -76,7 +76,7 @@ export default function LoginPage() {
       }
     >
       <form
-        className="space-y-4"
+        className="space-y-5"
         onSubmit={handleSubmit((values) => mutation.mutate(values))}
         noValidate
       >
@@ -85,7 +85,8 @@ export default function LoginPage() {
           type="email"
           autoComplete="email"
           placeholder="user@example.com"
-          leftIcon={<Mail className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<Mail className="h-[18px] w-[18px]" />}
           error={errors.email?.message}
           {...register('email')}
         />
@@ -94,7 +95,8 @@ export default function LoginPage() {
           type={showPassword ? 'text' : 'password'}
           autoComplete="current-password"
           placeholder="••••••••"
-          leftIcon={<Lock className="h-4 w-4" />}
+          fieldSize="lg"
+          leftIcon={<Lock className="h-[18px] w-[18px]" />}
           error={errors.password?.message}
           rightElement={
             <button
@@ -104,9 +106,9 @@ export default function LoginPage() {
               aria-label={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
             >
               {showPassword ? (
-                <EyeOff className="h-4 w-4" />
+                <EyeOff className="h-[18px] w-[18px]" />
               ) : (
-                <Eye className="h-4 w-4" />
+                <Eye className="h-[18px] w-[18px]" />
               )}
             </button>
           }
